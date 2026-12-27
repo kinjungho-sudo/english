@@ -11,6 +11,7 @@ import type { Scenario, UserProgress, UserMistake } from '@/lib/scenarios/data'
 import { getSceneUrl } from '@/lib/assets'
 import type { User } from '@supabase/supabase-js'
 import { hasSupabaseConfig } from '@/lib/config'
+import { readLocalProgress } from '@/lib/local-progress'
 
 type Props = {
   user: User
@@ -35,6 +36,16 @@ const DIFFICULTIES = [
 const AVATARS = ['🧑‍💼', '👩‍✈️', '🧑‍🍳', '🧝', '🦸', '🧙', '👨‍🎓', '🧑‍🚀']
 
 // Accent colors match .dialogue-nameplate-* in globals.css
+const SCENARIO_KO: Record<string, { name: string; location: string }> = {
+  '11111111-1111-1111-1111-111111111111': { name: '식당', location: '뉴욕의 붐비는 식당' },
+  '22222222-2222-2222-2222-222222222222': { name: '공항 체크인', location: '공항 체크인 카운터' },
+  '33333333-3333-3333-3333-333333333333': { name: '호텔 체크인', location: '맨해튼 호텔 프런트' },
+  '44444444-4444-4444-4444-444444444444': { name: '카페 주문', location: '시애틀의 아늑한 카페' },
+  '55555555-5555-5555-5555-555555555555': { name: '택시', location: '뉴욕 거리의 택시' },
+  '66666666-6666-6666-6666-666666666666': { name: '쇼핑', location: '뉴욕 백화점' },
+  '77777777-7777-7777-7777-777777777777': { name: '약국', location: '샌프란시스코 약국' },
+}
+
 const NPC_CARD_THEME: Record<string, { bg: string; border: string; accent: string }> = {
   SARAH: { bg: 'rgba(234,88,12,0.08)',   border: 'rgba(234,88,12,0.22)',   accent: '#ea580c' },
   MIKE:  { bg: 'rgba(37,99,235,0.08)',   border: 'rgba(37,99,235,0.22)',   accent: '#2563eb' },
@@ -54,6 +65,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
   const [showSettings, setShowSettings] = useState(false)
   const [streak, setStreak] = useState(0)
   const [activeDates, setActiveDates] = useState<string[]>([])
+  const [localProgress, setLocalProgress] = useState<UserProgress[]>(progress)
 
   // Settings state (mirrors profile)
   const [characterName, setCharacterName] = useState(initialCharacterName)
@@ -70,7 +82,8 @@ export default function DashboardClient({ user, characterName: initialCharacterN
     // Client-only onboarding flag — must not run during SSR
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!localStorage.getItem('sq_onboarded')) setShowOnboarding(true)
-  }, [])
+    if (localPlay) setLocalProgress(readLocalProgress())
+  }, [localPlay])
 
   useEffect(() => {
     // streak 기록 + activity 날짜 병렬 로드
@@ -129,14 +142,15 @@ export default function DashboardClient({ user, characterName: initialCharacterN
     router.refresh()
   }
 
-  const progressMap = Object.fromEntries(progress.map(p => [p.scenario_id, p]))
+  const visibleProgress = localPlay ? localProgress : progress
+  const progressMap = Object.fromEntries(visibleProgress.map(p => [p.scenario_id, p]))
   const mistakeCountByScenario = unmastered.reduce<Record<string, number>>((acc, m) => {
     acc[m.scenario_id] = (acc[m.scenario_id] ?? 0) + 1
     return acc
   }, {})
 
-  const totalScore = progress.reduce((sum, p) => sum + (p.total_score ?? 0), 0)
-  const completedCount = progress.filter(p => !!p.completed_at).length
+  const totalScore = visibleProgress.reduce((sum, p) => sum + (p.total_score ?? 0), 0)
+  const completedCount = visibleProgress.filter(p => !!p.completed_at).length
   const xp = calculateXP(totalScore, mastered.length, completedCount)
   const levelInfo = getLevelInfo(xp)
 
@@ -434,9 +448,9 @@ export default function DashboardClient({ user, characterName: initialCharacterN
           )}
 
           <h1 className="text-xl font-black text-white mb-1" style={{ letterSpacing: '-0.03em' }}>
-            STAGE SELECT
+            상황 선택
           </h1>
-          <p className="text-xs mb-4 tracking-wider uppercase" style={{ color: 'rgba(75,85,99,0.8)' }}>시나리오를 선택하세요</p>
+          <p className="text-xs mb-4" style={{ color: 'rgba(255,255,255,0.62)' }}>연습할 상황을 고르세요</p>
 
           {/* Scenario cards — NPC-themed with CLEAR glow */}
           <div className="space-y-2">
@@ -445,6 +459,13 @@ export default function DashboardClient({ user, characterName: initialCharacterN
               const reviewCount = mistakeCountByScenario[scenario.id] ?? 0
               const isCompleted = !!prog?.completed_at
               const stepsCompleted = prog?.steps_completed ?? 0
+              const statusLabel = isCompleted ? '완료' : stepsCompleted > 0 ? '진행 중' : '시작 전'
+              const statusStyle = isCompleted
+                ? { background: 'rgba(16,185,129,0.16)', color: '#6ee7b7', border: '1px solid rgba(16,185,129,0.35)' }
+                : stepsCompleted > 0
+                  ? { background: 'rgba(245,158,11,0.16)', color: '#fbbf24', border: '1px solid rgba(245,158,11,0.35)' }
+                  : { background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.62)', border: '1px solid rgba(255,255,255,0.1)' }
+              const ko = SCENARIO_KO[scenario.id]
               const theme = NPC_CARD_THEME[scenario.npc_name] ?? {
                 bg: 'rgba(255,255,255,0.02)', border: 'rgba(255,255,255,0.08)', accent: '#6b7280',
               }
@@ -480,22 +501,10 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                     )}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                        <h2 className="font-bold group-hover:text-amber-300 transition-colors" style={{ color: 'rgba(255,255,255,0.9)' }}>
-                          {scenario.name}
+                        <h2 className="font-bold group-hover:text-amber-300 transition-colors" style={{ color: 'rgba(255,255,255,0.94)' }}>
+                          {ko?.name ?? scenario.name}
                         </h2>
-                        {/* CLEAR golden badge */}
-                        {isCompleted && (
-                          <span
-                            className="text-xs px-2 py-0.5 rounded-full font-bold tracking-wider"
-                            style={{
-                              background: 'rgba(245,158,11,0.15)',
-                              border: '1px solid rgba(245,158,11,0.4)',
-                              color: '#fbbf24',
-                            }}
-                          >
-                            ✓ CLEAR
-                          </span>
-                        )}
+                        <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.48)' }}>{scenario.name}</span>
                         {reviewCount > 0 && (
                           <span
                             className="text-xs px-2 py-0.5 rounded-full"
@@ -505,10 +514,15 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                           </span>
                         )}
                       </div>
-                      <p className="text-xs" style={{ color: 'rgba(75,85,99,0.9)' }}>{scenario.location}</p>
+                      <p className="text-xs" style={{ color: 'rgba(255,255,255,0.68)' }}>{ko?.location ?? scenario.location}</p>
                     </div>
-                    <div className="text-lg shrink-0 group-hover:text-amber-400 transition-colors" style={{ color: 'rgba(75,85,99,0.7)' }}>
-                      ▶
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap" style={statusStyle}>
+                        {statusLabel}
+                      </span>
+                      <span className="text-lg group-hover:text-amber-400 transition-colors" style={{ color: 'rgba(251,191,36,0.85)' }}>
+                        ▶
+                      </span>
                     </div>
                   </div>
 
