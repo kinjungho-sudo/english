@@ -110,7 +110,7 @@ export default function OnboardingModal({ onClose }: Props) {
 
   return (
     <div className="absolute inset-0 z-50 flex flex-col items-center justify-end pb-0"
-      style={{ background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(6px)' }}>
+      style={{ background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(6px)', height: '100%', maxHeight: '100dvh' }}>
 
       {/* 카드 */}
       <div className="w-full animate-fade-in-up max-h-[88%] overflow-y-auto"

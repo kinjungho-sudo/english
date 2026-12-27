@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef, useMemo, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import NPCDialogue from '@/components/NPCDialogue'
@@ -292,15 +292,24 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const currentStep = orderedSteps[currentIndex]
   const isLastStep = currentIndex === orderedSteps.length - 1
 
-  // 스텝마다 대사 변형 랜덤 선택 (variants가 없으면 기본 npc_line 사용)
-  const currentNpcLine = useMemo(() => {
-    if (!currentStep) return ''
+  // SSR과 첫 클라이언트 렌더는 기본 대사로 맞추고, 변형은 마운트 뒤에만 고른다.
+  const [pickedLine, setPickedLine] = useState<{ stepId: string; line: string } | null>(null)
+  useEffect(() => {
+    if (!currentStep) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPickedLine(null)
+      return
+    }
     const variants = currentStep.npc_line_variants ?? []
-    if (variants.length === 0) return currentStep.npc_line
-    const all = [currentStep.npc_line, ...variants]
-    return all[Math.floor(Math.random() * all.length)]
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentStep?.id])
+    const all = variants.length > 0 ? [currentStep.npc_line, ...variants] : [currentStep.npc_line]
+    const line = all[Math.floor(Math.random() * all.length)] ?? currentStep.npc_line
+    // 대사 변형은 브라우저에서만 고른다. 서버 HTML과 첫 화면을 같게 유지한다.
+    setPickedLine({ stepId: currentStep.id, line })
+  }, [currentStep])
+  const currentNpcLine = pickedLine?.stepId === currentStep?.id
+    ? pickedLine.line
+    : (currentStep?.npc_line ?? '')
+  const lineReady = pickedLine?.stepId === currentStep?.id
   const fallbackGradient = SCENE_FALLBACK_GRADIENT[scenario.id] ?? 'from-gray-900 to-black'
 
   const sceneUrl = getSceneUrl(scenario.id, currentStep?.step_order ?? 1, expression)
@@ -824,10 +833,10 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             <NPCDialogue
               npcName={scenario.npc_name}
               line={currentNpcLine}
-              ttsText={currentStep.tts_text ?? currentNpcLine}
+              ttsText={currentNpcLine}
               autoTranslate={difficulty === 'easy'}
               muted={muted}
-              autoSpeak={npcReady}
+              autoSpeak={npcReady && lineReady}
               difficulty={difficulty}
             />
           )}

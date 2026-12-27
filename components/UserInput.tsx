@@ -50,7 +50,7 @@ declare global {
 
 type SttStatus = 'idle' | 'listening' | 'error-permission' | 'unsupported'
 
-const IS_MOBILE = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)
+const IS_MOBILE_UA = /Mobi|Android|iPhone|iPad/i
 
 // 60초 무음 자동 종료
 const SILENCE_TIMEOUT_MS = 60_000
@@ -60,10 +60,8 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
   const [value, setValue] = useState('')
   const [showHint, setShowHint] = useState(false)
   const [focused, setFocused] = useState(false)
-  const [sttStatus, setSttStatus] = useState<SttStatus>(() => {
-    if (typeof window === 'undefined') return 'idle'
-    return !!(window.SpeechRecognition || window.webkitSpeechRecognition) ? 'idle' : 'unsupported'
-  })
+  const [sttStatus, setSttStatus] = useState<SttStatus>('idle')
+  const [isMobile, setIsMobile] = useState(false)
   // 남은 무음 시간 (초)
   const [silenceLeft, setSilenceLeft] = useState(0)
 
@@ -77,6 +75,14 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
   const silenceTickRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const listening = sttStatus === 'listening'
+
+  useEffect(() => {
+    // 음성 인식 지원 여부와 모바일 여부는 서버 HTML과 달라질 수 있어 마운트 뒤에만 반영한다.
+    const supported = !!(window.SpeechRecognition || window.webkitSpeechRecognition)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!supported) setSttStatus('unsupported')
+    setIsMobile(IS_MOBILE_UA.test(navigator.userAgent))
+  }, [])
 
 
   function clearSilenceTimers() {
@@ -351,7 +357,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
             disabled={loading || disabled}
             placeholder={listening ? '말하는 중...' : '영어로 답해보세요'}
             className="game-input w-full min-w-0 px-3 py-3.5 disabled:opacity-25 bg-transparent"
-            autoFocus={!IS_MOBILE}
+            autoFocus={!isMobile}
           />
         </div>
 
