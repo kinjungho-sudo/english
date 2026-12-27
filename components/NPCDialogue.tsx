@@ -67,6 +67,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
   const [korean, setKorean] = useState('')
   const [translateState, setTranslateState] = useState<TranslateState>('idle')
   const [ttsLoading, setTtsLoading] = useState(false)
+  const [speedOpen, setSpeedOpen] = useState(false)
 
   const nameplateClass = NPC_NAMEPLATE[npcName] ?? 'bg-amber-600'
   const borderClass    = NPC_BORDER[npcName] ?? ''
@@ -287,55 +288,65 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
         )}
       </div>
 
-      {/* 컨트롤 바 */}
+      {/* 컨트롤 바: 다시 듣기 · 한국어 · 속도 */}
       {done && (
-        <div className="px-3 pb-3 pt-1 flex flex-wrap items-center gap-1.5">
+        <div className="px-3 pb-3 pt-1 space-y-1.5">
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => speak()}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/14 text-white/70 hover:text-white hover:border-white/28 transition-colors text-[11px] font-semibold whitespace-nowrap shrink-0"
+              title="다시 듣기"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="1 4 1 10 7 10"/>
+                <path d="M3.51 15a9 9 0 1 0 .49-4.5"/>
+              </svg>
+              <span>다시 듣기</span>
+            </button>
 
-          {/* 다시 듣기 */}
-          <button
-            onClick={() => speak()}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/14 text-white/50 hover:text-white/85 hover:border-white/28 transition-colors text-[11px] font-semibold whitespace-nowrap shrink-0"
-            title="다시 듣기"
-          >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="1 4 1 10 7 10"/>
-              <path d="M3.51 15a9 9 0 1 0 .49-4.5"/>
-            </svg>
-            <span>다시 듣기</span>
-          </button>
-
-          {/* 배속 */}
-          <div className="flex gap-0.5 flex-wrap">
-            {SPEEDS.map(s => (
+            {difficulty !== 'hard' && (
               <button
-                key={s}
-                onClick={() => changeSpeed(s)}
-                className={`text-[11px] px-1.5 py-0.5 rounded transition-colors ${
-                  rate === s
-                    ? 'bg-white/14 text-white/80 font-bold'
-                    : 'text-white/22 hover:text-white/55'
+                onClick={handleToggleKorean}
+                disabled={translateState === 'loading'}
+                className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors disabled:opacity-40 whitespace-nowrap ${
+                  showKorean
+                    ? 'bg-white/10 border-white/18 text-white/80'
+                    : 'border-white/14 text-white/70 hover:text-white hover:border-white/28'
                 }`}
               >
-                {s}×
+                {translateState === 'loading' ? '...' : '한국어'}
               </button>
-            ))}
+            )}
+
+            <button
+              onClick={() => setSpeedOpen(open => !open)}
+              className="ml-auto text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/70 hover:text-white hover:border-white/28 transition-colors whitespace-nowrap"
+              aria-expanded={speedOpen}
+            >
+              속도 {rate}x
+            </button>
           </div>
 
-          {/* 한국어 토글 — 어려움 모드에서는 숨김 */}
-          {difficulty !== 'hard' && (
-            <button
-              onClick={handleToggleKorean}
-              disabled={translateState === 'loading'}
-              className={`ml-auto text-[11px] px-2.5 py-1 rounded-lg border transition-colors disabled:opacity-40 whitespace-nowrap ${
-                showKorean
-                  ? 'bg-white/10 border-white/18 text-white/65'
-                  : 'border-white/10 text-white/28 hover:text-white/58 hover:border-white/18'
-              }`}
-            >
-              {translateState === 'loading' ? '...' : '한국어'}
-            </button>
+          {speedOpen && (
+            <div className="flex items-center gap-1 flex-wrap">
+              {SPEEDS.map(s => (
+                <button
+                  key={s}
+                  onClick={() => {
+                    changeSpeed(s)
+                    setSpeedOpen(false)
+                  }}
+                  className={`text-[11px] px-2 py-0.5 rounded-md transition-colors ${
+                    rate === s
+                      ? 'bg-white/14 text-white/90 font-bold'
+                      : 'text-white/40 hover:text-white/75'
+                  }`}
+                >
+                  {s}x
+                </button>
+              ))}
+            </div>
           )}
-
         </div>
       )}
     </div>

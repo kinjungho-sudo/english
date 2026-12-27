@@ -12,6 +12,7 @@ import type { Expression } from '@/lib/assets'
 import type { ChatMessage } from '@/app/api/chat/route'
 import { sfxForScore, sfxAdvance, sfxWarmup } from '@/lib/sfx'
 import { useMute } from '@/lib/useMute'
+import { writeLocalProgress } from '@/lib/local-progress'
 
 /* ─── 대화 히스토리 패널 ─── */
 type HistoryEntry = ChatMessage & { translation?: string; translating?: boolean }
@@ -241,10 +242,10 @@ function aiScoreToGamePts(aiScore: number, goalAchieved: boolean): number {
   return 0                                      // Wrong
 }
 
-function getReaction(aiScore: number, goalAchieved: boolean): { label: string; color: string } {
-  if (goalAchieved && aiScore >= 90) return { label: 'Perfect! ✨', color: '#f59e0b' }
-  if (goalAchieved)                  return { label: 'Good! 👍',    color: '#34d399' }
-  return                                    { label: '다시 도전! 🔁', color: '#f87171' }
+function resultJudgment(goalAchieved: boolean, aiScore: number | null): string {
+  if (goalAchieved && (aiScore ?? 0) >= 90) return '완벽하게 통했어요'
+  if (goalAchieved) return '통했어요'
+  return '아직 잘 안 통했어요'
 }
 
 export default function GameScene({ scenario, steps, userId, mistakeStepIds, characterName, avatarEmoji, difficulty: initialDifficulty = 'normal' }: Props) {
@@ -283,7 +284,10 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const [lastScore, setLastScore] = useState<number | null>(null)
   const [lastNaturalExpression, setLastNaturalExpression] = useState<string | null>(null)
   const [, setLastPartialPass] = useState(false)
-  const [scorePopup, setScorePopup] = useState<{ label: string; pts: number; color: string } | null>(null)
+  const [showResult, setShowResult] = useState(false)
+  const [lastUserLine, setLastUserLine] = useState('')
+  const [lastPts, setLastPts] = useState(0)
+  const [resultAdvances, setResultAdvances] = useState(false)
 
   const pendingScoreRef = useRef(0)
   const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -316,6 +320,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const charUrl = !sceneUrl ? getCharacterUrl(scenario.id, scenario.npc_name, expression) : null
 
   const saveProgress = useCallback(async (stepsCompleted: number, totalScore: number, completed: boolean) => {
+    writeLocalProgress({ scenarioId: scenario.id, stepsCompleted, totalScore, completed })
     await fetch('/api/progress', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -334,6 +339,10 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
     setLastScore(null)
     setLastNaturalExpression(null)
     setLastPartialPass(false)
+    setShowResult(false)
+    setLastUserLine('')
+    setLastPts(0)
+    setResultAdvances(false)
     setExpression('neutral')
     setSceneError(false)
     setCharError(false)
@@ -442,6 +451,11 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       setLastScore(aiScore)
       setLastNaturalExpression(data.naturalExpression ?? null)
       setAttempt(nextAttempt)
+      setLastUserLine(userInput)
+      setLastPts(pts)
+      setResultAdvances(Boolean(data.advanceToNext))
+      setShowResult(true)
+      pendingAdvanceRef.current = Boolean(data.advanceToNext)
 
       // Update conversation history
       setConvHistory(prev => [
@@ -451,32 +465,6 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       ])
 
       sfxForScore(aiScore)
-      const reaction = getReaction(aiScore, data.goalAchieved ?? false)
-      setScorePopup({ label: reaction.label, pts, color: reaction.color })
-      setTimeout(() => setScorePopup(null), 1600)
-
-      if (data.npcResponse) {
-        pendingAdvanceRef.current = data.advanceToNext ?? false
-        setNpcResponse(data.npcResponse)
-        fallbackTimerRef.current = setTimeout(() => {
-          fallbackTimerRef.current = null
-          if (!advancedRef.current) {
-            advancedRef.current = true
-            setNpcResponse(null)
-            if (pendingAdvanceRef.current) {
-              goNext(newScore)
-            } else {
-              // Stay on same step — reset to main image
-              setExpression('neutral')
-              advancedRef.current = false
-            }
-          }
-        }, 7000)
-      } else {
-        if (data.advanceToNext) {
-          setTimeout(() => goNext(newScore), 900)
-        }
-      }
     } catch {
       setLastFeedback('네트워크 오류가 났어요. 답을 다시 보내 주세요.')
     }
@@ -624,29 +612,6 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           )}
         </div>
 
-        {/* ── 점수 반응 팝업 ── */}
-        {scorePopup && (
-          <div className="absolute inset-0 z-30 pointer-events-none">
-            <div
-              className="animate-reaction-pop absolute top-1/2 left-1/2 flex flex-col items-center gap-1"
-              style={{ color: scorePopup.color }}
-            >
-              <span
-                className="font-black leading-none"
-                style={{ fontSize: '2.6rem', textShadow: `0 0 32px ${scorePopup.color}88, 0 2px 8px rgba(0,0,0,0.8)` }}
-              >
-                {scorePopup.label}
-              </span>
-              <span
-                className="font-black text-xl tracking-wider"
-                style={{ textShadow: `0 0 16px ${scorePopup.color}66, 0 2px 6px rgba(0,0,0,0.8)` }}
-              >
-                +{scorePopup.pts} pts
-              </span>
-            </div>
-          </div>
-        )}
-
         {/* ── 상단 HUD ── */}
         {!showIntro && <div className="relative z-10 shrink-0 px-5 pt-5 pb-2">
           <div className="flex items-center justify-between gap-3">
@@ -730,7 +695,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
         {!showIntro && <div className="relative z-10 shrink-0 px-4 pb-5 space-y-2">
 
           {/* 시도 횟수 도트 — wrong(0~20)이고 아직 retry 가능할 때만 표시 */}
-          {attempt > 0 && !npcResponse && !lastGoalAchieved && (
+          {attempt > 0 && !npcResponse && !lastGoalAchieved && !showResult && (
             <div className="flex items-center justify-center gap-2">
               {Array.from({ length: MAX_ATTEMPTS }, (_, i) => (
                 <div
@@ -749,7 +714,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           )}
 
           {/* 피드백 패널 — wrong(0~20)일 때만 표시 */}
-          {lastFeedback && !npcResponse && !lastGoalAchieved && (
+          {lastFeedback && !npcResponse && !lastGoalAchieved && !showResult && (
             <div className="rounded-xl px-4 py-2.5 space-y-2 animate-fade-in-up" style={{
               background: 'rgba(239,68,68,0.07)',
               border: '1px solid rgba(239,68,68,0.2)',
@@ -766,7 +731,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           )}
 
           {/* 힌트 + 넘어가기 — 시도 모두 소진 & 완전 오답일 때 */}
-          {attempt >= MAX_ATTEMPTS && !npcResponse && !lastGoalAchieved && lastScore === 0 && currentStep.hint_template && (
+          {attempt >= MAX_ATTEMPTS && !npcResponse && !lastGoalAchieved && !showResult && lastScore === 0 && currentStep.hint_template && (
             <div className="rounded-xl px-4 py-3 space-y-2.5 animate-fade-in-up"
               style={{ background: 'rgba(245,158,11,0.05)', border: '1px solid rgba(245,158,11,0.12)' }}>
               <div className="flex items-start gap-2">
@@ -784,38 +749,6 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             </div>
           )}
 
-
-          {/* NPC 응답 중 피드백 패널 — 성공/실패 모두 표시 */}
-          {npcResponse && lastFeedback && (
-            (() => {
-              const isSuccess = lastGoalAchieved
-              const isPerfect = isSuccess && lastScore !== null && lastScore >= 90
-              return (
-                <div
-                  className="rounded-xl px-4 py-2.5 space-y-1.5 animate-fade-in-up"
-                  style={{
-                    background: isPerfect ? 'rgba(245,158,11,0.08)' : isSuccess ? 'rgba(52,211,153,0.07)' : 'rgba(239,68,68,0.07)',
-                    border: `1px solid ${isPerfect ? 'rgba(245,158,11,0.2)' : isSuccess ? 'rgba(52,211,153,0.18)' : 'rgba(239,68,68,0.18)'}`,
-                  }}
-                >
-                  <p className={`text-[12px] leading-relaxed ${isPerfect ? 'text-amber-200/75' : isSuccess ? 'text-emerald-200/75' : 'text-red-300/70'}`}>
-                    {lastFeedback}
-                  </p>
-                  {lastCorrection && (
-                    <p className="text-[11px] font-medium text-amber-400/70">
-                      {lastCorrection}
-                    </p>
-                  )}
-                  {/* Good: 더 자연스러운 표현 */}
-                  {isSuccess && !isPerfect && lastNaturalExpression && (
-                    <p className="text-[12px] font-mono pt-0.5" style={{ color: 'rgba(255,255,255,0.6)' }}>
-                      💡 &ldquo;{lastNaturalExpression}&rdquo;
-                    </p>
-                  )}
-                </div>
-              )
-            })()
-          )}
 
           {/* NPC 대화 박스 */}
           {npcResponse ? (
@@ -841,8 +774,59 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             />
           )}
 
+          {/* 결과 카드 — 질문을 남기고, 다음 대화는 버튼을 눌러야 진행 */}
+          {showResult && (
+            <div
+              className="rounded-2xl px-4 py-3 space-y-2 animate-fade-in-up"
+              style={{
+                background: 'rgba(12,12,18,0.94)',
+                border: '1px solid rgba(245,158,11,0.28)',
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[12px] font-bold text-white/70">결과</span>
+                <span className="text-[12px] font-black text-amber-300">+{lastPts}점</span>
+              </div>
+              <div>
+                <p className="text-[10px] tracking-wide text-white/40 mb-0.5">내가 한 말</p>
+                <p className="text-[13px] text-white/90 leading-relaxed">{lastUserLine}</p>
+              </div>
+              <span
+                className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                style={{
+                  background: lastGoalAchieved ? 'rgba(16,185,129,0.18)' : 'rgba(239,68,68,0.16)',
+                  color: lastGoalAchieved ? '#6ee7b7' : '#fca5a5',
+                }}
+              >
+                {resultJudgment(lastGoalAchieved, lastScore)}
+              </span>
+              {lastNaturalExpression && (
+                <div>
+                  <p className="text-[10px] tracking-wide text-white/40 mb-0.5">더 자연스러운 문장</p>
+                  <p className="text-[13px] text-white/85 leading-relaxed">{lastNaturalExpression}</p>
+                </div>
+              )}
+              <button
+                onClick={() => {
+                  if (resultAdvances) goNext(pendingScoreRef.current)
+                  else {
+                    setShowResult(false)
+                    setExpression('neutral')
+                  }
+                }}
+                className="w-full py-2.5 rounded-xl font-black text-[13px] tracking-wide"
+                style={{
+                  background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+                  color: '#000',
+                }}
+              >
+                {resultAdvances ? '다음 대화' : '다시 말하기'}
+              </button>
+            </div>
+          )}
+
           {/* 유저 입력 */}
-          {!npcResponse && (
+          {!npcResponse && !showResult && (
             <UserInput
               key={currentStep.id}
               hintTemplate={currentStep.hint_template}
