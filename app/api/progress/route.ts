@@ -1,8 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { hasSupabaseConfig } from '@/lib/config'
 
 export async function POST(request: NextRequest) {
   try {
+    if (!hasSupabaseConfig()) {
+      return NextResponse.json({ ok: true, local: true })
+    }
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

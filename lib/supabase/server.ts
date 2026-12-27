@@ -1,7 +1,11 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { hasSupabaseConfig } from '@/lib/config'
 
 export async function createClient() {
+  if (!hasSupabaseConfig()) {
+    throw new Error('Supabase is not configured')
+  }
   const cookieStore = await cookies()
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

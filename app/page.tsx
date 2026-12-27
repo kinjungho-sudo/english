@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { hasSupabaseConfig } from '@/lib/config'
 
 /* ─── 떠다니는 구름 모양 SVG ─── */
 function CloudLayer() {
@@ -92,7 +93,8 @@ function Aurora() {
 
 /* ─── 메인 컴포넌트 ─── */
 export default function GameLoginPage() {
-  const supabase = createClient()
+  const localPlay = !hasSupabaseConfig()
+  const supabase = localPlay ? null : createClient()
 
   type Phase = 'title' | 'leaving' | 'login'
   const [phase, setPhase] = useState<Phase>('title')
@@ -111,6 +113,8 @@ export default function GameLoginPage() {
   const [shootings, setShootings] = useState<Shooting[]>([])
 
   useEffect(() => {
+    // Client-only random star field — avoids SSR hydration mismatch
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setStars(Array.from({ length: 90 }, () => ({
       x: Math.random() * 100,
       y: Math.random() * 80,
@@ -138,10 +142,20 @@ export default function GameLoginPage() {
   function handleTap() {
     if (phase !== 'title') return
     setPhase('leaving')
-    timerRef.current = setTimeout(() => setPhase('login'), 350)
+    timerRef.current = setTimeout(() => {
+      if (localPlay) {
+        window.location.href = '/dashboard'
+        return
+      }
+      setPhase('login')
+    }, 350)
   }
 
   async function handleGoogleLogin() {
+    if (!supabase) {
+      window.location.href = '/dashboard'
+      return
+    }
     setGoogleLoading(true)
     setError('')
     const origin = window.location.origin

@@ -19,18 +19,38 @@ export const NPC_SLUG: Record<string, string> = {
   CHEN:  'chen',
 }
 
-export type Expression = 'neutral' | 'happy' | 'surprised' | 'thinking' | 'sad'
+export type Expression = 'neutral' | 'happy' | 'okay' | 'surprised' | 'thinking' | 'sad'
 
 // ─── Restaurant: combined scene images (character + background) ─────────────
 function getRestaurantScene(stepOrder: number, expression: Expression): string {
   // Expression state (after AI feedback) takes priority
-  if (expression === 'happy' || expression === 'surprised') return 'order-done'
-  if (expression === 'thinking' || expression === 'sad')    return 'order-mistake'
+  if (expression === 'okay' || expression === 'happy' || expression === 'surprised') return 'order-done'
+  if (expression === 'thinking' || expression === 'sad') return 'order-mistake'
 
   // Neutral — pick by dialogue step context
   if (stepOrder >= 5) return 'cafe'          // bill / payment
   if (stepOrder === 4) return 'order-change' // dietary / modification
   return 'order'                             // greeting + ordering (steps 1-3)
+}
+
+// ─── Airport: combined scene images (character + background) ───────────────
+function getAirportScene(stepOrder: number, expression: Expression): string {
+  // Expression state (after AI feedback) takes priority
+  if (expression === 'okay' || expression === 'happy' || expression === 'surprised') return 'okay'
+  if (expression === 'thinking' || expression === 'sad') return 'mistake'
+
+  // Neutral — pick by dialogue step context
+  if (stepOrder === 3) return 'bags'          // baggage
+  if (stepOrder >= 4) return 'boarding'       // seat preference / boarding pass
+  return 'main'                               // greeting / passport (steps 1-2)
+}
+
+// ─── Scenarios with flat main/okay images (etc.) ────────────────────
+const FLAT_IMAGE_SCENARIOS = new Set<string>(['hotel', 'cafe', 'taxi', 'shopping', 'pharmacy'])
+
+function getFlatSceneUrl(slug: string, expression: Expression): string {
+  void expression
+  return `/assets/${slug}/main.png`
 }
 
 /**
@@ -50,7 +70,15 @@ export function getSceneUrl(
     return `/assets/restaurant/${scene}.png`
   }
 
-  // Airport / Hotel: no combined scenes yet — fall back to gradient + emoji
+  if (slug === 'airport') {
+    const scene = getAirportScene(stepOrder, expression)
+    return `/assets/airport/${scene}.png`
+  }
+
+  if (FLAT_IMAGE_SCENARIOS.has(slug) || ['hotel', 'cafe', 'taxi', 'shopping', 'pharmacy'].includes(slug)) {
+    return getFlatSceneUrl(slug, expression)
+  }
+
   return null
 }
 
@@ -72,10 +100,8 @@ export function getCharacterUrl(
   return `/assets/${scenarioSlug}/characters/${npcSlug}/expressions/${expression}.png`
 }
 
-// AI 평가 점수 → 표정 매핑
-export function scoreToExpression(score: number, isCorrect: boolean): Expression {
-  if (!isCorrect) return 'thinking'
-  if (score >= 90) return 'happy'
-  if (score >= 70) return 'neutral'
-  return 'surprised'
+// AI 평가 점수 → 표정 매핑 (binary: pass → okay, wrong → neutral)
+export function scoreToExpression(score: number, goalAchieved: boolean): Expression {
+  if (goalAchieved) return 'okay'
+  return 'neutral'
 }

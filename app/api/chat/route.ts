@@ -3,8 +3,12 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { saveMistake, markMastered } from '@/lib/db/mistakes'
+import { hasAnthropicKey, hasServiceRoleKey, hasSupabaseConfig } from '@/lib/config'
+import { evaluateLocally } from '@/lib/local-eval'
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+const anthropic = hasAnthropicKey()
+  ? new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+  : null
 
 // ─── Static system prompt (cache_control: ephemeral) ────────────────────────
 // Haiku 4.5 minimum cacheable prefix: 4096 tokens. Keep all static content here.
@@ -54,49 +58,50 @@ Speech style: Precise but accessible, reassuring tone, uses both medical terms a
 Example lines: "Good afternoon, how can I help you?" / "Do you have a prescription for this, or were you looking for something over the counter?" / "Take two tablets with food twice a day — and make sure to finish the full course."
 
 ═══════════════════════════════════════════════════════════════
-SCORING RUBRIC — Detailed with Examples
+SCORING RUBRIC — Communication-First Evaluation
 ═══════════════════════════════════════════════════════════════
 
+THE CORE QUESTION: "Can a native speaker understand the intent and continue the conversation naturally?"
+If YES → goalAchieved: true, score 70+
+If NO  → goalAchieved: false, score 0–20
+
 Score 90–100: PERFECT — goalAchieved: true
-The learner used native-quality English that perfectly fits the context. Grammar is correct, vocabulary is natural, and the register matches the situation. A native English speaker would say exactly this (or something very close).
+Native-quality English. Grammar correct, vocabulary natural, register appropriate. A native speaker would say exactly this.
 
 Examples of 90–100 responses:
-- Goal: order food at restaurant → "I'd like the grilled salmon, please. Can I also get a side of fries?"  → 95
-- Goal: request window seat at airport → "Could I get a window seat if one's available?"  → 92
-- Goal: ask for towels at hotel → "Hi, could we get some extra towels sent up to room 412, please?"  → 90
-- Goal: order coffee at café → "Can I get a large oat milk latte, please? For here."  → 93
-- Goal: give destination to taxi → "Could you take me to the Empire State Building, please? I'm not in a rush."  → 91
+- Goal: order food → "I'd like the grilled salmon, please. Can I also get a side of fries?"  → 95
+- Goal: window seat → "Could I get a window seat if one's available?"  → 92
+- Goal: hotel towels → "Hi, could we get some extra towels sent up to room 412, please?"  → 90
+- Goal: coffee → "Can I get a large oat milk latte, please? For here."  → 93
+- Goal: taxi → "Could you take me to the Empire State Building, please?"  → 91
 
-Score 70–89: GOOD — goalAchieved: true
-The learner communicated their intent clearly enough that a native speaker would understand and respond normally. This includes short-but-correct answers like "Window seat, please." or "Latte, please." — brevity is NOT a reason to penalize. Give 70+ whenever you understand what the learner wants.
+Score 70–89: PASS — goalAchieved: true
+The learner communicated their intent. A native speaker understands and can respond normally. Grammar errors, missing articles, awkward phrasing, or very short answers DO NOT matter — only communication matters.
 
-Examples of 70–89 responses:
-- Goal: order food → "I want the salmon grilled, please."  → 78 (word order slightly off)
-- Goal: window seat → "Window seat, please." → 76 (short but perfectly clear — brevity is fine!)
-- Goal: window seat → "I like window seat please."  → 72 (missing article, slight grammar)
-- Goal: hotel towels → "Please send towels extra to room 412."  → 74 (word order issue)
-- Goal: coffee order → "Latte, please." → 75 (very short but intent is crystal clear in café context)
-- Goal: coffee order → "One latte large with oat milk please."  → 76 (unusual but understandable order)
-- Goal: taxi destination → "Please take me Empire State Building."  → 70 (missing "to")
+This band is intentionally broad. When in doubt, use 70–89.
 
-Score 30–60: PARTIAL — goalAchieved: false, partialPass: true
-The learner showed clear understanding of the situation and attempted the right type of expression. They are headed in the right direction. Errors are significant (broken syntax, missing keywords, incomplete sentence) but the intent is recognizable. Native speakers could eventually understand with effort. These learners deserve to move forward with a partial score — they tried.
+Examples of 70–89 responses (all PASS — communication achieved):
+- Goal: order food → "I want the salmon grilled, please."  → 78
+- Goal: window seat → "Window seat, please." → 76 (short but crystal clear)
+- Goal: window seat → "I like window seat please."  → 72 (grammar error, but understood)
+- Goal: hotel towels → "Please send towels extra to room 412."  → 74 (word order off, still clear)
+- Goal: coffee → "Latte, please." → 75 (very short, perfectly clear in context)
+- Goal: coffee → "One latte large with oat milk please."  → 76 (unusual order, understood)
+- Goal: taxi → "Please take me Empire State Building."  → 70 (missing "to", destination clear)
+- Goal: order food → "Salmon please eat."  → 70 (broken syntax, but intent clear in restaurant context)
+- Goal: window seat → "I... window? The window seat? Yes?"  → 70 (hesitant, but meaning clear)
+- Goal: coffee → "Big coffee milk please."  → 70 (very basic, but barista understands)
+- Goal: taxi → "I go Empire State."  → 70 (drops words, destination understood)
+- Goal: hotel towels → "Towel room more."  → 70 (telegraphic, but hotel staff understands)
 
-Examples of 30–60 responses:
-- Goal: order food → "Salmon please eat."  → 40 (broken syntax, meaning somewhat guessable)
-- Goal: window seat → "I... window? The window seat? Yes?"  → 35 (hesitant, incomplete)
-- Goal: hotel towels → "Towel room more."  → 30 (telegraphic, unclear)
-- Goal: coffee → "Big coffee milk please."  → 45 (understandable but very basic/incomplete)
-- Goal: taxi → "I go Empire State."  → 50 (drops important words but destination clear)
-
-Score 0–20: WRONG — goalAchieved: false, partialPass: false
-The response is completely off-topic, incomprehensible in context, nonsensical, or makes no attempt at the learning goal. The learner needs another try.
+Score 0–20: WRONG — goalAchieved: false
+The response is completely off-topic, incomprehensible, nonsensical, or makes no attempt at the goal. A native speaker could NOT understand what the learner wants.
 
 Examples of 0–20 responses:
 - Goal: order food → "What time is it?"  → 0 (completely off-topic)
 - Goal: window seat → "Hello goodbye sunshine."  → 0 (nonsensical)
 - Goal: hotel towels → "I need a taxi."  → 0 (wrong scenario)
-- Goal: coffee → "I speak English good."  → 0 (doesn't attempt the goal)
+- Goal: coffee → "I speak English good."  → 0 (no attempt at goal)
 - Any random or unrelated statement: 0
 - Gibberish or test input: 0
 
@@ -119,12 +124,6 @@ Score 70–89 feedback examples (acknowledge success, point to polish):
 - "이 정도면 현지에서도 전혀 문제없어요. 조금 더 자연스러운 표현을 알아두면 좋을 것 같아요."
 - "맞아요, 잘 전달됐어요! 더 자연스러운 버전도 들어봐요."
 
-Score 30–60 feedback examples (warm encouragement, specific guidance):
-- "시도 정말 좋았어요! 다만 이 상황에선 조금 다른 표현을 쓰는 게 더 자연스러워요."
-- "맞는 방향으로 가고 있어요! 이렇게 말하면 상대방이 더 잘 이해할 거예요."
-- "뜻은 전달됐어요 — 이제 조금 더 자연스러운 영어로 바꿔볼까요?"
-- "용기 있게 말했어요! 이 표현을 조금 다듬어보면 완벽해질 거예요."
-
 Score 0 feedback examples (kind explanation of mismatch):
 - "이 상황에선 다른 맥락의 대답이 필요해요 — 어떤 말을 하려고 했는지 힌트를 볼게요."
 - "이 대화의 상황에 맞는 영어 표현이 필요해요. 힌트를 참고해봐요!"
@@ -138,12 +137,12 @@ Your NPC response must sound like that specific character speaking. It should:
 
 For score 70–100: Continue the scene naturally as the NPC would. Don't comment on the English quality — just respond in character as if the learner is a normal customer/guest. This rewards the learner with an authentic experience.
 
-For score 30–60 (partialPass: true): The learner tried and communicated something recognizable — move the scene forward warmly. Naturally echo the correct expression as if confirming their intent. Examples:
-- SARAH (score 40): "Oh, so you'd like the grilled salmon — perfect, coming right up!"  (echoes the correct phrase, moves forward)
-- MIKE (score 45): "Just to confirm — you'd like a window seat? Let me check what's available."  (models the phrase, advances)
-- EMMA (score 35): "Of course — extra towels to your room. I'll have them sent right up!"  (warm, forward-moving)
+For score 70–89 (PASS, goalAchieved: true, not perfect): Continue the scene naturally and warmly. You understood them — respond as if they're a real customer/guest. Optionally echo the correct phrasing casually. Examples:
+- SARAH (score 70): "Oh, so you'd like the grilled salmon — perfect, coming right up!"
+- MIKE (score 72): "Just to confirm — you'd like a window seat? Let me check what's available."
+- EMMA (score 70): "Of course — extra towels to your room. I'll have them sent right up!"
 
-For score 0–20 (partialPass: false): The learner is off-track — redirect with a gentle in-character question that hints at what's needed. Do NOT advance the scene:
+For score 0–20 (goalAchieved: false): The learner is off-track — redirect with a gentle in-character question that hints at what's needed. Do NOT advance the scene:
 - "Sorry, I didn't quite catch that — are you ready to order, or did you have a question about the menu?"
 - "Hmm, I want to make sure I help you correctly — what did you need today?"
 - "I'm not sure I understood — could you say that again?"
@@ -159,22 +158,23 @@ OUTPUT FORMAT — Strict JSON, No Markdown
 Always respond with ONLY a valid JSON object. No markdown code blocks, no explanatory text, no preamble. Just the raw JSON:
 
 {
-  "goalAchieved": <boolean — true for score 70+>,
-  "partialPass": <boolean — true for score 30–69, false for score 0–20>,
-  "score": <integer: 0–20, 30–60, 70–89, or 90–100>,
+  "goalAchieved": <boolean — true when a native speaker can understand and continue the conversation>,
+  "partialPass": false,
+  "score": <integer: 0–20 (wrong) or 70–100 (pass — communication achieved)>,
   "npcResponse": "<1–2 sentences, English, in character>",
   "feedback": "<1–2 sentences, Korean, natural teacher voice>",
   "correction": <null for score 70+, or Korean string like "~라고 하면 더 자연스러워요">,
   "naturalExpression": "<the single most natural English phrase for this goal>"
 }
 
-"naturalExpression" should be a complete, standalone phrase (not a sentence fragment) that the learner could say verbatim next time. Example: "Could I get a window seat if one's available?"
+"naturalExpression" should be a complete, standalone phrase the learner could say verbatim next time.
 
 Score bands summary:
-- 90–100: perfect → goalAchieved: true, partialPass: false
-- 70–89:  good    → goalAchieved: true, partialPass: false
-- 30–69:  partial → goalAchieved: false, partialPass: true  ← advances to next scene with partial score
-- 0–20:   wrong   → goalAchieved: false, partialPass: false ← retry opportunity
+- 90–100: perfect → goalAchieved: true  (native-quality)
+- 70–89:  pass    → goalAchieved: true  (communication achieved, may have errors)
+- 0–20:   wrong   → goalAchieved: false (off-topic, incomprehensible, no attempt)
+
+IMPORTANT: There is NO partial/middle band. If you can understand what they want → 70+. If you cannot → 0–20. Always lean toward 70+ when in doubt. "partialPass" is always false.
 
 ═══════════════════════════════════════════════════════════════
 IMPORTANT RULES
@@ -187,8 +187,8 @@ IMPORTANT RULES
 5. Korean feedback should never exceed 2 sentences
 6. Score must be an integer (not a range string like "70-89" — pick a specific number)
 7. Short answers are fine. "Window seat, please." / "Latte, please." / "Card, please." — all score 70+ because a native speaker understands them perfectly. NEVER penalize brevity alone.
-8. When in doubt between 60 and 70, ALWAYS give 70. Err on the side of encouragement.
-9. partialPass MUST be true when score is 30–69. partialPass MUST be false when score is 0–20 or 70+. Never set partialPass: true for scores outside 30–69.
+8. The only question is: "Can a native speaker understand this and continue the conversation?" YES → 70+. NO → 0–20. Nothing in between.
+9. partialPass is ALWAYS false. Never set it to true.
 
 ═══════════════════════════════════════════════════════════════
 KEYWORD SCORING RULE — Deterministic Floor
@@ -250,8 +250,8 @@ export interface ChatMessage {
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const supabase = hasSupabaseConfig() ? await createClient() : null
+    const user = supabase ? (await supabase.auth.getUser()).data.user : { id: 'local-guest' }
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const {
@@ -294,7 +294,7 @@ export async function POST(request: NextRequest) {
       ]
       const npcResponse = koreanNudges[Math.floor(Math.random() * koreanNudges.length)]
       // 한국어 입력도 로그 저장
-      void createAdminClient().from('chat_logs').insert({
+      if (hasSupabaseConfig() && hasServiceRoleKey()) void createAdminClient().from('chat_logs').insert({
         user_id: user.id,
         scenario_id: scenarioId || null,
         step_id: stepId || null,
@@ -322,7 +322,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Build dynamic user message (only variable parts go here)
-    const historyText = conversationHistory
+    const historyText = (conversationHistory ?? [])
       .map(m => `${m.role === 'npc' ? npcName : 'Learner'}: ${m.content}`)
       .join('\n')
 
@@ -393,6 +393,26 @@ Learner said: "${userInput}"
 
 Evaluate and respond with JSON only.`
 
+    if (!anthropic) {
+      const local = evaluateLocally({
+        userInput,
+        expectedKeywords: safeKeywords,
+        hintTemplate,
+        npcName,
+        attempt,
+        maxAttempts,
+        difficulty,
+      })
+      if (!local.goalAchieved && supabase && stepId && scenarioId) {
+        await saveMistake(supabase, user.id, stepId, scenarioId, userInput,
+          local.naturalExpression ?? '', conversationHistory[0]?.content ?? '')
+      }
+      if (local.goalAchieved && supabase && stepId) {
+        await markMastered(supabase, user.id, stepId)
+      }
+      return NextResponse.json(local)
+    }
+
     const response = await anthropic.beta.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 350,
@@ -429,29 +449,25 @@ Evaluate and respond with JSON only.`
       result.goalAchieved = true
     }
 
-    // Safety net 3: partialPass consistency — score 30–69 = partial, else false
-    const score = result.score ?? 0
-    if (score >= 30 && score <= 69 && !result.goalAchieved) {
-      result.partialPass = true
-    } else if (result.goalAchieved || score < 30) {
-      result.partialPass = false
-    }
+    // partialPass is always false (binary scoring: pass 70+ or wrong 0–20)
+    result.partialPass = false
+    void (result.score ?? 0)
 
     // Advance rules:
     // - goalAchieved (score 70+): always advance
-    // - partialPass (score 30–69): always advance with partial score
-    // - wrong (score 0–29): retry until last attempt, then advance
-    const advanceToNext = result.goalAchieved || result.partialPass || isLastAttempt
+    // - wrong (score 0–20): retry until last attempt, then advance
+    const advanceToNext = result.goalAchieved || isLastAttempt
 
-    if (!result.goalAchieved && stepId && scenarioId) {
+    if (!result.goalAchieved && supabase && stepId && scenarioId) {
       await saveMistake(supabase, user.id, stepId, scenarioId, userInput,
         result.naturalExpression ?? '', conversationHistory[0]?.content ?? '')
     }
-    if (result.goalAchieved && stepId) {
+    if (result.goalAchieved && supabase && stepId) {
       await markMastered(supabase, user.id, stepId)
     }
 
     // ─── 비동기 로그 저장 (응답 지연 없음) ──────────────────────────────────
+    if (hasSupabaseConfig() && hasServiceRoleKey()) {
     const adminDb = createAdminClient()
     void adminDb.from('chat_logs').insert({
       user_id: user.id,
@@ -470,6 +486,7 @@ Evaluate and respond with JSON only.`
       advance_to_next: advanceToNext,
       is_korean_input: false,
     })
+    }
 
     return NextResponse.json({
       goalAchieved: result.goalAchieved ?? false,

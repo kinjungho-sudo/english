@@ -89,11 +89,19 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
         body: JSON.stringify({ text: line }),
       })
       const data = await res.json()
+      if (!res.ok || !data.translation) {
+        setKorean('번역을 불러오지 못했어요. 대화는 그대로 이어갈 수 있어요.')
+        setTranslateState('error')
+        setShowKorean(true)
+        return
+      }
       setKorean(data.translation)
       setTranslateState('done')
       setShowKorean(true)
     } catch {
+      setKorean('번역을 불러오지 못했어요. 대화는 그대로 이어갈 수 있어요.')
       setTranslateState('error')
+      setShowKorean(true)
     }
   }
 
@@ -106,6 +114,28 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
   useEffect(() => {
     if (done && autoTranslate) fetchTranslation()
   }, [done, autoTranslate]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Pre-fetch TTS in background so audio is ready when typewriter finishes
+  const prefetchDoneRef = useRef(false)
+  useEffect(() => {
+    prefetchDoneRef.current = false
+    if (muted) return
+    const key = cacheKey(spokenText, npcName)
+    if (audioCache.has(key)) { prefetchDoneRef.current = true; return }
+    setTtsLoading(true)
+    fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: spokenText, npcName }),
+    })
+      .then(r => { if (!r.ok) throw new Error('TTS failed'); return r.blob() })
+      .then(blob => {
+        setCached(key, URL.createObjectURL(blob))
+        prefetchDoneRef.current = true
+      })
+      .catch(() => { prefetchDoneRef.current = true })
+      .finally(() => setTtsLoading(false))
+  }, [spokenText, npcName, muted])
 
   // Typewriter effect
   useEffect(() => {
@@ -132,6 +162,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
     let blobUrl = audioCache.get(key)
 
     if (!blobUrl) {
+      // Cache miss after prefetch (prefetch may have failed) — fetch synchronously
       setTtsLoading(true)
       try {
         const res = await fetch('/api/tts', {
@@ -158,8 +189,13 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
     const audio = new Audio(blobUrl)
     audio.playbackRate = speedMult
     audio.onended = () => onTTSEnd?.()
+    audio.onerror = () => onTTSEnd?.()
     audioRef.current = audio
-    await audio.play()
+    try {
+      await audio.play()
+    } catch {
+      return false
+    }
     return true
   }, [spokenText, npcName, onTTSEnd])
 
@@ -170,14 +206,19 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
     utt.lang = 'en-US'
     utt.rate = speedMult
     utt.onend = () => onTTSEnd?.()
+    utt.onerror = () => onTTSEnd?.()
     window.speechSynthesis.speak(utt)
   }, [spokenText, onTTSEnd])
 
   const speak = useCallback(async (speedMult?: number) => {
     if (muted) { onTTSEnd?.(); return }
     const mult = speedMult ?? rateRef.current
-    const ok = await speakOpenAI(mult)
-    if (!ok) speakWebSpeech(mult)
+    try {
+      const ok = await speakOpenAI(mult)
+      if (!ok) speakWebSpeech(mult)
+    } catch {
+      speakWebSpeech(mult)
+    }
   }, [muted, speakOpenAI, speakWebSpeech, onTTSEnd])
 
   // Auto-play: 타이프라이터 완료 후 autoSpeak가 true가 되는 순간 발화
@@ -248,24 +289,28 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
 
       {/* 컨트롤 바 */}
       {done && (
-        <div className="px-4 pb-3 pt-1 flex items-center gap-1.5">
+        <div className="px-3 pb-3 pt-1 flex flex-wrap items-center gap-1.5">
 
           {/* 다시 듣기 */}
           <button
             onClick={() => speak()}
-            className="text-white/28 hover:text-white/65 transition-colors text-sm"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/14 text-white/50 hover:text-white/85 hover:border-white/28 transition-colors text-[11px] font-semibold whitespace-nowrap shrink-0"
             title="다시 듣기"
           >
-            🔊
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="1 4 1 10 7 10"/>
+              <path d="M3.51 15a9 9 0 1 0 .49-4.5"/>
+            </svg>
+            <span>다시 듣기</span>
           </button>
 
           {/* 배속 */}
-          <div className="flex gap-0.5">
+          <div className="flex gap-0.5 flex-wrap">
             {SPEEDS.map(s => (
               <button
                 key={s}
                 onClick={() => changeSpeed(s)}
-                className={`text-[11px] px-2 py-0.5 rounded transition-colors ${
+                className={`text-[11px] px-1.5 py-0.5 rounded transition-colors ${
                   rate === s
                     ? 'bg-white/14 text-white/80 font-bold'
                     : 'text-white/22 hover:text-white/55'
@@ -276,14 +321,12 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
             ))}
           </div>
 
-          <div className="flex-1" />
-
           {/* 한국어 토글 — 어려움 모드에서는 숨김 */}
           {difficulty !== 'hard' && (
             <button
               onClick={handleToggleKorean}
               disabled={translateState === 'loading'}
-              className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors disabled:opacity-40 ${
+              className={`ml-auto text-[11px] px-2.5 py-1 rounded-lg border transition-colors disabled:opacity-40 whitespace-nowrap ${
                 showKorean
                   ? 'bg-white/10 border-white/18 text-white/65'
                   : 'border-white/10 text-white/28 hover:text-white/58 hover:border-white/18'
@@ -293,9 +336,6 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
             </button>
           )}
 
-          {translateState === 'error' && (
-            <span className="text-[11px] text-red-400/60">오류</span>
-          )}
         </div>
       )}
     </div>

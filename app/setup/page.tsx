@@ -1,8 +1,11 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import SetupClient from './SetupClient'
+import { hasSupabaseConfig } from '@/lib/config'
 
 export default async function SetupPage() {
+  if (!hasSupabaseConfig()) redirect('/dashboard')
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/')

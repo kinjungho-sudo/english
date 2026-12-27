@@ -1,8 +1,28 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import DashboardClient from './DashboardClient'
+import { hasSupabaseConfig, LOCAL_GUEST_ID, LOCAL_GUEST_NAME } from '@/lib/config'
+import { STATIC_SCENARIOS } from '@/lib/scenarios/data'
 
 export default async function DashboardPage() {
+  if (!hasSupabaseConfig()) {
+    return (
+      <DashboardClient
+        user={{ id: LOCAL_GUEST_ID } as never}
+        characterName={LOCAL_GUEST_NAME}
+        avatarEmoji="🧑‍💼"
+        difficulty="normal"
+        ttsAutoplay={true}
+        hintEnabled={true}
+        scenarios={STATIC_SCENARIOS}
+        progress={[]}
+        unmastered={[]}
+        mastered={[]}
+        localPlay
+      />
+    )
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/')
@@ -26,7 +46,7 @@ export default async function DashboardPage() {
       difficulty={profile.difficulty ?? 'normal'}
       ttsAutoplay={profile.tts_autoplay ?? true}
       hintEnabled={profile.hint_enabled ?? true}
-      scenarios={scenarios ?? []}
+      scenarios={scenarios?.length ? scenarios : STATIC_SCENARIOS}
       progress={progress ?? []}
       unmastered={unmastered ?? []}
       mastered={mastered ?? []}

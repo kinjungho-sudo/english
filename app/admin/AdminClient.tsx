@@ -111,6 +111,8 @@ export default function AdminClient({ userEmail }: { userEmail: string }) {
   }, [])
 
   useEffect(() => {
+    // Tab data fetch on mount/tab change
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (tab === 'overview') fetchStats()
     else if (tab === 'logs') fetchLogs(1)
     else if (tab === 'users') fetchUsers(1)

@@ -16,6 +16,7 @@ export default function ActivityCalendar({ activeDates, streak }: Props) {
 
   // 표시할 달: 기본 이번 달, 이전 달로 이동 가능
   const [offset, setOffset] = useState(0) // 0 = 이번 달, -1 = 저번 달
+  const [open, setOpen] = useState(false)
 
   const displayDate = new Date(today.getFullYear(), today.getMonth() + offset, 1)
   const year = displayDate.getFullYear()
@@ -54,9 +55,9 @@ export default function ActivityCalendar({ activeDates, streak }: Props) {
     >
       {/* 헤더 */}
       <div className="flex items-center justify-between mb-3">
-        <div>
+        <button type="button" onClick={() => setOpen(v => !v)} className="text-left">
           <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'rgba(75,85,99,0.9)' }}>
-            📅 출석 달력
+            📅 출석 달력 {open ? '접기' : '펼치기'}
           </p>
           <div className="flex items-center gap-2 mt-0.5">
             <span className="text-white font-black text-sm">{monthLabel}</span>
@@ -67,7 +68,7 @@ export default function ActivityCalendar({ activeDates, streak }: Props) {
               {activeThisMonth}일 출석
             </span>
           </div>
-        </div>
+        </button>
 
         <div className="flex items-center gap-1">
           {/* 스트릭 배지 */}
@@ -99,6 +100,8 @@ export default function ActivityCalendar({ activeDates, streak }: Props) {
         </div>
       </div>
 
+      {open && (
+      <>
       {/* 요일 헤더 */}
       <div className="grid grid-cols-7 mb-1">
         {DAY_LABELS.map((d, i) => (
@@ -183,6 +186,8 @@ export default function ActivityCalendar({ activeDates, streak }: Props) {
           <span className="text-[10px]" style={{ color: 'rgba(75,85,99,0.8)' }}>오늘</span>
         </div>
       </div>
+      </>
+      )}
     </div>
   )
 }
