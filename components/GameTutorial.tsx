@@ -21,7 +21,7 @@ const TUTORIAL_STEPS: Step[] = [
     target: 'hud',
     arrow: 'down',
     title: '진행 바 & 점수',
-    body: '상단의 점 하나가 대화 1단계예요. 오른쪽 ★ 숫자가 내 점수예요.',
+    body: '위쪽 점 하나가 대화 한 단계입니다. 오른쪽 별 숫자가 지금 점수입니다.',
   },
   {
     target: 'npc',
@@ -77,7 +77,7 @@ export default function GameTutorial({ onDone }: Props) {
       {/* 어두운 전체 오버레이 */}
       <div
         className="absolute inset-0"
-        style={{ background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(1px)' }}
+        style={{ background: 'rgba(0,0,0,0.38)' }}
       />
 
       {/* 스포트라이트 컷아웃 */}
@@ -86,7 +86,7 @@ export default function GameTutorial({ onDone }: Props) {
         style={{
           ...spotlightStyle[current.target],
           background: 'transparent',
-          boxShadow: '0 0 0 9999px rgba(0,0,0,0.72)',
+          boxShadow: '0 0 0 9999px rgba(0,0,0,0.28)',
           borderRadius: current.target === 'hud' ? '0 0 12px 12px' : '12px',
           zIndex: 1,
           pointerEvents: 'none',
@@ -152,7 +152,7 @@ export default function GameTutorial({ onDone }: Props) {
           <p className="text-white font-black text-[15px] mb-1.5" style={{ letterSpacing: '-0.02em' }}>
             {current.title}
           </p>
-          <p className="text-white/50 text-[12px] leading-relaxed">
+          <p className="text-white/70 text-[13px] leading-[1.65]" style={{ wordBreak: 'keep-all', overflowWrap: 'break-word' }}>
             {current.body}
           </p>
 

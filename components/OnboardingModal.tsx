@@ -66,7 +66,7 @@ const SLIDES = [
               </span>
             ))}
           </div>
-          <p className="text-white/30 text-[11px]">→ <span className="text-white/55 font-medium">"Can I have a menu, please?"</span></p>
+          <p className="text-white/30 text-[11px]">→ <span className="text-white/55 font-medium">&quot;Can I have a menu, please?&quot;</span></p>
         </div>
         <p className="text-white/30 text-[11px] text-center leading-relaxed">
           목표 표현을 포함할수록 높은 점수를 받아요
@@ -110,15 +110,15 @@ export default function OnboardingModal({ onClose }: Props) {
 
   return (
     <div className="absolute inset-0 z-50 flex flex-col items-center justify-end pb-0"
-      style={{ background: 'rgba(0,0,0,0.82)', backdropFilter: 'blur(6px)' }}>
+      style={{ background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(6px)', height: '100%', maxHeight: '100dvh' }}>
 
       {/* 카드 */}
-      <div className="w-full animate-fade-in-up"
+      <div className="w-full animate-fade-in-up max-h-[88%] overflow-y-auto"
         style={{
           background: 'linear-gradient(to bottom, #111117, #0a0a0f)',
           borderTop: '1px solid rgba(255,255,255,0.08)',
           borderRadius: '24px 24px 0 0',
-          padding: '28px 24px 36px',
+          padding: '20px 20px 24px',
         }}>
 
         {/* 건너뛰기 */}

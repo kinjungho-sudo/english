@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef, useMemo, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import NPCDialogue from '@/components/NPCDialogue'
@@ -11,7 +11,6 @@ import type { Scenario, DialogueStep } from '@/lib/scenarios/data'
 import type { Expression } from '@/lib/assets'
 import type { ChatMessage } from '@/app/api/chat/route'
 import { sfxForScore, sfxAdvance, sfxWarmup } from '@/lib/sfx'
-import { createClient } from '@/lib/supabase/client'
 import { useMute } from '@/lib/useMute'
 
 /* ─── 대화 히스토리 패널 ─── */
@@ -59,20 +58,29 @@ function HistoryPanel({
   return (
     <div
       className="absolute inset-0 z-40 flex flex-col animate-fade-in-up"
-      style={{ background: 'rgba(2,6,23,0.97)', backdropFilter: 'blur(12px)' }}
+      style={{ background: 'rgba(5,8,20,0.98)', backdropFilter: 'blur(16px)' }}
     >
       {/* 헤더 */}
       <div
         className="shrink-0 flex items-center justify-between px-5 py-4 border-b"
-        style={{ borderColor: 'rgba(255,255,255,0.07)' }}
+        style={{ borderColor: 'rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.02)' }}
       >
-        <div>
-          <p className="text-white/80 font-bold text-sm tracking-wide">대화 기록</p>
-          <p className="text-white/30 text-[11px] mt-0.5">버블을 탭하면 한국어 번역</p>
+        <div className="flex items-center gap-3">
+          <div
+            className="w-8 h-8 rounded-xl flex items-center justify-center text-base"
+            style={{ background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.2)' }}
+          >
+            💬
+          </div>
+          <div>
+            <p className="text-white/90 font-black text-sm tracking-wide">대화 기록</p>
+            <p className="text-white/28 text-[11px] mt-0.5">말풍선을 탭하면 한국어 번역</p>
+          </div>
         </div>
         <button
           onClick={onClose}
-          className="w-8 h-8 rounded-xl flex items-center justify-center text-white/40 hover:text-white/80 hover:bg-white/8 transition-all"
+          className="w-8 h-8 rounded-xl flex items-center justify-center transition-all hover:bg-white/8"
+          style={{ color: 'rgba(255,255,255,0.35)' }}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -81,7 +89,7 @@ function HistoryPanel({
       </div>
 
       {/* 메시지 목록 */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+      <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
         {entries.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full gap-3">
             <span className="text-4xl opacity-20">💬</span>
@@ -91,58 +99,87 @@ function HistoryPanel({
           entries.map((entry, idx) => {
             const isUser = entry.role === 'user'
             return (
-              <div key={idx} className={`flex flex-col gap-1 ${isUser ? 'items-end' : 'items-start'}`}>
-                {/* 발화자 레이블 */}
-                <span className="text-[10px] font-bold tracking-wider uppercase px-1"
-                  style={{ color: isUser ? 'rgba(251,191,36,0.5)' : 'rgba(148,163,184,0.5)' }}>
-                  {isUser ? 'YOU' : npcName}
-                </span>
-                {/* 말풍선 — 탭하면 번역 */}
-                <button
-                  onClick={() => translate(idx)}
-                  className={`text-left max-w-[85%] rounded-2xl px-4 py-3 transition-all active:scale-[0.98] ${
-                    isUser
-                      ? 'rounded-tr-sm'
-                      : 'rounded-tl-sm'
-                  }`}
+              <div key={idx} className={`flex gap-2.5 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
+                {/* 아바타 */}
+                <div
+                  className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black mt-0.5"
                   style={isUser ? {
-                    background: 'rgba(245,158,11,0.15)',
-                    border: '1px solid rgba(245,158,11,0.25)',
+                    background: 'rgba(245,158,11,0.2)',
+                    border: '1px solid rgba(245,158,11,0.35)',
+                    color: '#fbbf24',
                   } : {
-                    background: 'rgba(255,255,255,0.06)',
-                    border: '1px solid rgba(255,255,255,0.1)',
+                    background: 'rgba(148,163,184,0.12)',
+                    border: '1px solid rgba(148,163,184,0.2)',
+                    color: 'rgba(148,163,184,0.8)',
                   }}
                 >
-                  <p className="text-white/85 text-[13px] leading-relaxed">{entry.content}</p>
-                  {/* 번역 결과 */}
-                  {entry.translating && (
-                    <p className="text-[11px] mt-2 flex items-center gap-1.5"
-                      style={{ color: isUser ? 'rgba(251,191,36,0.5)' : 'rgba(148,163,184,0.5)' }}>
-                      <span className="inline-flex gap-0.5">
-                        <span className="animate-bounce" style={{ animationDelay: '0ms' }}>·</span>
-                        <span className="animate-bounce" style={{ animationDelay: '120ms' }}>·</span>
-                        <span className="animate-bounce" style={{ animationDelay: '240ms' }}>·</span>
-                      </span>
-                      번역 중
+                  {isUser ? 'ME' : npcName.slice(0, 1)}
+                </div>
+
+                <div className={`flex flex-col gap-1 max-w-[80%] ${isUser ? 'items-end' : 'items-start'}`}>
+                  {/* 발화자 이름 */}
+                  <span
+                    className="text-[10px] font-bold tracking-wider px-1"
+                    style={{ color: isUser ? 'rgba(251,191,36,0.45)' : 'rgba(148,163,184,0.45)' }}
+                  >
+                    {isUser ? '나' : npcName}
+                  </span>
+
+                  {/* 말풍선 */}
+                  <button
+                    onClick={() => translate(idx)}
+                    className={`text-left rounded-2xl px-4 py-3 transition-all active:scale-[0.98] ${
+                      isUser ? 'rounded-tr-sm' : 'rounded-tl-sm'
+                    }`}
+                    style={isUser ? {
+                      background: 'linear-gradient(135deg, rgba(245,158,11,0.18), rgba(245,158,11,0.1))',
+                      border: '1px solid rgba(245,158,11,0.28)',
+                    } : {
+                      background: 'rgba(255,255,255,0.07)',
+                      border: '1px solid rgba(255,255,255,0.1)',
+                    }}
+                  >
+                    <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.9)' }}>
+                      {entry.content}
                     </p>
-                  )}
-                  {entry.translation && (
-                    <p className="text-[12px] mt-2 pt-2 border-t leading-relaxed"
-                      style={{
-                        color: isUser ? 'rgba(251,191,36,0.7)' : 'rgba(148,163,184,0.7)',
-                        borderColor: isUser ? 'rgba(245,158,11,0.15)' : 'rgba(255,255,255,0.07)',
-                      }}>
-                      🇰🇷 {entry.translation}
-                    </p>
-                  )}
-                  {/* 탭 유도 힌트 — 번역 전 */}
-                  {!entry.translation && !entry.translating && (
-                    <p className="text-[10px] mt-1.5 opacity-0 group-hover:opacity-100"
-                      style={{ color: isUser ? 'rgba(251,191,36,0.3)' : 'rgba(148,163,184,0.3)' }}>
-                      탭하여 번역
-                    </p>
-                  )}
-                </button>
+
+                    {/* 번역 로딩 */}
+                    {entry.translating && (
+                      <p className="text-[11px] mt-2 flex items-center gap-1.5"
+                        style={{ color: isUser ? 'rgba(251,191,36,0.5)' : 'rgba(148,163,184,0.5)' }}>
+                        <span className="inline-flex gap-0.5">
+                          <span className="animate-bounce" style={{ animationDelay: '0ms' }}>·</span>
+                          <span className="animate-bounce" style={{ animationDelay: '120ms' }}>·</span>
+                          <span className="animate-bounce" style={{ animationDelay: '240ms' }}>·</span>
+                        </span>
+                        번역 중
+                      </p>
+                    )}
+
+                    {/* 번역 결과 */}
+                    {entry.translation && (
+                      <p
+                        className="text-[12px] mt-2 pt-2 border-t leading-relaxed"
+                        style={{
+                          color: isUser ? 'rgba(251,191,36,0.75)' : 'rgba(148,163,184,0.75)',
+                          borderColor: isUser ? 'rgba(245,158,11,0.18)' : 'rgba(255,255,255,0.08)',
+                        }}
+                      >
+                        🇰🇷 {entry.translation}
+                      </p>
+                    )}
+
+                    {/* 탭 유도 — 번역 전 */}
+                    {!entry.translation && !entry.translating && (
+                      <p
+                        className="text-[10px] mt-1.5"
+                        style={{ color: isUser ? 'rgba(251,191,36,0.22)' : 'rgba(148,163,184,0.22)' }}
+                      >
+                        탭하여 번역
+                      </p>
+                    )}
+                  </button>
+                </div>
               </div>
             )
           })
@@ -163,11 +200,6 @@ type Props = {
   difficulty?: string
 }
 
-const DIFFICULTY_OPTIONS = [
-  { key: 'easy',   label: '쉬움',   desc: '정답이 보임 · 따라 말하기',  color: '#4ade80', bg: 'rgba(74,222,128,0.1)',  border: 'rgba(74,222,128,0.3)'  },
-  { key: 'normal', label: '보통',   desc: '힌트·번역 사용 가능',         color: '#f59e0b', bg: 'rgba(245,158,11,0.1)',  border: 'rgba(245,158,11,0.3)'  },
-  { key: 'hard',   label: '어려움', desc: '도움 없이 혼자 해결',          color: '#f87171', bg: 'rgba(248,113,113,0.1)', border: 'rgba(248,113,113,0.3)' },
-]
 
 const SCENE_FALLBACK_GRADIENT: Record<string, string> = {
   '11111111-1111-1111-1111-111111111111': 'from-orange-950 via-amber-950 to-black',
@@ -212,21 +244,14 @@ function aiScoreToGamePts(aiScore: number, goalAchieved: boolean): number {
 function getReaction(aiScore: number, goalAchieved: boolean): { label: string; color: string } {
   if (goalAchieved && aiScore >= 90) return { label: 'Perfect! ✨', color: '#f59e0b' }
   if (goalAchieved)                  return { label: 'Good! 👍',    color: '#34d399' }
-  if (aiScore >= 30)                 return { label: 'Nice try 💪',  color: '#94a3b8' }
   return                                    { label: '다시 도전! 🔁', color: '#f87171' }
 }
 
 export default function GameScene({ scenario, steps, userId, mistakeStepIds, characterName, avatarEmoji, difficulty: initialDifficulty = 'normal' }: Props) {
   void userId
   const router = useRouter()
-  const supabase = createClient()
   const { muted, toggle: toggleMute } = useMute()
-  const [difficulty, setDifficulty] = useState(initialDifficulty)
-
-  async function handleDifficultyChange(d: string) {
-    setDifficulty(d)
-    await supabase.from('profiles').update({ difficulty: d }).eq('id', (await supabase.auth.getUser()).data.user!.id)
-  }
+  const difficulty = initialDifficulty
 
   const orderedSteps = [
     ...steps.filter(s => mistakeStepIds.has(s.id)),
@@ -257,7 +282,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const [lastGoalAchieved, setLastGoalAchieved] = useState(false)
   const [lastScore, setLastScore] = useState<number | null>(null)
   const [lastNaturalExpression, setLastNaturalExpression] = useState<string | null>(null)
-  const [lastPartialPass, setLastPartialPass] = useState(false)
+  const [, setLastPartialPass] = useState(false)
   const [scorePopup, setScorePopup] = useState<{ label: string; pts: number; color: string } | null>(null)
 
   const pendingScoreRef = useRef(0)
@@ -267,15 +292,24 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const currentStep = orderedSteps[currentIndex]
   const isLastStep = currentIndex === orderedSteps.length - 1
 
-  // 스텝마다 대사 변형 랜덤 선택 (variants가 없으면 기본 npc_line 사용)
-  const currentNpcLine = useMemo(() => {
-    if (!currentStep) return ''
+  // SSR과 첫 클라이언트 렌더는 기본 대사로 맞추고, 변형은 마운트 뒤에만 고른다.
+  const [pickedLine, setPickedLine] = useState<{ stepId: string; line: string } | null>(null)
+  useEffect(() => {
+    if (!currentStep) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPickedLine(null)
+      return
+    }
     const variants = currentStep.npc_line_variants ?? []
-    if (variants.length === 0) return currentStep.npc_line
-    const all = [currentStep.npc_line, ...variants]
-    return all[Math.floor(Math.random() * all.length)]
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentStep?.id])
+    const all = variants.length > 0 ? [currentStep.npc_line, ...variants] : [currentStep.npc_line]
+    const line = all[Math.floor(Math.random() * all.length)] ?? currentStep.npc_line
+    // 대사 변형은 브라우저에서만 고른다. 서버 HTML과 첫 화면을 같게 유지한다.
+    setPickedLine({ stepId: currentStep.id, line })
+  }, [currentStep])
+  const currentNpcLine = pickedLine?.stepId === currentStep?.id
+    ? pickedLine.line
+    : (currentStep?.npc_line ?? '')
+  const lineReady = pickedLine?.stepId === currentStep?.id
   const fallbackGradient = SCENE_FALLBACK_GRADIENT[scenario.id] ?? 'from-gray-900 to-black'
 
   const sceneUrl = getSceneUrl(scenario.id, currentStep?.step_order ?? 1, expression)
@@ -367,6 +401,11 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       })
 
       const data = await res.json()
+      if (!res.ok) {
+        setLastFeedback('평가 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.')
+        setLoading(false)
+        return
+      }
       const aiScore = data.score ?? 0
       const pts = aiScoreToGamePts(aiScore, data.goalAchieved ?? false)
 
@@ -395,7 +434,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       const newScore = score + pts
       setScore(newScore)
       pendingScoreRef.current = newScore
-      setExpression(scoreToExpression(aiScore, data.goalAchieved ?? true))
+      setExpression(scoreToExpression(aiScore, data.goalAchieved ?? false))
       setLastFeedback(data.feedback ?? null)
       setLastCorrection(data.correction ?? null)
       setLastGoalAchieved(data.goalAchieved ?? false)
@@ -439,9 +478,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
         }
       }
     } catch {
-      const newScore = score + 50
-      setScore(newScore)
-      setTimeout(() => goNext(newScore), 900)
+      setLastFeedback('네트워크 오류가 났어요. 답을 다시 보내 주세요.')
     }
     setLoading(false)
   }
@@ -487,7 +524,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             <div className="flex-1" />
 
             {/* 인트로 정보 카드 */}
-            <div className="relative shrink-0 px-5 pb-8 space-y-4 animate-fade-in-up">
+            <div className="relative shrink-0 px-5 pb-8 space-y-4 animate-fade-in-up" style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}>
               {/* 위치 레이블 */}
               <p className="text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: 'rgba(245,158,11,0.6)' }}>
                 {scenario.location}
@@ -518,40 +555,14 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                 )}
               </p>
 
-              {/* 난이도 선택 */}
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] mb-2" style={{ color: 'rgba(255,255,255,0.25)' }}>
-                  난이도
-                </p>
-                <div className="flex gap-2">
-                  {DIFFICULTY_OPTIONS.map(d => (
-                    <button
-                      key={d.key}
-                      onClick={() => handleDifficultyChange(d.key)}
-                      className="flex-1 py-2 rounded-xl text-center transition-all"
-                      style={{
-                        background: difficulty === d.key ? d.bg : 'rgba(255,255,255,0.04)',
-                        border: `1px solid ${difficulty === d.key ? d.border : 'rgba(255,255,255,0.08)'}`,
-                      }}
-                    >
-                      <p className="text-xs font-black" style={{ color: difficulty === d.key ? d.color : 'rgba(255,255,255,0.3)' }}>
-                        {d.label}
-                      </p>
-                      <p className="text-[9px] mt-0.5" style={{ color: difficulty === d.key ? d.color + '99' : 'rgba(255,255,255,0.15)' }}>
-                        {d.desc}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-              </div>
 
               {/* 시작 버튼 */}
               <button
                 onClick={() => {
                   sfxWarmup()
                   setShowIntro(false)
-                  // 2초 후 NPC 첫 발화 트리거
-                  npcReadyTimerRef.current = setTimeout(() => setNpcReady(true), 2000)
+                  // 씬 전환 직후 즉시 NPC 발화 트리거
+                  npcReadyTimerRef.current = setTimeout(() => setNpcReady(true), 300)
                   // 첫 게임이면 튜토리얼 표시
                   if (typeof window !== 'undefined' && !localStorage.getItem('sq_tutorial_done')) {
                     setShowTutorial(true)
@@ -637,7 +648,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
         )}
 
         {/* ── 상단 HUD ── */}
-        <div className="relative z-10 shrink-0 px-5 pt-5 pb-2">
+        {!showIntro && <div className="relative z-10 shrink-0 px-5 pt-5 pb-2">
           <div className="flex items-center justify-between gap-3">
 
             <button
@@ -710,16 +721,16 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               <span className="text-amber-300/70 text-[11px] font-medium tracking-wide">복습 — 이전에 틀렸던 표현</span>
             </div>
           )}
-        </div>
+        </div>}
 
         {/* ── 씬 중앙 공백 ── */}
-        <div className="flex-1 min-h-0" />
+        {!showIntro && <div className="flex-1 min-h-0" />}
 
         {/* ── 하단 대화 영역 ── */}
-        <div className="relative z-10 shrink-0 px-4 pb-5 space-y-2">
+        {!showIntro && <div className="relative z-10 shrink-0 px-4 pb-5 space-y-2">
 
-          {/* 시도 횟수 도트 — wrong(0~29)이고 아직 retry 가능할 때만 표시 */}
-          {attempt > 0 && !npcResponse && !lastGoalAchieved && !lastPartialPass && (
+          {/* 시도 횟수 도트 — wrong(0~20)이고 아직 retry 가능할 때만 표시 */}
+          {attempt > 0 && !npcResponse && !lastGoalAchieved && (
             <div className="flex items-center justify-center gap-2">
               {Array.from({ length: MAX_ATTEMPTS }, (_, i) => (
                 <div
@@ -737,38 +748,21 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             </div>
           )}
 
-          {/* 피드백 패널 */}
-          {lastFeedback && !npcResponse && attempt > 0 && !lastGoalAchieved && (
-            (() => {
-              const isNiceTry = lastScore !== null && lastScore >= 30 && lastScore < 70
-              const isWrong   = lastScore === 0 || lastScore === null
-              return (
-                <div className="rounded-xl px-4 py-2.5 space-y-2 animate-fade-in-up" style={{
-                  background: isWrong ? 'rgba(239,68,68,0.07)' : 'rgba(245,158,11,0.07)',
-                  border: `1px solid ${isWrong ? 'rgba(239,68,68,0.2)' : 'rgba(245,158,11,0.2)'}`,
-                }}>
-                  <p className={`text-[12px] leading-relaxed ${isWrong ? 'text-red-300/70' : 'text-amber-200/70'}`}>
-                    {lastFeedback}
-                  </p>
-                  {lastCorrection && (
-                    <p className={`text-[11px] font-medium ${isWrong ? 'text-red-400/60' : 'text-amber-400/70'}`}>
-                      {lastCorrection}
-                    </p>
-                  )}
-                  {/* Nice try → 재도전 or 넘어가기 선택 */}
-                  {isNiceTry && attempt < MAX_ATTEMPTS && (
-                    <div className="flex gap-2 pt-1">
-                      <button
-                        onClick={() => goNext(score)}
-                        className="flex-1 py-2 rounded-lg text-[11px] font-bold tracking-wide transition-all text-white/30 hover:text-white/60 hover:bg-white/5 border border-white/8"
-                      >
-                        그냥 넘어갈게요 →
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )
-            })()
+          {/* 피드백 패널 — wrong(0~20)일 때만 표시 */}
+          {lastFeedback && !npcResponse && !lastGoalAchieved && (
+            <div className="rounded-xl px-4 py-2.5 space-y-2 animate-fade-in-up" style={{
+              background: 'rgba(239,68,68,0.07)',
+              border: '1px solid rgba(239,68,68,0.2)',
+            }}>
+              <p className="text-[12px] leading-relaxed text-red-300/70">
+                {lastFeedback}
+              </p>
+              {lastCorrection && (
+                <p className="text-[11px] font-medium text-red-400/60">
+                  {lastCorrection}
+                </p>
+              )}
+            </div>
           )}
 
           {/* 힌트 + 넘어가기 — 시도 모두 소진 & 완전 오답일 때 */}
@@ -791,19 +785,36 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           )}
 
 
-          {/* 추천 표현 — Good(aiScore 70~89)일 때 NPC 응답과 함께 표시 */}
-          {npcResponse && lastGoalAchieved && lastScore !== null && lastScore < 90 && lastNaturalExpression && (
-            <div
-              className="rounded-xl px-4 py-3 space-y-1 animate-fade-in-up"
-              style={{ background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.15)' }}
-            >
-              <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'rgba(245,158,11,0.5)' }}>
-                💡 더 자연스러운 표현
-              </p>
-              <p className="text-sm font-mono" style={{ color: 'rgba(255,255,255,0.7)' }}>
-                &ldquo;{lastNaturalExpression}&rdquo;
-              </p>
-            </div>
+          {/* NPC 응답 중 피드백 패널 — 성공/실패 모두 표시 */}
+          {npcResponse && lastFeedback && (
+            (() => {
+              const isSuccess = lastGoalAchieved
+              const isPerfect = isSuccess && lastScore !== null && lastScore >= 90
+              return (
+                <div
+                  className="rounded-xl px-4 py-2.5 space-y-1.5 animate-fade-in-up"
+                  style={{
+                    background: isPerfect ? 'rgba(245,158,11,0.08)' : isSuccess ? 'rgba(52,211,153,0.07)' : 'rgba(239,68,68,0.07)',
+                    border: `1px solid ${isPerfect ? 'rgba(245,158,11,0.2)' : isSuccess ? 'rgba(52,211,153,0.18)' : 'rgba(239,68,68,0.18)'}`,
+                  }}
+                >
+                  <p className={`text-[12px] leading-relaxed ${isPerfect ? 'text-amber-200/75' : isSuccess ? 'text-emerald-200/75' : 'text-red-300/70'}`}>
+                    {lastFeedback}
+                  </p>
+                  {lastCorrection && (
+                    <p className="text-[11px] font-medium text-amber-400/70">
+                      {lastCorrection}
+                    </p>
+                  )}
+                  {/* Good: 더 자연스러운 표현 */}
+                  {isSuccess && !isPerfect && lastNaturalExpression && (
+                    <p className="text-[12px] font-mono pt-0.5" style={{ color: 'rgba(255,255,255,0.6)' }}>
+                      💡 &ldquo;{lastNaturalExpression}&rdquo;
+                    </p>
+                  )}
+                </div>
+              )
+            })()
           )}
 
           {/* NPC 대화 박스 */}
@@ -822,10 +833,10 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             <NPCDialogue
               npcName={scenario.npc_name}
               line={currentNpcLine}
-              ttsText={currentStep.tts_text ?? currentNpcLine}
+              ttsText={currentNpcLine}
               autoTranslate={difficulty === 'easy'}
               muted={muted}
-              autoSpeak={npcReady}
+              autoSpeak={npcReady && lineReady}
               difficulty={difficulty}
             />
           )}
@@ -833,6 +844,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           {/* 유저 입력 */}
           {!npcResponse && (
             <UserInput
+              key={currentStep.id}
               hintTemplate={currentStep.hint_template}
               onSubmit={handleSubmit}
               loading={loading}
@@ -843,7 +855,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               difficulty={difficulty}
             />
           )}
-        </div>
+        </div>}
 
         {/* ── 대화 히스토리 패널 ── */}
         {showHistory && (

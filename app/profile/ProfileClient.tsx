@@ -9,6 +9,7 @@ import { useMute } from '@/lib/useMute'
 import ActivityCalendar from '@/components/ActivityCalendar'
 import type { UserProgress, UserMistake, Scenario } from '@/lib/scenarios/data'
 import type { User } from '@supabase/supabase-js'
+import { hasSupabaseConfig } from '@/lib/config'
 
 type Profile = {
   character_name: string
@@ -27,6 +28,7 @@ type Props = {
   scenarios: Scenario[]
   activityDates: string[]
   streak: number
+  localPlay?: boolean
 }
 
 const AVATARS = ['🧑‍💼', '👩‍✈️', '🧑‍🍳', '🧝', '🦸', '🧙', '👨‍🎓', '🧑‍🚀']
@@ -37,10 +39,10 @@ const DIFFICULTIES = [
   { key: 'hard',   label: '어려움', desc: '도움 없이 혼자 해결',          color: 'text-red-400',    border: 'border-red-600/40',   bg: 'bg-red-900/20' },
 ]
 
-export default function ProfileClient({ user, profile, progress, mastered, unmastered, scenarios, activityDates, streak }: Props) {
+export default function ProfileClient({ user, profile, progress, mastered, unmastered, scenarios, activityDates, streak, localPlay = false }: Props) {
   void user
   const router = useRouter()
-  const supabase = createClient()
+  const supabase = localPlay || !hasSupabaseConfig() ? null : createClient()
   const { muted, setMuted } = useMute()
 
   const [characterName, setCharacterName] = useState(profile.character_name)
@@ -62,7 +64,9 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
 
   async function saveProfile(patch: Partial<Profile>) {
     setSaving(true)
-    await supabase.from('profiles').update(patch).eq('id', (await supabase.auth.getUser()).data.user!.id)
+    if (supabase) {
+      await supabase.from('profiles').update(patch).eq('id', (await supabase.auth.getUser()).data.user!.id)
+    }
     setSaving(false)
     setSaveMsg('저장됨')
     setTimeout(() => setSaveMsg(''), 2000)
@@ -94,7 +98,7 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
   }
 
   async function signOut() {
-    await supabase.auth.signOut()
+    if (supabase) await supabase.auth.signOut()
     router.push('/')
     router.refresh()
   }

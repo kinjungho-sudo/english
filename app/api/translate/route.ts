@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
-
-const client = new Anthropic()
+import { hasAnthropicKey } from '@/lib/config'
 
 export async function POST(req: NextRequest) {
   const { text } = await req.json()
@@ -9,13 +8,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'text is required' }, { status: 400 })
   }
 
-  const message = await client.messages.create({
-    model: 'claude-haiku-4-5-20251001',
-    max_tokens: 256,
-    messages: [
-      {
-        role: 'user',
-        content: `여행 영어 학습 앱에서 NPC의 대사를 한국어로 보여주려 합니다.
+  if (!hasAnthropicKey()) {
+    return NextResponse.json({ translation: '', error: 'Translate unavailable' }, { status: 503 })
+  }
+
+  try {
+    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+    const message = await client.messages.create({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 256,
+      messages: [
+        {
+          role: 'user',
+          content: `여행 영어 학습 앱에서 NPC의 대사를 한국어로 보여주려 합니다.
 아래 영어 문장을 자연스러운 한국어로 번역해 주세요.
 
 번역 원칙:
@@ -25,12 +30,15 @@ export async function POST(req: NextRequest) {
 - 번역문만 출력 (설명 없이)
 
 "${text}"`,
-      },
-    ],
-  })
+        },
+      ],
+    })
 
-  const translation =
-    message.content[0].type === 'text' ? message.content[0].text.trim() : ''
+    const translation =
+      message.content[0].type === 'text' ? message.content[0].text.trim() : ''
 
-  return NextResponse.json({ translation })
+    return NextResponse.json({ translation })
+  } catch {
+    return NextResponse.json({ translation: '', error: 'Translate failed' }, { status: 500 })
+  }
 }

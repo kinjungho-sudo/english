@@ -50,46 +50,57 @@ declare global {
 
 type SttStatus = 'idle' | 'listening' | 'error-permission' | 'unsupported'
 
-const IS_MOBILE = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)
+const IS_MOBILE_UA = /Mobi|Android|iPhone|iPad/i
 
 // 60초 무음 자동 종료
 const SILENCE_TIMEOUT_MS = 60_000
 
 export default function UserInput({ hintTemplate, onSubmit, loading, disabled, characterName, avatarEmoji, easyKeywords, difficulty }: Props) {
+  const easyAnswer = easyKeywords && easyKeywords.length > 0 ? easyKeywords.join(' ') : ''
   const [value, setValue] = useState('')
   const [showHint, setShowHint] = useState(false)
   const [focused, setFocused] = useState(false)
-  const [sttStatus, setSttStatus] = useState<SttStatus>(() => {
-    if (typeof window === 'undefined') return 'idle'
-    return !!(window.SpeechRecognition || window.webkitSpeechRecognition) ? 'idle' : 'unsupported'
-  })
+  const [sttStatus, setSttStatus] = useState<SttStatus>('idle')
+  const [isMobile, setIsMobile] = useState(false)
   // 남은 무음 시간 (초)
   const [silenceLeft, setSilenceLeft] = useState(0)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const recognitionRef = useRef<ISpeechRecognition | null>(null)
-  // interim 텍스트 별도 관리 (확정 텍스트와 분리)
+  // 재시작 여부를 ref로 관리 — onend 클로저에서 stale state 참조 방지
+  const isListeningRef = useRef(false)
+  // 확정된 텍스트 (isFinal 결과만 누적)
   const confirmedRef = useRef('')
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const silenceTickRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const listening = sttStatus === 'listening'
 
-  // 언마운트 시 정리
   useEffect(() => {
-    return () => {
-      clearSilenceTimers()
-      if (recognitionRef.current) {
-        try { recognitionRef.current.abort() } catch { /* ignore */ }
-      }
-    }
+    // 음성 인식 지원 여부와 모바일 여부는 서버 HTML과 달라질 수 있어 마운트 뒤에만 반영한다.
+    const supported = !!(window.SpeechRecognition || window.webkitSpeechRecognition)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!supported) setSttStatus('unsupported')
+    setIsMobile(IS_MOBILE_UA.test(navigator.userAgent))
   }, [])
+
 
   function clearSilenceTimers() {
     if (silenceTimerRef.current) { clearTimeout(silenceTimerRef.current); silenceTimerRef.current = null }
     if (silenceTickRef.current) { clearInterval(silenceTickRef.current); silenceTickRef.current = null }
     setSilenceLeft(0)
   }
+
+  // 언마운트 시 정리
+  useEffect(() => {
+    return () => {
+      if (silenceTimerRef.current) { clearTimeout(silenceTimerRef.current); silenceTimerRef.current = null }
+      if (silenceTickRef.current) { clearInterval(silenceTickRef.current); silenceTickRef.current = null }
+      if (recognitionRef.current) {
+        try { recognitionRef.current.abort() } catch { /* ignore */ }
+      }
+    }
+  }, [])
 
   function resetSilenceTimer() {
     clearSilenceTimers()
@@ -108,8 +119,8 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
     e.preventDefault()
     if (!value.trim() || loading || disabled) return
     onSubmit(value.trim())
-    setValue('')
-    confirmedRef.current = ''
+    setValue(easyAnswer)
+    confirmedRef.current = easyAnswer
     setShowHint(false)
     stopListening()
   }
@@ -121,108 +132,128 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
     }
   }
 
-  function startListening() {
+  function createRecognition() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!SR) { setSttStatus('unsupported'); return }
-
-    // 이미 실행 중이면 재시작
-    if (recognitionRef.current) {
-      try { recognitionRef.current.abort() } catch { /* ignore */ }
-      recognitionRef.current = null
-    }
+    if (!SR) return null
 
     const recognition = new SR()
     recognition.lang = 'en-US'
-    // continuous: true — 수동으로 멈출 때까지 계속 인식
-    recognition.continuous = true
+    recognition.continuous = false
     recognition.interimResults = true
 
+    // 세션 시작 시점의 확정 텍스트 스냅샷 — replay 감지에 사용
+    const snapshotAtStart = confirmedRef.current
+    let firstFinalHandled = false
+
     recognition.onstart = () => {
-      setSttStatus('listening')
-      confirmedRef.current = value  // 기존 입력 보존
       resetSilenceTimer()
     }
 
     recognition.onresult = (event: ISpeechEvent) => {
-      // 결과가 들어오면 무음 타이머 리셋
       resetSilenceTimer()
 
+      let finalText = ''
       let interimText = ''
-      let newConfirmed = confirmedRef.current
-
-      for (let i = event.resultIndex; i < event.results.length; i++) {
+      for (let i = 0; i < event.results.length; i++) {
         const t = event.results[i][0].transcript
         if (event.results[i].isFinal) {
-          newConfirmed += (newConfirmed && !newConfirmed.endsWith(' ') ? ' ' : '') + t.trim()
+          finalText += (finalText && !finalText.endsWith(' ') ? ' ' : '') + t.trim()
         } else {
           interimText += t
         }
       }
 
-      confirmedRef.current = newConfirmed
-
-      // 화면 표시: 확정 텍스트 + interim 미리보기
-      if (interimText) {
-        setValue(newConfirmed + (newConfirmed ? ' ' : '') + interimText)
-      } else {
-        setValue(newConfirmed)
+      // 브라우저 replay 제거: 새 세션의 첫 final이 직전 세션 텍스트와 같으면 중복
+      if (finalText && !firstFinalHandled) {
+        firstFinalHandled = true
+        if (finalText.trim().toLowerCase() === snapshotAtStart.trim().toLowerCase()) {
+          finalText = ''
+        }
+      } else if (finalText) {
+        firstFinalHandled = true
       }
+
+      const base = confirmedRef.current
+      const combined = base
+        ? finalText ? base + ' ' + finalText : base
+        : finalText
+
+      if (finalText) confirmedRef.current = combined
+
+      setValue(interimText
+        ? combined + (combined ? ' ' : '') + interimText
+        : combined || base
+      )
     }
 
     recognition.onend = () => {
-      // continuous 모드에서 예기치 않게 끊기면 자동 재시작 (사용자가 직접 종료한 게 아닐 때)
-      if (recognitionRef.current && sttStatus === 'listening') {
-        // interim 정리 후 재시작
+      // isListeningRef가 true면 사용자가 아직 듣는 중 → 새 인스턴스로 재시작
+      if (isListeningRef.current) {
         setValue(confirmedRef.current)
-        try {
-          recognitionRef.current.start()
-        } catch {
-          setSttStatus('idle')
-          recognitionRef.current = null
-          clearSilenceTimers()
-          inputRef.current?.focus()
+        const next = createRecognition()
+        if (next) {
+          recognitionRef.current = next
+          try { next.start(); return } catch { /* fall through to cleanup */ }
         }
-        return
       }
-      // 정상 종료
+      // 정상 종료 또는 재시작 실패
+      isListeningRef.current = false
+      recognitionRef.current = null
       setValue(confirmedRef.current)
       setSttStatus('idle')
-      recognitionRef.current = null
       clearSilenceTimers()
       inputRef.current?.focus()
     }
 
     recognition.onerror = (e: ISpeechErrorEvent) => {
       if (e.error === 'not-allowed' || e.error === 'permission-denied') {
+        isListeningRef.current = false
         recognitionRef.current = null
         setSttStatus('error-permission')
         clearSilenceTimers()
-      } else if (e.error === 'no-speech') {
-        // no-speech는 무시 — 타이머가 처리
-      } else {
-        recognitionRef.current = null
-        setSttStatus('idle')
-        clearSilenceTimers()
       }
+      // no-speech / audio-capture 등은 onend가 처리
     }
 
+    return recognition
+  }
+
+  function startListening() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!SR) { setSttStatus('unsupported'); return }
+
+    // 이미 실행 중이면 무시
+    if (isListeningRef.current) return
+
+    // 시작 시점의 입력 보존, 직전 interim 제거
+    confirmedRef.current = value.trim()
+
+    const recognition = createRecognition()
+    if (!recognition) { setSttStatus('unsupported'); return }
+
+    isListeningRef.current = true
     recognitionRef.current = recognition
+    setSttStatus('listening')
+
     try {
       recognition.start()
     } catch {
+      isListeningRef.current = false
+      recognitionRef.current = null
       setSttStatus('idle')
     }
   }
 
   function stopListening() {
+    isListeningRef.current = false  // onend에서 재시작하지 않도록 먼저 끔
     clearSilenceTimers()
     if (recognitionRef.current) {
       const r = recognitionRef.current
-      recognitionRef.current = null  // onend에서 재시작 방지
+      recognitionRef.current = null
       try { r.stop() } catch { /* ignore */ }
     }
     setValue(confirmedRef.current)
-    setSttStatus(prev => prev === 'listening' ? 'idle' : prev)
+    setSttStatus('idle')
     inputRef.current?.focus()
   }
 
@@ -324,19 +355,10 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             disabled={loading || disabled}
-            placeholder={listening ? '말하는 중... (버튼으로 종료)' : '영어로 답해보세요...'}
-            className="game-input w-full px-3 py-3.5 disabled:opacity-25 bg-transparent"
-            autoFocus={!IS_MOBILE}
+            placeholder={listening ? '말하는 중...' : '영어로 답해보세요'}
+            className="game-input w-full min-w-0 px-3 py-3.5 disabled:opacity-25 bg-transparent"
+            autoFocus={!isMobile}
           />
-          {/* 초급 정답 힌트 — 입력 없을 때만 표시 */}
-          {easyKeywords && easyKeywords.length > 0 && !value && !listening && (
-            <span
-              className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-[13px] font-mono select-none"
-              style={{ color: 'rgba(251,191,36,0.22)' }}
-            >
-              {easyKeywords.join(' ')}
-            </span>
-          )}
         </div>
 
         {/* 마이크 버튼 */}
