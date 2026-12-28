@@ -12,6 +12,7 @@ type Props = {
   autoSpeak?: boolean   // false이면 타이프라이터 완료 후 자동 발화 안 함
   difficulty?: string
   showControls?: boolean
+  reactionLabel?: string
 }
 
 type TranslateState = 'idle' | 'loading' | 'done' | 'error'
@@ -59,7 +60,7 @@ function setCached(key: string, url: string) {
   audioCache.set(key, url)
 }
 
-export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTranslate = false, muted = false, autoSpeak = true, difficulty, showControls = true }: Props) {
+export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTranslate = false, muted = false, autoSpeak = true, difficulty, showControls = true, reactionLabel }: Props) {
   const [displayed, setDisplayed] = useState('')
   const [done, setDone] = useState(false)
   const [rate, setRate] = useState(1.0)
@@ -143,7 +144,10 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: spokenText, npcName }),
     })
-      .then(r => { if (!r.ok) throw new Error('TTS failed'); return r.blob() })
+      .then(r => {
+        if (r.status === 204 || !r.ok) throw new Error('TTS fallback')
+        return r.blob()
+      })
       .then(blob => {
         setCached(key, URL.createObjectURL(blob))
         prefetchDoneRef.current = true
@@ -208,7 +212,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: spokenText, npcName }),
         })
-        if (!res.ok) throw new Error('TTS API failed')
+        if (res.status === 204 || !res.ok) throw new Error('TTS fallback')
         const blob = await res.blob()
         blobUrl = URL.createObjectURL(blob)
         setCached(key, blobUrl)
@@ -330,7 +334,12 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
 
       {/* 네임플레이트 */}
       <div className={`${nameplateClass} px-4 py-1.5 flex items-center gap-2`}>
-        <span className="text-white text-[11px] font-black tracking-[0.18em] uppercase">{npcName}</span>
+        <span className="text-white text-[11px] font-black tracking-[0.18em] uppercase shrink-0">{npcName}</span>
+        {reactionLabel && (
+          <span className="ml-auto min-w-0 truncate text-[10px] font-bold tracking-normal normal-case text-white/80">
+            {reactionLabel}
+          </span>
+        )}
         {ttsLoading && (
           <span className="ml-auto flex gap-0.5">
             {[0,1,2].map(i => (

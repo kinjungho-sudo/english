@@ -126,6 +126,9 @@
 .progress-seg {
   height: 3px;
   width: 20px;
+  max-width: 20px;
+  flex: 1 1 0;
+  min-width: 3px;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.12);
   transition: background 0.4s ease;
@@ -173,6 +176,19 @@
 .animate-score-pop     { animation: scoreCount 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
 .animate-correct-flash { animation: correctFlash 0.8s ease-out forwards; }
 .animate-cursor        { animation: typewriterBlink 0.7s step-end infinite; }
+
+@keyframes npcNod {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(6px); }
+  70% { transform: translateY(0); }
+}
+@keyframes npcPuzzle {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(-2.5deg); }
+  70% { transform: rotate(2deg); }
+}
+.npc-gesture-nod, .npc-gesture-praise { animation: npcNod 0.7s ease-in-out; }
+.npc-gesture-puzzled { animation: npcPuzzle 0.8s ease-in-out; }
 
 .dialogue-speaking {
   box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.28), 0 8px 32px rgba(0, 0, 0, 0.5);

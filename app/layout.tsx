@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Geist } from 'next/font/google'
 import './globals.css'
 import OfflineNotice from '@/components/OfflineNotice'
+import ServiceWorkerRegister from '@/components/ServiceWorkerRegister'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ko" className={`${geist.variable} h-full`}>
       <body className="min-h-full bg-gray-950 text-white antialiased overscroll-none">
         <OfflineNotice />
+        <ServiceWorkerRegister />
         {children}
       </body>
     </html>

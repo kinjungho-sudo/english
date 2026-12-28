@@ -195,6 +195,7 @@ export function getCharacterUrl(
 
 // AI 평가 점수 → 표정 매핑 (binary: pass → okay, wrong → neutral)
 export function scoreToExpression(score: number, goalAchieved: boolean): Expression {
-  if (goalAchieved) return 'okay'
-  return 'neutral'
+  if (!goalAchieved) return 'thinking'
+  if (score >= 88) return 'happy'
+  return 'okay'
 }

@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
 
     const { text, npcName } = await req.json() as { text: string; npcName: string }
     if (!text) return NextResponse.json({ error: 'text required' }, { status: 400 })
-    if (!hasOpenAIKey()) return NextResponse.json({ error: 'TTS unavailable' }, { status: 503 })
+    if (!hasOpenAIKey()) return new NextResponse(null, { status: 204 })
 
     const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
     const { voice, speed } = NPC_TTS[npcName?.toUpperCase()] ?? DEFAULT_TTS
