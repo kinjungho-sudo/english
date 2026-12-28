@@ -12,6 +12,7 @@ import { getSceneUrl } from '@/lib/assets'
 import type { User } from '@supabase/supabase-js'
 import { hasSupabaseConfig } from '@/lib/config'
 import { readLocalProgress } from '@/lib/local-progress'
+import { readLocalMistakes } from '@/lib/local-mistakes'
 
 type Props = {
   user: User
@@ -56,6 +57,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
   const [streak, setStreak] = useState(0)
   const [activeDates, setActiveDates] = useState<string[]>([])
   const [localProgress, setLocalProgress] = useState<UserProgress[]>(progress)
+  const [localMistakes, setLocalMistakes] = useState<UserMistake[]>([])
 
   // Settings state (mirrors profile)
   const [characterName, setCharacterName] = useState(initialCharacterName)
@@ -72,7 +74,10 @@ export default function DashboardClient({ user, characterName: initialCharacterN
     // Client-only onboarding flag — must not run during SSR
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!localStorage.getItem('sq_onboarded')) setShowOnboarding(true)
-    if (localPlay) setLocalProgress(readLocalProgress())
+    if (localPlay) {
+      setLocalProgress(readLocalProgress())
+      setLocalMistakes(readLocalMistakes())
+    }
   }, [localPlay])
 
   useEffect(() => {
@@ -134,7 +139,8 @@ export default function DashboardClient({ user, characterName: initialCharacterN
 
   const visibleProgress = localPlay ? localProgress : progress
   const progressMap = Object.fromEntries(visibleProgress.map(p => [p.scenario_id, p]))
-  const mistakeCountByScenario = unmastered.reduce<Record<string, number>>((acc, m) => {
+  const reviewMistakes = localPlay ? localMistakes : unmastered
+  const mistakeCountByScenario = reviewMistakes.reduce<Record<string, number>>((acc, m) => {
     acc[m.scenario_id] = (acc[m.scenario_id] ?? 0) + 1
     return acc
   }, {})
@@ -144,11 +150,11 @@ export default function DashboardClient({ user, characterName: initialCharacterN
   const xp = calculateXP(totalScore, mastered.length, completedCount)
   const levelInfo = getLevelInfo(xp)
 
-  const hasReviewItems = unmastered.length > 0
+  const hasReviewItems = reviewMistakes.length > 0
 
   const thisMonth = new Date().toISOString().slice(0, 7)
   const masteredThisMonth = mastered.filter(m => m.mastered_at?.startsWith(thisMonth)).length
-  const top3Mistakes = [...unmastered]
+  const top3Mistakes = [...reviewMistakes]
     .sort((a, b) => b.mistake_count - a.mistake_count)
     .slice(0, 3)
 
@@ -430,7 +436,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                 <div>
                   <p className="text-sm font-bold" style={{ color: '#fcd34d' }}>복습할 표현이 있어요!</p>
                   <p className="text-xs" style={{ color: 'rgba(245,158,11,0.55)' }}>
-                    이전에 틀렸던 표현 <strong style={{ color: '#fcd34d' }}>{unmastered.length}개</strong>가 우선 출제됩니다
+                    이전에 틀렸던 표현 <strong style={{ color: '#fcd34d' }}>{reviewMistakes.length}개</strong>가 우선 출제됩니다
                   </p>
                 </div>
               </div>

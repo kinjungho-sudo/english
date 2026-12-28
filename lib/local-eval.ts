@@ -303,7 +303,10 @@ export function evaluateLocally(input: LocalEvalInput): LocalEvalResult {
   const naturalLine = pickNaturalExpression(input.userInput, cleanedNatural, input.preferredNatural)
 
   const generous = input.difficulty === 'easy'
-  const communicative = used || (generous && words >= 1) || words >= 3
+  const hintWords = contentTokens(input.hintTemplate ?? '')
+  const userWords = new Set(contentTokens(input.userInput))
+  const overlapsHint = hintWords.some(token => userWords.has(token))
+  const communicative = used || (generous && words >= 2 && overlapsHint)
   const isLast = input.attempt >= input.maxAttempts
 
   if (communicative) {
@@ -329,7 +332,7 @@ export function evaluateLocally(input: LocalEvalInput): LocalEvalResult {
     npcResponse: NPC_RETRY[input.npcName] ?? "Sorry, I didn't quite catch that.",
     feedback: '이 상황에 맞는 영어 표현이 필요해요. 힌트를 참고해서 다시 말해 보세요.',
     correction: input.hintTemplate ? `힌트: ${input.hintTemplate}` : null,
-    naturalExpression: naturalLine || naturalExpression,
+    naturalExpression: input.preferredNatural || naturalLine || naturalExpression,
     advanceToNext: isLast,
   }
 }

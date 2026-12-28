@@ -13,6 +13,7 @@ import type { ChatMessage } from '@/app/api/chat/route'
 import { sfxForScore, sfxAdvance, sfxWarmup } from '@/lib/sfx'
 import { useMute } from '@/lib/useMute'
 import { writeLocalProgress } from '@/lib/local-progress'
+import { markLocalMistakeMastered, readLocalMistakeStepIds, saveLocalMistake } from '@/lib/local-mistakes'
 
 /* ─── 대화 히스토리 패널 ─── */
 type HistoryEntry = ChatMessage & { translation?: string; translating?: boolean }
@@ -180,6 +181,21 @@ function HistoryPanel({
                       </p>
                     )}
                   </button>
+                  {!isUser && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!('speechSynthesis' in window)) return
+                        window.speechSynthesis.cancel()
+                        const utter = new SpeechSynthesisUtterance(entry.content)
+                        utter.lang = 'en-US'
+                        window.speechSynthesis.speak(utter)
+                      }}
+                      className="text-[10px] text-white/40 hover:text-white/70 px-1"
+                    >
+                      다시 듣기
+                    </button>
+                  )}
                 </div>
               </div>
             )
@@ -301,9 +317,18 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const { muted, toggle: toggleMute } = useMute()
   const difficulty = initialDifficulty
 
+  const [reviewIds, setReviewIds] = useState(mistakeStepIds)
+  useEffect(() => {
+    const local = readLocalMistakeStepIds(scenario.id)
+    if (!local.size) return
+    // 로컬 복습 목록은 브라우저에서만 읽는다.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReviewIds(new Set([...mistakeStepIds, ...local]))
+  }, [mistakeStepIds, scenario.id])
+
   const orderedSteps = [
-    ...steps.filter(s => mistakeStepIds.has(s.id)),
-    ...steps.filter(s => !mistakeStepIds.has(s.id)),
+    ...steps.filter(s => reviewIds.has(s.id)),
+    ...steps.filter(s => !reviewIds.has(s.id)),
   ]
 
   const [showIntro, setShowIntro] = useState(true)
@@ -335,6 +360,9 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const [lastUserLine, setLastUserLine] = useState('')
   const [lastPts, setLastPts] = useState(0)
   const [resultAdvances, setResultAdvances] = useState(false)
+  const [shadowOpen, setShadowOpen] = useState(false)
+  const [shadowText, setShadowText] = useState('')
+  const [shadowNote, setShadowNote] = useState<string | null>(null)
 
   const pendingScoreRef = useRef(0)
   const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -351,11 +379,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       setPickedLine(null)
       return
     }
-    const variants = currentStep.npc_line_variants ?? []
-    const all = variants.length > 0 ? [currentStep.npc_line, ...variants] : [currentStep.npc_line]
-    const line = all[Math.floor(Math.random() * all.length)] ?? currentStep.npc_line
-    // 대사 변형은 브라우저에서만 고른다. 서버 HTML과 첫 화면을 같게 유지한다.
-    setPickedLine({ stepId: currentStep.id, line })
+    // 학습 중에는 힌트와 질문이 맞도록 기본 대사를 쓴다.
+    setPickedLine({ stepId: currentStep.id, line: currentStep.npc_line })
   }, [currentStep])
   const currentNpcLine = pickedLine?.stepId === currentStep?.id
     ? pickedLine.line
@@ -390,6 +415,9 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
     setLastUserLine('')
     setLastPts(0)
     setResultAdvances(false)
+    setShadowOpen(false)
+    setShadowText('')
+    setShadowNote(null)
     setExpression('neutral')
     setSceneError(false)
     setCharError(false)
@@ -503,7 +531,21 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       setLastPts(pts)
       setResultAdvances(Boolean(data.advanceToNext))
       setShowResult(true)
+      setShadowOpen(false)
+      setShadowText('')
+      setShadowNote(null)
       pendingAdvanceRef.current = Boolean(data.advanceToNext)
+      if (data.goalAchieved) {
+        markLocalMistakeMastered(scenario.id, currentStep.id)
+      } else {
+        saveLocalMistake({
+          scenarioId: scenario.id,
+          stepId: currentStep.id,
+          wrongInput: userInput,
+          correctExpression: data.naturalExpression ?? currentStep.natural_expression ?? '',
+          context: currentNpcLine,
+        })
+      }
 
       // Update conversation history
       setConvHistory(prev => [
@@ -587,8 +629,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               {/* 스텝 수 */}
               <p className="text-xs" style={{ color: 'rgba(255,255,255,0.25)' }}>
                 총 {orderedSteps.length}단계 대화
-                {mistakeStepIds.size > 0 && (
-                  <span className="ml-2 text-amber-400/60">🔄 복습 {mistakeStepIds.size}개 포함</span>
+                {reviewIds.size > 0 && (
+                  <span className="ml-2 text-amber-400/60">🔄 복습 {reviewIds.size}개 포함</span>
                 )}
               </p>
 
@@ -729,7 +771,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             </div>
           </div>
 
-          {mistakeStepIds.has(currentStep?.id) && (
+          {reviewIds.has(currentStep?.id) && (
             <div className="mt-3 inline-flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 rounded-full px-3 py-1">
               <span className="text-amber-400 text-[11px]">🔄</span>
               <span className="text-amber-300/70 text-[11px] font-medium tracking-wide">복습 — 이전에 틀렸던 표현</span>
@@ -854,6 +896,51 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                 <div>
                   <p className="text-[11px] tracking-wide text-white/50 mb-0.5">더 자연스러운 문장</p>
                   <p className="text-[14px] text-white/90 leading-relaxed break-words">{lastNaturalExpression}</p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (muted || !('speechSynthesis' in window)) return
+                        window.speechSynthesis.cancel()
+                        const utter = new SpeechSynthesisUtterance(lastNaturalExpression)
+                        utter.lang = 'en-US'
+                        window.speechSynthesis.speak(utter)
+                      }}
+                      className="text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/70"
+                    >
+                      이 문장 듣기
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShadowOpen(open => !open)}
+                      className="text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/70"
+                    >
+                      따라 말하기
+                    </button>
+                  </div>
+                  {shadowOpen && (
+                    <div className="mt-2 space-y-1.5">
+                      <input
+                        value={shadowText}
+                        onChange={e => setShadowText(e.target.value)}
+                        placeholder="자연스러운 문장을 따라 말해 보세요"
+                        className="game-input w-full px-3 py-2 rounded-lg bg-white/5 text-[13px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const clean = (value: string) => value.toLowerCase().replace(/[^a-z0-9'\s]/g, ' ').replace(/\s+/g, ' ').trim()
+                          setShadowNote(clean(shadowText) === clean(lastNaturalExpression)
+                            ? '잘 따라 말했어요.'
+                            : '문장을 다시 듣고 한 번 더 따라 말해 보세요.')
+                        }}
+                        className="text-[11px] font-bold text-amber-300"
+                      >
+                        확인
+                      </button>
+                      {shadowNote && <p className="text-[11px] text-white/60">{shadowNote}</p>}
+                    </div>
+                  )}
                 </div>
               )}
               <button
@@ -885,7 +972,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               disabled={loading}
               characterName={characterName}
               avatarEmoji={avatarEmoji}
-              easyKeywords={difficulty === 'easy' ? currentStep.expected_keywords : undefined}
+              modelSentence={difficulty === 'easy' ? (currentStep.natural_expression ?? currentStep.hint_template) : null}
               difficulty={difficulty}
             />
           )}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import type { LevelInfo } from '@/lib/levels'
 import { useCountUp } from '@/hooks/useCountUp'
+import { readLocalMistakes } from '@/lib/local-mistakes'
 
 type Mistake = {
   id: string
@@ -39,6 +40,7 @@ export default function ResultClient({
   mistakes,
 }: Props) {
   const didLevelUp = levelAfter.level > levelBefore.level
+  const [reviewMistakes, setReviewMistakes] = useState(mistakes)
   const [showLevelUp, setShowLevelUp] = useState(false)
   const [barWidth, setBarWidth] = useState(0)
   const [xpBarWidth, setXpBarWidth] = useState(0)
@@ -53,6 +55,13 @@ export default function ResultClient({
     const id = setTimeout(fn, ms)
     timersRef.current.push(id)
   }
+
+  useEffect(() => {
+    if (mistakes.length === 0) {
+      const local = readLocalMistakes().filter(item => item.scenario_id === scenarioId).slice(0, 5)
+      if (local.length) setReviewMistakes(local)
+    }
+  }, [mistakes, scenarioId])
 
   useEffect(() => {
     after(100,  () => setShowContent(true))
@@ -179,16 +188,16 @@ export default function ResultClient({
           </div>
 
           {/* ── Mistakes ── */}
-          {mistakes.length > 0 && (
+          {reviewMistakes.length > 0 && (
             <div className="rounded-2xl p-5 animate-result-item" style={{
               animationDelay: '350ms',
               background: 'rgba(255,255,255,0.02)',
               border: '1px solid rgba(255,255,255,0.06)',
             }}>
-              <h2 className="text-white/70 font-bold text-sm mb-0.5">복습 표현 {mistakes.length}개</h2>
+              <h2 className="text-white/70 font-bold text-sm mb-0.5">복습 표현 {reviewMistakes.length}개</h2>
               <p className="text-white/20 text-xs mb-4">다음 플레이 때 우선 출제돼요</p>
               <div className="space-y-3">
-                {mistakes.map(m => (
+                {reviewMistakes.map(m => (
                   <div key={m.id} className="flex items-start gap-3">
                     <span className="text-red-400/50 text-xs mt-0.5 shrink-0">✗</span>
                     <div>
