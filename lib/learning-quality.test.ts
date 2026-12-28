@@ -334,6 +334,50 @@ test('content questions are not treated as yes-no, so one-word answers still get
   assert.equal(evalStatic('22222222-2222-2222-2222-222222222222', 6, 'Yes, that is fine.', 'MIKE').goalAchieved, true)
 })
 
+function hintAnswers(hint: string | null) {
+  const english = (hint ?? '').split('👉').pop() ?? ''
+  return [...english.matchAll(/"([^"]+)"/g)].map(match => match[1].trim()).filter(Boolean)
+}
+
+function fillHintAnswer(text: string) {
+  return text.replace('[이름]', 'Kim').replace('___', 'Kim')
+}
+
+test('every model sentence and every hint answer passes, while unrelated answers stay blocked', () => {
+  assert.equal(STATIC_SCENARIOS.length, 54)
+  assert.equal(STATIC_STEPS.length, 680)
+
+  for (const scenario of STATIC_SCENARIOS) {
+    for (const step of getStaticSteps(scenario.id)) {
+      if (step.natural_expression) {
+        assert.equal(
+          evalStatic(scenario.id, step.step_order, step.natural_expression, scenario.npc_name).goalAchieved,
+          true,
+          `${scenario.name} #${step.step_order} natural: ${step.natural_expression}`,
+        )
+      }
+      for (const answer of hintAnswers(step.hint_template)) {
+        const spoken = fillHintAnswer(answer)
+        assert.equal(
+          evalStatic(scenario.id, step.step_order, spoken, scenario.npc_name).goalAchieved,
+          true,
+          `${scenario.name} #${step.step_order} hint: ${spoken}`,
+        )
+      }
+      assert.equal(
+        evalStatic(scenario.id, step.step_order, 'I like pizza today', scenario.npc_name).goalAchieved,
+        false,
+        `${scenario.name} #${step.step_order} pizza`,
+      )
+    }
+  }
+
+  assert.equal(evalStatic('11111111-1111-1111-1111-111111111111', 14, 'No, I did not leave a jacket.', 'SARAH').goalAchieved, true)
+  assert.equal(evalStatic('33333333-3333-3333-3333-333333333333', 3, 'What is the wifi password?', 'EMMA').goalAchieved, true)
+  assert.equal(evalStatic('11111111-1111-1111-1111-111111111111', 14, 'I like pizza today', 'SARAH').goalAchieved, false)
+  assert.equal(evalStatic('33333333-3333-3333-3333-333333333333', 3, 'I want a room please', 'EMMA').goalAchieved, false)
+})
+
 test('npc reactions follow greeting, guidance, praise, and confusion', () => {
   assert.equal(reactionForLine('Good morning! How can I help you today?').gesture, 'smile')
   assert.equal(reactionForLine('Security is on the left, after the check-in counters.').gesture, 'guide')

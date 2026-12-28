@@ -311,6 +311,22 @@ function looksLikeHandoff(userInput: string) {
   return /\b(here you go|here it is|here they are|here is|here are)\b/i.test(userInput)
 }
 
+function hintAnswerPhrases(hintTemplate: string | null) {
+  const english = (hintTemplate ?? '').split('👉').pop() ?? ''
+  return [...english.matchAll(/"([^"]+)"/g)]
+    .map(match => match[1].trim())
+    .filter(answer => answer && !/___|\[/.test(answer))
+}
+
+function matchesShownHintAnswer(userInput: string, hintTemplate: string | null) {
+  const said = canonicalForMatch(userInput).replace(/[^a-z0-9'\s]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!said) return false
+  return hintAnswerPhrases(hintTemplate).some(answer => {
+    const expected = canonicalForMatch(answer).replace(/[^a-z0-9'\s]/g, ' ').replace(/\s+/g, ' ').trim()
+    return Boolean(expected) && said === expected
+  })
+}
+
 function looksLikePickupRequest(userInput: string) {
   const text = canonicalForMatch(userInput)
   // 짐을 건네는 말은 찾으러 온 답이 아니다.
@@ -330,6 +346,9 @@ export function keywordUsed(
   const safeKeywords = keywords.length > 0
     ? keywords
     : (hintTemplate?.match(/\b[a-zA-Z]{4,}\b/g) ?? []).map(w => w.toLowerCase())
+
+  // 힌트에 보여 준 문장은 그대로 말하면 통과시킨다.
+  if (matchesShownHintAnswer(userInput, hintTemplate)) return true
 
   const matched = safeKeywords.filter(keyword => phraseMatches(userInput, keyword))
   if (!matched.length) return false
