@@ -94,8 +94,20 @@ function getAirportScene(stepOrder: number, expression: Expression): string {
 const FLAT_IMAGE_SCENARIOS = new Set<string>(['hotel', 'cafe', 'taxi', 'shopping', 'pharmacy'])
 
 function getFlatSceneUrl(slug: string, expression: Expression): string {
+  // Background stays still. Face and gesture live on the portrait layer.
   void expression
   return `/assets/${slug}/main.png`
+}
+
+export const PORTRAIT_GESTURES = ['smile', 'nod', 'guide', 'praise', 'puzzled', 'listen'] as const
+export type PortraitGesture = (typeof PORTRAIT_GESTURES)[number]
+
+/** Character bust whose face and hands change with the current reaction. */
+export function getPortraitUrl(npcName: string, gesture: string): string | null {
+  const npcSlug = NPC_SLUG[npcName]
+  if (!npcSlug) return null
+  const pose = (PORTRAIT_GESTURES as readonly string[]).includes(gesture) ? gesture : 'listen'
+  return `/assets/portraits/${npcSlug}/${pose}.jpg`
 }
 
 /**

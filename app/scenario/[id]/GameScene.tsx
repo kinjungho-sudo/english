@@ -4,6 +4,7 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import NPCDialogue from '@/components/NPCDialogue'
+import NpcPresence from '@/components/NpcPresence'
 import UserInput from '@/components/UserInput'
 import GameTutorial from '@/components/GameTutorial'
 import { getSceneUrl, getCharacterUrl } from '@/lib/assets'
@@ -787,11 +788,11 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           {sceneUrl && !sceneError ? (
             <>
               <Image
-                key={`${sceneUrl}-${reaction.gesture}`}
+                key={sceneUrl}
                 src={sceneUrl}
                 alt={scenario.npc_name}
                 fill
-                className={`object-cover object-top npc-gesture-${reaction.gesture} npc-expression-${expression}`}
+                className="object-cover object-top"
                 onError={() => setSceneError(true)}
                 priority
               />
@@ -809,7 +810,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                   alt={scenario.npc_name}
                   width={200}
                   height={320}
-                  className={`object-contain drop-shadow-2xl opacity-70 npc-gesture-${reaction.gesture} npc-expression-${expression}`}
+                  className="object-contain drop-shadow-2xl opacity-70"
                   onError={() => setCharError(true)}
                 />
               </div>
@@ -825,6 +826,15 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             </>
           )}
         </div>
+
+        {!showIntro && (
+          <NpcPresence
+            npcName={scenario.npc_name}
+            gesture={reaction.gesture}
+            label={reaction.label}
+            compact={showResult}
+          />
+        )}
 
         {/* ── 상단 HUD ── */}
         {!showIntro && <div className="relative z-10 shrink-0 px-5 pt-5 pb-2">
