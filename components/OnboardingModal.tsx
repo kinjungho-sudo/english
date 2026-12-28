@@ -36,7 +36,7 @@ const SLIDES = [
             <span className="text-xl w-7 shrink-0">{s.icon}</span>
             <div>
               <p className="text-white/85 text-[13px] font-semibold">{s.text}</p>
-              <p className="text-white/35 text-[11px]">{s.sub}</p>
+              <p className="text-white/80 text-[11px]">{s.sub}</p>
             </div>
           </div>
         ))}
@@ -49,7 +49,7 @@ const SLIDES = [
     body: null,
     visual: (
       <div className="mt-4 space-y-3">
-        <p className="text-white/40 text-[12px] leading-relaxed text-center">
+        <p className="text-white/80 text-[12px] leading-relaxed text-center">
           각 대화마다 꼭 써야 하는 표현이 있어요.
         </p>
         {/* 목표 키워드 예시 */}
@@ -89,7 +89,7 @@ const SLIDES = [
             <span className="text-xl w-7 shrink-0">{s.icon}</span>
             <div>
               <p className="text-white/85 text-[13px] font-semibold">{s.text}</p>
-              <p className="text-white/35 text-[11px]">{s.sub}</p>
+              <p className="text-white/80 text-[11px]">{s.sub}</p>
             </div>
           </div>
         ))}
@@ -125,7 +125,7 @@ export default function OnboardingModal({ onClose }: Props) {
         <div className="flex justify-end mb-2">
           <button
             onClick={onClose}
-            className="text-white/25 hover:text-white/55 text-[11px] tracking-widest uppercase transition-colors"
+            className="hit-44 text-white/80 hover:text-white text-[11px] tracking-widest uppercase transition-colors"
           >
             건너뛰기
           </button>

@@ -83,13 +83,13 @@ function HistoryPanel({
           </div>
           <div>
             <p className="text-white/90 font-black text-sm tracking-wide">대화 기록</p>
-            <p className="text-white/28 text-[11px] mt-0.5">말풍선을 탭하면 한국어 번역</p>
+            <p className="text-white/80 text-[11px] mt-0.5">말풍선을 탭하면 한국어 번역</p>
           </div>
         </div>
         <button
           onClick={onClose}
-          className="w-8 h-8 rounded-xl flex items-center justify-center transition-all hover:bg-white/8"
-          style={{ color: 'rgba(255,255,255,0.35)' }}
+          className="hit-44 w-8 h-8 rounded-xl flex items-center justify-center transition-all hover:bg-white/8"
+          style={{ color: 'rgba(255,255,255,0.82)' }}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -102,7 +102,7 @@ function HistoryPanel({
         {entries.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full gap-3">
             <span className="text-4xl opacity-20">💬</span>
-            <p className="text-white/25 text-sm">아직 대화 기록이 없어요</p>
+            <p className="text-white/80 text-sm">아직 대화 기록이 없어요</p>
           </div>
         ) : (
           entries.map((entry, idx) => {
@@ -198,7 +198,7 @@ function HistoryPanel({
                         utter.lang = 'en-US'
                         window.speechSynthesis.speak(utter)
                       }}
-                      className="text-[10px] text-white/40 hover:text-white/70 px-1"
+                      className="hit-44 text-[10px] text-white/80 hover:text-white px-1"
                     >
                       다시 듣기
                     </button>
@@ -687,7 +687,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             <div className="relative shrink-0 px-5 pt-5">
               <button
                 onClick={() => router.push('/dashboard')}
-                className="flex items-center gap-1.5 text-white/35 hover:text-white/75 transition-colors group"
+                className="hit-44 flex items-center gap-1.5 text-white/80 hover:text-white transition-colors group"
               >
                 <span className="text-sm group-hover:-translate-x-0.5 transition-transform">←</span>
                 <span className="text-[11px] font-bold tracking-widest uppercase">EXIT</span>
@@ -710,7 +710,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                   {scenario.thumbnail} {SCENARIO_KO[scenario.id]?.name ?? scenario.name}
                 </h1>
                 <p className="mt-1 text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>{scenario.name}</p>
-                <p className="mt-2 text-sm" style={{ color: 'rgba(255,255,255,0.45)', lineHeight: '1.6' }}>
+                <p className="mt-2 text-sm" style={{ color: 'rgba(255,255,255,0.78)', lineHeight: '1.6' }}>
                   {NPC_PERSONALITY_KO[scenario.npc_name] ?? scenario.npc_personality}
                 </p>
               </div>
@@ -723,7 +723,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               </div>
 
               {/* 스텝 수 */}
-              <p className="text-xs" style={{ color: 'rgba(255,255,255,0.25)' }}>
+              <p className="text-xs" style={{ color: 'rgba(255,255,255,0.78)' }}>
                 총 {orderedSteps.length}단계 대화
                 {reviewIds.size > 0 && (
                   <span className="ml-2 text-amber-400/60">🔄 복습 {reviewIds.size}개 포함</span>
@@ -746,13 +746,13 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                           utter.rate = 0.9
                           window.speechSynthesis.speak(utter)
                         }}
-                        className="shrink-0 text-[11px] px-2 py-1 rounded-lg border border-white/15 text-white/70"
+                        className="hit-44 shrink-0 text-[11px] px-2 py-1 rounded-lg border border-white/15 text-white/85"
                       >
                         듣기
                       </button>
                     </div>
                   ))}
-                  <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.35)' }}>듣고 싶지 않으면 바로 시작해도 돼요.</p>
+                  <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.78)' }}>듣고 싶지 않으면 바로 시작해도 돼요.</p>
                 </div>
               )}
 
@@ -842,7 +842,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
 
             <button
               onClick={() => router.push('/dashboard')}
-              className="flex items-center gap-1.5 text-white/35 hover:text-white/75 transition-colors group"
+              className="hit-44 flex items-center gap-1.5 text-white/80 hover:text-white transition-colors group"
             >
               <span className="text-sm group-hover:-translate-x-0.5 transition-transform">←</span>
               <span className="text-[11px] font-bold tracking-widest uppercase">EXIT</span>
@@ -861,8 +861,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               {/* 음소거 토글 */}
               <button
                 onClick={toggleMute}
-                className="flex items-center justify-center w-7 h-7 rounded-lg transition-all hover:bg-white/10 active:scale-95"
-                style={{ color: muted ? 'rgba(248,113,113,0.8)' : 'rgba(255,255,255,0.35)' }}
+                className="hit-44 flex items-center justify-center w-7 h-7 rounded-lg transition-all hover:bg-white/10 active:scale-95"
+                style={{ color: muted ? 'rgba(252,165,165,0.95)' : 'rgba(255,255,255,0.82)' }}
                 title={muted ? '음소거 해제' : '음소거'}
               >
                 {muted ? (
@@ -880,8 +880,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               {/* 대화 기록 버튼 */}
               <button
                 onClick={() => setShowHistory(true)}
-                className="relative flex items-center justify-center w-7 h-7 rounded-lg transition-all hover:bg-white/10 active:scale-95"
-                style={{ color: convHistory.length > 0 ? 'rgba(251,191,36,0.7)' : 'rgba(255,255,255,0.25)' }}
+                className="hit-44 relative flex items-center justify-center w-7 h-7 rounded-lg transition-all hover:bg-white/10 active:scale-95"
+                style={{ color: convHistory.length > 0 ? 'rgba(251,191,36,0.95)' : 'rgba(255,255,255,0.78)' }}
                 title="대화 기록"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -933,7 +933,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                   }`}
                 />
               ))}
-              <span className="text-white/25 text-[10px] ml-1 tracking-wide">
+              <span className="text-white/80 text-[10px] ml-1 tracking-wide">
                 {attempt >= MAX_ATTEMPTS ? '마지막 시도' : `다시 시도 (${MAX_ATTEMPTS - attempt}번 남음)`}
               </span>
             </div>
@@ -1022,7 +1022,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                 <span className="text-[12px] font-black text-amber-300">+{lastPts}점</span>
               </div>
               <div>
-                <p className="text-[11px] tracking-wide text-white/50 mb-0.5">내가 한 말</p>
+                <p className="text-[11px] tracking-wide text-white/80 mb-0.5">내가 한 말</p>
                 <p className="text-[14px] text-white/95 leading-relaxed break-words">{lastUserLine}</p>
               </div>
               <span
@@ -1042,7 +1042,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               )}
               {lastNaturalExpression && (
                 <div>
-                  <p className="text-[11px] tracking-wide text-white/50 mb-0.5">더 자연스러운 문장</p>
+                  <p className="text-[11px] tracking-wide text-white/80 mb-0.5">더 자연스러운 문장</p>
                   <p className="text-[14px] text-white/90 leading-relaxed break-words">{lastNaturalExpression}</p>
                   <div className={`flex items-center gap-2 ${!lastGoalAchieved && shadowOpen ? 'mt-1' : 'mt-2'}`}>
                     <button
@@ -1054,14 +1054,14 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                         utter.lang = 'en-US'
                         window.speechSynthesis.speak(utter)
                       }}
-                      className="text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/70"
+                      className="hit-44 text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/85"
                     >
                       이 문장 듣기
                     </button>
                     <button
                       type="button"
                       onClick={() => setShadowOpen(open => !open)}
-                      className="text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/70"
+                      className="hit-44 text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/85"
                     >
                       따라 말하기
                     </button>
@@ -1141,7 +1141,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                         window.speechSynthesis.speak(utter)
                         setReviewHeard(true)
                       }}
-                      className="text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/70"
+                      className="hit-44 text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/85"
                     >
                       천천히 듣기
                     </button>
@@ -1158,7 +1158,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                         window.speechSynthesis.speak(utter)
                         setReviewHeard(true)
                       }}
-                      className="text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/70"
+                      className="hit-44 text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/85"
                     >
                       이 문장 듣기
                     </button>

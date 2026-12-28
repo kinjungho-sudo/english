@@ -383,7 +383,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => speak()}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/14 text-white/70 hover:text-white hover:border-white/28 transition-colors text-[11px] font-semibold whitespace-nowrap shrink-0"
+              className="hit-44 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/14 text-white/85 hover:text-white hover:border-white/28 transition-colors text-[11px] font-semibold whitespace-nowrap shrink-0"
               title="다시 듣기"
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -397,7 +397,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
               <button
                 onClick={handleToggleKorean}
                 disabled={translateState === 'loading'}
-                className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors disabled:opacity-40 whitespace-nowrap ${
+                className={`hit-44 text-[11px] px-2.5 py-1 rounded-lg border transition-colors disabled:opacity-40 whitespace-nowrap ${
                   showKorean
                     ? 'bg-white/10 border-white/18 text-white/80'
                     : 'border-white/14 text-white/70 hover:text-white hover:border-white/28'
@@ -409,7 +409,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
 
             <button
               onClick={() => setSpeedOpen(open => !open)}
-              className="ml-auto text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/70 hover:text-white hover:border-white/28 transition-colors whitespace-nowrap"
+              className="hit-44 ml-auto text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/85 hover:text-white hover:border-white/28 transition-colors whitespace-nowrap"
               aria-expanded={speedOpen}
             >
               속도 {rate === 0.75 ? '0.75' : rate}x
@@ -428,7 +428,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
                   className={`text-[11px] px-2 py-0.5 rounded-md transition-colors ${
                     rate === s
                       ? 'bg-white/14 text-white/90 font-bold'
-                      : 'text-white/40 hover:text-white/75'
+                      : 'text-white/80 hover:text-white'
                   }`}
                 >
                   {s}x

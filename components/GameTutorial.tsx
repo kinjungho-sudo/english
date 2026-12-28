@@ -71,7 +71,7 @@ export default function GameTutorial({ onDone }: Props) {
             </span>
             <button
               onClick={onDone}
-              className="text-white/35 hover:text-white/70 text-[10px] tracking-widest uppercase transition-colors"
+              className="hit-44 text-white/80 hover:text-white text-[10px] tracking-widest uppercase transition-colors"
             >
               건너뛰기
             </button>
@@ -97,7 +97,7 @@ export default function GameTutorial({ onDone }: Props) {
             </div>
             <button
               onClick={next}
-              className="px-4 py-1.5 rounded-xl font-black text-[12px] tracking-wide transition-all hover:scale-[1.02] active:scale-[0.98]"
+              className="hit-44 px-4 py-1.5 rounded-xl font-black text-[12px] tracking-wide transition-all hover:scale-[1.02] active:scale-[0.98]"
               style={{
                 background: 'linear-gradient(135deg, #f59e0b, #d97706)',
                 color: '#000',

@@ -316,11 +316,11 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
         {hintTemplate && !showHint && difficulty !== 'hard' && (
           <button
             onClick={() => setShowHint(true)}
-            className="flex items-center gap-1 text-[12px] text-amber-300/80 hover:text-amber-200 transition-colors"
+            className="hit-44 relative z-10 flex items-center gap-1 text-[12px] text-amber-200 hover:text-amber-100 transition-colors"
           >
             <span>💡</span>
             <span>힌트</span>
-            {difficulty !== 'easy' && <span className="text-white/18 ml-0.5">−5점</span>}
+            {difficulty !== 'easy' && <span className="text-white/75 ml-0.5">−5점</span>}
           </button>
         )}
       </div>
@@ -440,7 +440,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
             sttStatus === 'error-permission' ? '마이크 권한 필요' :
             listening                        ? '마이크 끄기' : '음성으로 말하기'
           }
-          className={`shrink-0 m-1.5 w-9 h-9 rounded-xl flex items-center justify-center transition-all
+          className={`hit-44 shrink-0 m-1.5 w-9 h-9 rounded-xl flex items-center justify-center transition-all
             ${sttStatus === 'unsupported'
               ? 'bg-white/4 text-white/15 cursor-default'
               : sttStatus === 'error-permission'
@@ -473,9 +473,9 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
         <button
           type="submit"
           disabled={!value.trim() || loading || disabled}
-          className="shrink-0 m-2 px-4 py-2.5 rounded-xl text-[11px] font-black tracking-widest uppercase transition-all
+          className="hit-44 hit-44-down shrink-0 m-2 px-4 py-2.5 rounded-xl text-[11px] font-black tracking-widest uppercase transition-all
             bg-amber-500 hover:bg-amber-400 text-black
-            disabled:bg-white/8 disabled:text-white/20 disabled:cursor-not-allowed
+            disabled:bg-white/8 disabled:text-white/70 disabled:cursor-not-allowed
             hover:scale-[1.04] active:scale-[0.96]"
         >
           {loading ? (

@@ -99,7 +99,7 @@ export default function ReviewDrill({ items, onClose, onMastered }: Props) {
           <p className="text-[11px] font-bold tracking-[0.16em] uppercase" style={{ color: 'rgba(245,158,11,0.75)' }}>
             복습 {Math.min(index + 1, queue.length)} / {queue.length}
           </p>
-          <button type="button" onClick={onClose} className="text-white/40 text-sm">닫기</button>
+          <button type="button" onClick={onClose} className="hit-44 text-white/80 text-sm">닫기</button>
         </div>
 
         {phase === 'done' ? (
@@ -116,7 +116,7 @@ export default function ReviewDrill({ items, onClose, onMastered }: Props) {
               <p className="text-white/45 text-[12px] leading-relaxed">{current.context}</p>
             )}
             {current.wrong_input && (
-              <p className="text-white/25 text-xs line-through">{current.wrong_input}</p>
+              <p className="text-white/70 text-xs line-through">{current.wrong_input}</p>
             )}
 
             {phase === 'listen' && (
@@ -124,10 +124,10 @@ export default function ReviewDrill({ items, onClose, onMastered }: Props) {
                 <p className="text-white font-bold">1. 듣고 따라 말하기</p>
                 <p className="text-emerald-100 text-[15px] leading-relaxed">{target}</p>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => { speak(target, 0.75); setHeard(true) }} className="px-3 py-2 rounded-lg border border-white/14 text-white/75 text-[12px]">
+                  <button type="button" onClick={() => { speak(target, 0.75); setHeard(true) }} className="hit-44 px-3 py-2 rounded-lg border border-white/14 text-white/85 text-[12px]">
                     천천히 듣기
                   </button>
-                  <button type="button" onClick={() => { speak(target, 1); setHeard(true) }} className="px-3 py-2 rounded-lg border border-white/14 text-white/75 text-[12px]">
+                  <button type="button" onClick={() => { speak(target, 1); setHeard(true) }} className="hit-44 px-3 py-2 rounded-lg border border-white/14 text-white/85 text-[12px]">
                     이 문장 듣기
                   </button>
                 </div>
