@@ -30,6 +30,9 @@ export const SCENARIO_SLUG: Record<string, string> = {
   '25252525-2525-2525-2525-252525252525': 'allergy',
   '26262626-2626-2626-2626-262626262626': 'sim',
   '27272727-2727-2727-2727-272727272727': 'laundry',
+  '28282828-2828-2828-2828-282828282828': 'lostkey',
+  '29292929-2929-2929-2929-292929292929': 'connection',
+  '30303030-3030-3030-3030-303030303030': 'taxichange',
 }
 
 export const NPC_SLUG: Record<string, string> = {
@@ -119,6 +122,9 @@ export function getSceneUrl(
   if (slug === 'allergy') return '/assets/restaurant/order.png'
   if (slug === 'sim') return '/assets/airport/main.png'
   if (slug === 'laundry') return '/assets/hotel/main.png'
+  if (slug === 'lostkey') return '/assets/hotel/main.png'
+  if (slug === 'connection') return '/assets/airport/main.png'
+  if (slug === 'taxichange') return '/assets/taxi/main.png'
 
   if (FLAT_IMAGE_SCENARIOS.has(slug) || ['hotel', 'cafe', 'taxi', 'shopping', 'pharmacy'].includes(slug)) {
     return getFlatSceneUrl(slug, expression)

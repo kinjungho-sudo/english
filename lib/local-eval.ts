@@ -49,6 +49,9 @@ const CONFLICT_GROUPS = [
   ['data', 'calls'],
   ['regular', 'express'],
   ['shirts', 'jacket', 'pants'],
+  ['lost', 'extra'],
+  ['hotel', 'airport', 'station', 'times'],
+  ['headache', 'cold', 'fever', 'cough'],
 ]
 
 function tokenize(text: string) {
