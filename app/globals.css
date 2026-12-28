@@ -178,17 +178,39 @@
 .animate-cursor        { animation: typewriterBlink 0.7s step-end infinite; }
 
 @keyframes npcNod {
-  0%, 100% { transform: translateY(0); }
+  0% { transform: translateY(0); }
   40% { transform: translateY(6px); }
-  70% { transform: translateY(0); }
+  100% { transform: translateY(2px); }
 }
 @keyframes npcPuzzle {
-  0%, 100% { transform: rotate(0deg); }
-  35% { transform: rotate(-2.5deg); }
+  0% { transform: rotate(0deg); }
+  35% { transform: rotate(-4deg); }
   70% { transform: rotate(2deg); }
+  100% { transform: rotate(-3deg); }
 }
-.npc-gesture-nod, .npc-gesture-praise { animation: npcNod 0.7s ease-in-out; }
-.npc-gesture-puzzled { animation: npcPuzzle 0.8s ease-in-out; }
+@keyframes npcSmile {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-5px) scale(1.02); }
+  100% { transform: translateY(-2px) scale(1.01); }
+}
+@keyframes npcGuide {
+  0% { transform: translateX(0); }
+  40% { transform: translateX(10px); }
+  100% { transform: translateX(4px); }
+}
+@keyframes npcListen {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+  100% { transform: translateY(2px); }
+}
+.npc-gesture-nod { animation: npcNod 0.7s ease-in-out forwards; }
+.npc-gesture-praise { animation: npcSmile 0.8s ease-in-out forwards; }
+.npc-gesture-puzzled { animation: npcPuzzle 0.8s ease-in-out forwards; }
+.npc-gesture-smile { animation: npcSmile 0.8s ease-in-out forwards; }
+.npc-gesture-guide { animation: npcGuide 0.8s ease-in-out forwards; }
+.npc-gesture-listen { animation: npcListen 0.9s ease-in-out forwards; }
+.npc-expression-thinking { filter: saturate(0.85) brightness(0.96); }
+.npc-expression-happy, .npc-expression-okay { filter: saturate(1.08) brightness(1.03); }
 
 .dialogue-speaking {
   box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.28), 0 8px 32px rgba(0, 0, 0, 0.5);

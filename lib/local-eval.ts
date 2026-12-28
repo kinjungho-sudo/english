@@ -302,6 +302,16 @@ function looksLikeHandoff(userInput: string) {
   return /\b(here you go|here it is|here they are|here is|here are)\b/i.test(userInput)
 }
 
+function looksLikePickupRequest(userInput: string) {
+  const text = canonicalForMatch(userInput)
+  // 짐을 건네는 말은 찾으러 온 답이 아니다.
+  if (/\b(i have|i've got|here you go|here are|here is)\b/.test(text) && /\bfor you\b/.test(text)) return false
+  if (/\b(pick(?:ing|ed)?(?:\s*up)?|pickup|collect(?:ing|ed)?|retriev(?:e|es|ed|ing))\b/.test(text)) return true
+  if (/\bhere for\b/.test(text) && /\b(bags?|luggage|order|prescription|package)\b/.test(text)) return true
+  if (/\b(get|getting|claim|claiming|need|want)\b/.test(text) && /\b(bags?|luggage|order|prescription)\b/.test(text)) return true
+  return /\bluggage\b/.test(text) && !/\bfor you\b/.test(text)
+}
+
 export function keywordUsed(
   userInput: string,
   keywords: string[],
@@ -344,6 +354,8 @@ export function keywordUsed(
     const asksNumber = /room number|what is your room|what time|how many/i.test(npcLine ?? '')
     if (asksNumber && /\d/.test(canonicalForMatch(userInput))) return true
   } else if (matchedContent.length) {
+    const hintEnglish = ((hintTemplate ?? '').split('👉').pop() ?? '').toLowerCase()
+    if (/\bpick up\b/.test(hintEnglish) && !looksLikePickupRequest(userInput)) return false
     const needsLate = safeKeywords.some(keyword => /^late$/i.test(keyword.trim()))
     const saidLate = /\blate\b/i.test(userInput)
     const saidYesNo = tokenize(userInput).some(token => YES_NO_WORDS.has(token))
