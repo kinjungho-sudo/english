@@ -36,6 +36,9 @@ export const SCENARIO_SLUG: Record<string, string> = {
   '31313131-3131-3131-3131-313131313131': 'bagpickup',
   '32323232-3232-3232-3232-323232323232': 'complaint',
   '34343434-3434-3434-3434-343434343434': 'directions',
+  '35353535-3535-3535-3535-353535353535': 'cafewifi',
+  '36363636-3636-3636-3636-363636363636': 'taxiatm',
+  '37373737-3737-3737-3737-373737373737': 'delay',
 }
 
 export const NPC_SLUG: Record<string, string> = {
@@ -131,6 +134,9 @@ export function getSceneUrl(
   if (slug === 'bagpickup') return '/assets/hotel/main.png'
   if (slug === 'complaint') return '/assets/restaurant/order.png'
   if (slug === 'directions') return '/assets/hotel/main.png'
+  if (slug === 'cafewifi') return '/assets/cafe/main.png'
+  if (slug === 'taxiatm') return '/assets/taxi/main.png'
+  if (slug === 'delay') return '/assets/airport/boarding.png'
 
   if (FLAT_IMAGE_SCENARIOS.has(slug) || ['hotel', 'cafe', 'taxi', 'shopping', 'pharmacy'].includes(slug)) {
     return getFlatSceneUrl(slug, expression)

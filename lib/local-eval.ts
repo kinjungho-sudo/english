@@ -88,6 +88,10 @@ function hasConflict(userInput: string, candidate: string) {
   const candToGo = /\bto go\b/.test(candidate.toLowerCase())
   if ((userHere && candToGo) || (userToGo && candHere)) return true
 
+  const userNoMilk = /\bno milk\b/.test(userInput.toLowerCase()) || /\bwithout milk\b/.test(userInput.toLowerCase())
+  const candMilkChoice = /\b(oat|regular) milk\b/.test(candidate.toLowerCase())
+  if (userNoMilk && candMilkChoice) return true
+
   const userCarry = /\bcarry-?on\b/.test(userInput.toLowerCase()) || /\bno bags\b/.test(userInput.toLowerCase())
   const candChecked = /\bcheck(?:ed|ing)?\b/.test(candidate.toLowerCase()) && /\bbags?\b/.test(candidate.toLowerCase())
   return userCarry && candChecked
@@ -129,6 +133,8 @@ function polishLearnerPhrase(userInput: string) {
     text = "I'll have it for here"
   } else if (/^to go( please)?$/.test(lower)) {
     text = "I'll take it to go"
+  } else if (/^no milk( please)?$/.test(lower)) {
+    text = 'No milk, please'
   } else if (/^(regular|oat) milk( please)?$/.test(lower)) {
     text = `${lower.startsWith('oat') ? 'Oat' : 'Regular'} milk is fine`
   } else if (/^separately( please)?$/.test(lower)) {

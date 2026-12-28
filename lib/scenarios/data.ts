@@ -45,6 +45,9 @@ export const SCENARIO_KO: Record<string, { name: string; location: string }> = {
   '31313131-3131-3131-3131-313131313131': { name: '호텔 짐 찾기', location: '맨해튼 호텔 프런트' },
   '32323232-3232-3232-3232-323232323232': { name: '식당 음식 문제', location: '뉴욕의 붐비는 식당' },
   '34343434-3434-3434-3434-343434343434': { name: '호텔 길 안내', location: '맨해튼 호텔 프런트' },
+  '35353535-3535-3535-3535-353535353535': { name: '카페 와이파이', location: '시애틀의 아늑한 카페' },
+  '36363636-3636-3636-3636-363636363636': { name: '택시 ATM 정차', location: '뉴욕 거리의 택시' },
+  '37373737-3737-3737-3737-373737373737': { name: '항공편 지연', location: '공항 출발 게이트' },
 }
 
 export type DialogueStep = {
@@ -418,6 +421,33 @@ export const STATIC_SCENARIOS: Scenario[] = [
     thumbnail: '🧭',
     order_index: 36,
   },
+  {
+    id: '35353535-3535-3535-3535-353535353535',
+    name: 'Cafe Wifi',
+    location: 'A cozy cafe in Seattle',
+    npc_name: 'LUCY',
+    npc_personality: 'Warm and welcoming barista',
+    thumbnail: '📶',
+    order_index: 37,
+  },
+  {
+    id: '36363636-3636-3636-3636-363636363636',
+    name: 'Taxi ATM Stop',
+    location: 'New York City taxi',
+    npc_name: 'JAMES',
+    npc_personality: 'Chatty and friendly taxi driver',
+    thumbnail: '🏧',
+    order_index: 38,
+  },
+  {
+    id: '37373737-3737-3737-3737-373737373737',
+    name: 'Flight Delay',
+    location: 'JFK International Airport departure gate',
+    npc_name: 'MIKE',
+    npc_personality: 'Professional and efficient airline staff',
+    thumbnail: '⏱️',
+    order_index: 39,
+  },
 ]
 
 function step(
@@ -478,6 +508,9 @@ const TAXICHANGE = '30303030-3030-3030-3030-303030303030'
 const BAGPICKUP = '31313131-3131-3131-3131-313131313131'
 const COMPLAINT = '32323232-3232-3232-3232-323232323232'
 const DIRECTIONS = '34343434-3434-3434-3434-343434343434'
+const CAFEWIFI = '35353535-3535-3535-3535-353535353535'
+const TAXIATM = '36363636-3636-3636-3636-363636363636'
+const DELAY = '37373737-3737-3737-3737-373737373737'
 
 export const STATIC_STEPS: DialogueStep[] = [
   step(R, 1, 'Hi there! Welcome! Table for how many people?', '몇 명인지 말해요 👉 "Table for two, please." / "Just one, thank you."', ['table for', 'one', 'two', 'three', 'four', 'people', 'please', 'just'], ['Hi there! Just you today, or are you expecting someone?', 'Good evening! Do you have a reservation with us?'], 'A table for two, please.'),
@@ -534,14 +567,14 @@ export const STATIC_STEPS: DialogueStep[] = [
   step(C, 1, 'Hi there! Welcome in! What can I get started for you today?', '음료를 주문해요 👉 "Can I have a latte, please?" / "I\'d like a coffee."', ['can i have', "i'd like", 'i want', 'latte', 'coffee', 'americano', 'cappuccino', 'tea', 'please'], ['Hey! What can I get started for you?', 'Welcome in! What are you feeling today?'], 'Can I have a latte, please?'),
   step(C, 2, 'Great choice! What size? Small, medium, or large?', '사이즈를 말해요 👉 "Medium, please." / "Large, please."', ['small', 'medium', 'large', 'please', 'size'], ['What size were you thinking?', 'Did you want that in a small, medium, or large?'], 'Could I get a medium, please?'),
   step(C, 3, 'And would you like that hot or iced?', '온도를 선택해요 👉 "Iced, please." / "Hot, please."', ['hot', 'iced', 'cold', 'please', 'warm'], ['Hot or iced today?', 'Would you like that hot or iced?'], 'Iced, please.'),
-  step(C, 4, 'Would you like oat milk or regular milk?', '우유를 골라요 👉 "Oat milk, please."', ['oat', 'regular', 'milk', 'please'], ['Any milk preference?', 'Oat milk is available.'], 'Oat milk, please.'),
+  step(C, 4, 'Would you like milk in your drink?', '우유 여부를 말해요 👉 "Oat milk, please." / "Regular milk, please." / "No milk, please."', ['oat', 'regular', 'milk', 'please', 'no'], ['Any milk preference?', 'Milk is available if you want it.'], 'Oat milk, please.'),
   step(C, 5, 'Is that for here, or to go?', '매장 이용 여부를 말해요 👉 "To go, please." / "For here, please."', ['to go', 'for here', 'please', 'here'], ['For here or to go?', 'Will you be staying or taking it with you?'], 'To go, please.'),
   step(C, 6, 'Would you like a pastry with your drink?', '디저트 여부를 말해요 👉 "Yes, a croissant, please." / "No, thank you."', ['yes', 'please', 'croissant', 'pastry', 'no', 'thank'], ['Any pastry today?', 'We have croissants and muffins.'], 'Yes, a croissant, please.'),
   step(C, 7, 'Perfect! Can I get a name for the order?', '이름을 알려줘요 👉 "It\'s Chris." / "My name is Chris."', ["it's", 'my name is', 'name', "i'm", 'the name is'], ['Can I grab a name for the cup?', 'What name should I put on the order?'], 'My name is Chris.'),
-  step(C, 8, "That'll be $6.50. Cash or card today?", '결제 방법을 말해요 👉 "Card, please." / "I\'ll pay by card."', ['card', 'cash', 'please', 'pay', 'credit', 'debit', 'by card'], ['That comes to $6.50 — cash or card?', 'Your total is $6.50. How would you like to pay?'], "I'll pay by card, please."),
-  step(C, 9, 'Would you like a receipt with that?', '영수증 여부를 말해요 👉 "Yes, please."', ['yes', 'please', 'receipt', 'no', 'thanks'], ['Receipt?', 'Do you want the receipt in the bag?'], 'Yes, please. Could I have the receipt?'),
-  step(C, 10, 'Do you need a cup sleeve or a lid?', '필요한 것을 말해요 👉 "A lid, please." / "A sleeve, please."', ['lid', 'sleeve', 'please', 'yes', 'no'], ['Lid or sleeve?', 'Would you like a lid?'], 'A lid, please.'),
-  step(C, 11, 'Would you like a straw or a stirrer?', '필요한 것을 말해요 👉 "A straw, please." / "No, thank you."', ['straw', 'stirrer', 'please', 'no', 'thank'], ['Straw?', 'Do you need a stirrer?'], 'A straw, please.'),
+  step(C, 8, 'Do you need a cup sleeve or a lid?', '필요한 것을 말해요 👉 "A lid, please." / "A sleeve, please."', ['lid', 'sleeve', 'please', 'yes', 'no'], ['Lid or sleeve?', 'Would you like a lid?'], 'A lid, please.'),
+  step(C, 9, 'Would you like a straw or a stirrer?', '필요한 것을 말해요 👉 "A straw, please." / "No, thank you."', ['straw', 'stirrer', 'please', 'no', 'thank'], ['Straw?', 'Do you need a stirrer?'], 'A straw, please.'),
+  step(C, 10, "That'll be $6.50. Cash or card today?", '결제 방법을 말해요 👉 "Card, please." / "I\'ll pay by card."', ['card', 'cash', 'please', 'pay', 'credit', 'debit', 'by card'], ['That comes to $6.50 — cash or card?', 'Your total is $6.50. How would you like to pay?'], "I'll pay by card, please."),
+  step(C, 11, 'Would you like a receipt with that?', '영수증 여부를 말해요 👉 "Yes, please."', ['yes', 'please', 'receipt', 'no', 'thanks'], ['Receipt?', 'Do you want the receipt in the bag?'], 'Yes, please. Could I have the receipt?'),
   step(C, 12, 'Your drink will be ready in about three minutes. The pickup shelf is on your right.', '기다린다고 말해요 👉 "Okay, thank you. I will wait."', ['okay', 'thank', 'wait', 'fine', 'sure', 'shelf'], ['It will be just a few minutes.', 'Please wait by the pickup shelf.'], 'Okay, thank you. I will wait by the shelf.'),
   step(C, 13, 'Your drink is ready.', '음료를 받으며 말해요 👉 "Thank you!"', ['thank you', 'thanks', 'great'], ['Here you go!', 'Your order is ready.'], 'Thank you so much!'),
   step(C, 14, 'Please check the name on the cup.', '확인했다고 말해요 👉 "Okay, the name is correct."', ['okay', 'name', 'correct', 'check', 'thank'], ['Is the name right?', 'Please make sure it is your cup.'], 'Okay, the name is correct. Thank you.'),
@@ -559,9 +592,9 @@ export const STATIC_STEPS: DialogueStep[] = [
   step(T, 9, "Here we are! That's $22.50.", '요금을 내요 👉 "Here you go." / "Please charge the card."', ['here', 'keep', 'change', 'card', 'cash', 'pay', 'thank you', 'thanks', 'charge'], ["Here you go! That'll be $22.50.", "We made it! The fare's $22.50."], 'Here you go. Thank you.'),
   step(T, 10, 'Thank you. You are all set with the fare.', '확인했다고 말해요 👉 "Great, thank you."', ['great', 'thank', 'okay', 'thanks'], ['Payment is complete.', 'You are all set with the fare.'], 'Great, thank you for confirming.'),
   step(T, 11, 'Do you need a receipt?', '영수증 여부를 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'no', 'thank you', 'thanks', 'receipt', 'need', 'want'], ['Want a receipt for that?', 'Can I print you a receipt?'], 'Yes, a receipt please.'),
-  step(T, 12, 'Would you like me to open the trunk?', '트렁크를 부탁해요 👉 "Yes, please."', ['yes', 'please', 'trunk', 'open'], ['Want the trunk open?', 'Shall I pop the trunk?'], 'Yes, please open the trunk.'),
-  step(T, 13, 'The trunk is open. Would you like help with your bags?', '짐 도움 여부를 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'bags', 'help', 'no', 'thank'], ['Want a hand with the bags?', 'I can help with your luggage.'], 'Yes, please. Could you help with my bags?'),
-  step(T, 14, 'Do you have all your bags?', '확인했다고 말해요 👉 "Yes, I have all my bags."', ['yes', 'bags', 'have', 'all'], ['All set with the bags?', 'Did you get everything?'], 'Yes, I have all my bags. Thank you.'),
+  step(T, 12, 'Would you like me to open the trunk if you have bags?', '트렁크를 부탁해요 👉 "Yes, please." / "No, thank you. I have no bags."', ['yes', 'please', 'trunk', 'open', 'no', 'bags'], ['Want the trunk open?', 'Do you have bags in the trunk?'], 'Yes, please open the trunk.'),
+  step(T, 13, 'Would you like help with any bags?', '짐 도움 여부를 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'bags', 'help', 'no', 'thank'], ['Want a hand with the bags?', 'I can help with your luggage.'], 'Yes, please. Could you help with my bags?'),
+  step(T, 14, 'Do you have everything with you?', '확인했다고 말해요 👉 "Yes, I have everything."', ['yes', 'have', 'everything', 'bags'], ['All set?', 'Did you get everything?'], 'Yes, I have everything. Thank you.'),
   step(T, 15, 'Please check the seat before you go.', '확인했다고 말해요 👉 "Okay, thank you. I have everything."', ['okay', 'thank', 'everything', 'check', 'have'], ['Make sure you have your phone and bags.', 'Did you leave anything behind?'], 'Okay, thank you. I have everything.'),
   step(T, 16, 'Have a good one!', '작별 인사를 해요 👉 "Thanks, you too!"', ['thanks', 'thank you', 'you too'], ['Take care!', 'Have a good day!'], 'Thank you, have a good day!'),
 
@@ -609,7 +642,7 @@ export const STATIC_STEPS: DialogueStep[] = [
   step(K, 8, 'This order is already paid. Would you like a receipt?', '영수증 여부를 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'receipt', 'no', 'thank'], ['Receipt?', 'Do you need a receipt?'], 'Yes, please. Could I have the receipt?'),
   step(K, 9, 'Your order is ready. Please take the bag from the counter.', '받으며 말해요 👉 "Thank you. I have the bag."', ['thank', 'have', 'bag', 'thanks'], ['Here is your order.', 'Your bag is ready.'], 'Thank you. I have the bag.'),
   step(K, 10, 'Please check the bag before you leave.', '확인했다고 말해요 👉 "Okay, thank you. It looks good."', ['okay', 'thank', 'good', 'check', 'looks'], ['Make sure everything is in the bag.', 'Is the order complete?'], 'Okay, thank you. Everything looks good.'),
-  step(K, 11, 'Please check that everything you asked for is in the bag.', '확인했다고 말해요 👉 "Okay, thank you. Everything is here."', ['okay', 'thank', 'everything', 'bag', 'here'], ['Make sure the bag is complete.', 'Is everything you asked for inside?'], 'Okay, thank you. Everything is here.'),
+  step(K, 11, 'The napkins and utensils are in the bag if you asked for them.', '확인했다고 말해요 👉 "Okay, thank you. I see them."', ['okay', 'thank', 'napkins', 'utensils', 'see'], ['Utensils are inside if you asked.', 'Napkins are in the bag.'], 'Okay, thank you. I see them.'),
   step(K, 12, 'Please come back to this counter if anything is missing.', '알겠다고 말해요 👉 "Okay, thank you. I will check."', ['okay', 'thank', 'check', 'missing', 'will'], ['Come back if something is missing.', 'Let me know if the order is incomplete.'], 'Okay, thank you. I will check the bag.'),
   step(K, 13, 'The door is just behind you when you are ready to leave.', '알겠다고 말해요 👉 "Okay, thank you."', ['okay', 'thank', 'door', 'leave', 'ready'], ['You can leave this way.', 'The exit is right behind you.'], 'Okay, thank you. I am ready to leave.'),
   step(K, 14, 'Enjoy your meal! Have a nice day!', '작별 인사를 해요 👉 "Thank you, you too!"', ['thank you', 'thanks', 'you too'], ['Enjoy!', 'Have a good one!'], 'Thank you so much. You too!'),
@@ -775,7 +808,7 @@ export const STATIC_STEPS: DialogueStep[] = [
   step(N, 1, 'Airport information. How can I help you?', '필요한 안내를 말해요 👉 "Where is baggage claim?" / "Where is the taxi stand?"', ['where', 'baggage', 'claim', 'taxi', 'gate', 'help', 'please'], ['Can I help you find something?', 'What are you looking for?'], 'Where is baggage claim, please?'),
   step(N, 2, 'Are you arriving or departing today?', '도착인지 출발인지 말해요 👉 "I am arriving." / "I am departing."', ['arriving', 'departing', 'arrival', 'departure', 'arrive'], ['Arrival or departure?', 'Are you flying out today?'], 'I am arriving today.'),
   step(N, 3, 'Where do you need to go?', '가려는 곳을 말해요 👉 "Baggage claim, please." / "The taxi stand, please."', ['baggage', 'claim', 'taxi', 'gate', 'please', 'where'], ['Baggage claim or a taxi?', 'What place are you looking for?'], 'Baggage claim, please.'),
-  step(N, 4, 'Baggage claim is downstairs, and the taxi stand is outside to the right.', '길을 확인해요 👉 "Thank you. Is baggage claim downstairs?"', ['thank', 'baggage', 'claim', 'taxi', 'downstairs', 'right', 'where'], ['Follow the signs for baggage claim or taxis.', 'Baggage claim is down, and taxis are outside.'], 'Thank you. Is baggage claim downstairs?'),
+  step(N, 4, 'I can point you to the place you asked about. Is that okay?', '괜찮다고 말해요 👉 "Yes, please. Thank you."', ['yes', 'please', 'thank', 'okay'], ['Shall I give you directions?', 'I can help you find it.'], 'Yes, please. Thank you.'),
   step(N, 5, 'Which airline are you flying with?', '항공사를 말해요 👉 "I am flying with Korean Air."', ['flying', 'airline', 'korean', 'air', 'with'], ['Which airline?', 'What airline is on your ticket?'], 'I am flying with Korean Air.'),
   step(N, 6, 'It is a short walk if you follow the signs.', '알겠다고 말해요 👉 "Okay, thank you. I will follow the signs."', ['okay', 'thank', 'walk', 'signs', 'follow'], ['It is not far.', 'The signs will take you there.'], 'Okay, thank you. I will follow the signs.'),
   step(N, 7, 'Would you like a free airport map?', '지도가 필요한지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'map', 'no', 'thank'], ['Map?', 'Do you want a map of the airport?'], 'Yes, please. A map would help.'),
@@ -860,7 +893,7 @@ export const STATIC_STEPS: DialogueStep[] = [
   step(CSTORE, 8, 'Please check your payment before you leave.', '확인했다고 말해요 👉 "Okay, thank you. It is correct."', ['okay', 'thank', 'payment', 'correct', 'change'], ['Is the payment right?', 'Please check the total.'], 'Okay, thank you. The payment is correct.'),
   step(CSTORE, 9, 'The restroom is for customers only. Do you need the code?', '코드가 필요한지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'code', 'restroom', 'no', 'thank'], ['Need the restroom code?', 'The restroom code is on the receipt.'], 'Yes, please. I need the restroom code.'),
   step(CSTORE, 10, 'The restroom code is at the register if you need it.', '알겠다고 말해요 👉 "Okay, thank you. I see it."', ['okay', 'thank', 'code', 'register', 'see'], ['Ask at the register for the code.', 'The code is here at the counter.'], 'Okay, thank you. I see the code.'),
-  step(CSTORE, 11, 'Do you need anything else?', '없다고 말해요 👉 "No, that is all. Thank you."', ['no', 'thank', 'all', "that's all"], ['Anything else?', 'Are you all set?'], "No, that's all. Thank you."),
+  step(CSTORE, 11, 'Please take your bag with you.', '알겠다고 말해요 👉 "Okay, thank you. I have the bag."', ['okay', 'thank', 'bag', 'have'], ['Your bag is ready.', 'Please take everything with you.'], 'Okay, thank you. I have the bag.'),
   step(CSTORE, 12, 'Have a nice day!', '작별 인사를 해요 👉 "Thank you, you too!"', ['thank you', 'thanks', 'you too'], ['See you next time!', 'Have a good one!'], 'Thank you, you too!'),
 
   step(ALLERGY, 1, 'Hi there! Welcome! Table for how many people?', '몇 명인지 말해요 👉 "Table for two, please."', ['table for', 'two', 'one', 'please'], ['Just you today?', 'Do you have a reservation?'], 'A table for two, please.'),
@@ -949,13 +982,13 @@ export const STATIC_STEPS: DialogueStep[] = [
   step(BAGPICKUP, 6, 'I found your bags. Is this the right luggage?', '맞다고 말해요 👉 "Yes, that is my luggage."', ['yes', 'luggage', 'bags', 'right'], ['Does this look right?', 'Are these your bags?'], 'Yes, that is my luggage. Thank you.'),
   step(BAGPICKUP, 7, 'Would you like help taking the bags outside?', '도움이 필요한지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'help', 'bags', 'no', 'thank'], ['Need help with the bags?', 'Shall I call a bellhop?'], 'No, thank you. I can manage the bags.'),
   step(BAGPICKUP, 8, 'Would you like us to call a taxi?', '택시가 필요한지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'taxi', 'no', 'thank'], ['Taxi?', 'Shall I arrange a cab?'], 'Yes, please. Could you call a taxi?'),
-  step(BAGPICKUP, 9, 'The taxi stand is outside the main entrance.', '알겠다고 말해요 👉 "Okay, thank you."', ['okay', 'thank', 'taxi', 'entrance'], ['You can wait by the front door.', 'The cab will stop at the entrance.'], 'Okay, thank you. I will wait at the entrance.'),
+  step(BAGPICKUP, 9, 'The main entrance is just ahead if you need a taxi.', '알겠다고 말해요 👉 "Okay, thank you."', ['okay', 'thank', 'taxi', 'entrance'], ['You can wait by the front door.', 'The entrance is this way.'], 'Okay, thank you. I will go to the entrance.'),
   step(BAGPICKUP, 10, 'Please check that you have all your bags.', '확인했다고 말해요 👉 "Okay, thank you. I have everything."', ['okay', 'thank', 'everything', 'bags', 'have'], ['Make sure every bag is here.', 'Is anything missing?'], 'Okay, thank you. I have everything.'),
   step(BAGPICKUP, 11, 'Do you need anything else?', '없다고 말해요 👉 "No, that is all. Thank you."', ['no', 'thank', 'all', "that's all"], ['Anything else?', 'Are you all set?'], "No, that's all. Thank you."),
   step(BAGPICKUP, 12, 'Thank you for staying with us. Safe travels!', '작별 인사를 해요 👉 "Thank you, you too!"', ['thank you', 'thanks', 'you too'], ['Have a safe trip.', 'We hope to see you again.'], 'Thank you so much. You too!'),
 
   step(COMPLAINT, 1, 'Hi there! How is everything?', '음식 문제를 말해요 👉 "This food is cold." / "This is not what I ordered."', ['cold', 'wrong', 'ordered', 'food', 'not'], ['Is everything okay?', 'How is the food?'], 'This food is cold.'),
-  step(COMPLAINT, 2, 'I am sorry about that. What seems to be the problem?', '문제를 다시 말해요 👉 "The food is cold." / "I ordered something else."', ['cold', 'ordered', 'wrong', 'else', 'food'], ['What is wrong?', 'Can you tell me more?'], 'The food is cold.'),
+  step(COMPLAINT, 2, 'I am sorry about that. I will check with the kitchen.', '알겠다고 말해요 👉 "Thank you. Please check with the kitchen."', ['thank', 'kitchen', 'check', 'please'], ['I will ask the kitchen.', 'Let me check that for you.'], 'Thank you. Please check with the kitchen.'),
   step(COMPLAINT, 3, 'Would you like me to take this back to the kitchen?', '다시 해 달라고 해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'kitchen', 'back', 'no', 'thank'], ['Shall I send it back?', 'Want a new plate?'], 'Yes, please. Please take it back.'),
   step(COMPLAINT, 4, 'Would you like the same dish, or something else?', '원하는 것을 말해요 👉 "The same dish, please." / "Something else, please."', ['same', 'else', 'please', 'dish'], ['Same dish or a different one?', 'What would you like instead?'], 'The same dish, please.'),
   step(COMPLAINT, 5, 'It will take about ten minutes. Is that okay?', '괜찮다고 말해요 👉 "Yes, that is okay."', ['yes', 'okay', 'fine', 'ten'], ['Ten minutes okay?', 'Can you wait a moment?'], 'Yes, ten minutes is okay.'),
@@ -968,7 +1001,7 @@ export const STATIC_STEPS: DialogueStep[] = [
   step(COMPLAINT, 12, 'Thank you for telling us. Have a good evening!', '작별 인사를 해요 👉 "Thank you, you too!"', ['thank you', 'thanks', 'you too'], ['Have a good night!', 'Thanks for coming in.'], 'Thank you so much. You too!'),
 
   step(DIRECTIONS, 1, 'Front desk. How can I help you?', '길을 물어봐요 👉 "How do I get to the subway?" / "How do I get to the museum?"', ['subway', 'museum', 'how', 'get', 'where', 'please'], ['Need directions?', 'Where would you like to go?'], 'How do I get to the subway?'),
-  step(DIRECTIONS, 2, 'Where would you like to go?', '목적지를 말해요 👉 "The subway, please." / "The museum, please."', ['subway', 'museum', 'please', 'where'], ['Subway or museum?', 'What place are you looking for?'], 'The subway, please.'),
+  step(DIRECTIONS, 2, 'I can help with directions. Is that the place you want?', '맞다고 말해요 👉 "Yes, that is the place."', ['yes', 'place', 'correct', 'right'], ['Is that where you want to go?', 'Can you confirm the place?'], 'Yes, that is the place. Thank you.'),
   step(DIRECTIONS, 3, 'Would you like to walk, or take a taxi?', '이동 방법을 골라요 👉 "I would like to walk." / "I would like a taxi."', ['walk', 'taxi', 'please', 'would like'], ['Walk or taxi?', 'How would you like to go?'], 'I would like to walk.'),
   step(DIRECTIONS, 4, 'I can give you directions for the way you chose. Is that okay?', '괜찮다고 말해요 👉 "Yes, that is okay."', ['yes', 'okay', 'directions', 'fine'], ['Shall I explain the way?', 'Does that work?'], 'Yes, please give me directions.'),
   step(DIRECTIONS, 5, 'It is a short trip from the hotel. Is that okay?', '괜찮다고 말해요 👉 "Yes, that is okay."', ['yes', 'okay', 'short', 'hotel'], ['It is not far.', 'Is that all right?'], 'Yes, that is okay.'),
@@ -976,9 +1009,48 @@ export const STATIC_STEPS: DialogueStep[] = [
   step(DIRECTIONS, 7, 'Would you like a small map?', '지도가 필요한지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'map', 'no', 'thank'], ['Map?', 'Do you want a map?'], 'Yes, please. A map would help.'),
   step(DIRECTIONS, 8, 'Would you like me to write the directions down?', '적어 달라고 할지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'write', 'directions', 'no', 'thank'], ['Shall I write it down?', 'Want this on paper?'], 'Yes, please. Please write the directions down.'),
   step(DIRECTIONS, 9, 'Please ask again if you get lost.', '알겠다고 말해요 👉 "Okay, thank you. I will ask if I get lost."', ['okay', 'thank', 'ask', 'lost', 'will'], ['Come back if you need help.', 'You can call the front desk too.'], 'Okay, thank you. I will ask if I get lost.'),
-  step(DIRECTIONS, 10, 'Would you like us to call a taxi just in case?', '택시가 필요한지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'taxi', 'no', 'thank'], ['Taxi just in case?', 'Shall I arrange a cab?'], 'No, thank you. I will walk.'),
+  step(DIRECTIONS, 10, 'Would you like us to call a taxi if you change your mind?', '택시가 필요한지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'taxi', 'no', 'thank'], ['Taxi if you change your mind?', 'Shall I arrange a cab?'], 'No, thank you. I will go the way I chose.'),
   step(DIRECTIONS, 11, 'Do you need anything else?', '없다고 말해요 👉 "No, that is all. Thank you."', ['no', 'thank', 'all', "that's all"], ['Anything else?', 'Are you all set?'], "No, that's all. Thank you."),
   step(DIRECTIONS, 12, 'Have a good trip!', '작별 인사를 해요 👉 "Thank you, you too!"', ['thank you', 'thanks', 'you too'], ['Enjoy your day!', 'Safe travels!'], 'Thank you, you too!'),
+
+  step(CAFEWIFI, 1, 'Hi! How can I help you?', '와이파이를 물어봐요 👉 "What is the wifi password?"', ['wifi', 'password', 'what', 'please'], ['Need the wifi?', 'How can I help?'], 'What is the wifi password, please?'),
+  step(CAFEWIFI, 2, 'The wifi name is Cafe Guest. Would you like the password?', '비밀번호를 부탁해요 👉 "Yes, please."', ['yes', 'please', 'password', 'wifi'], ['Want the password?', 'Shall I write it down?'], 'Yes, please. Could I have the password?'),
+  step(CAFEWIFI, 3, 'The password is on the board behind me. Can you see it?', '보이는지 말해요 👉 "Yes, I can see it." / "No, I cannot see it."', ['yes', 'see', 'board', 'no', 'cannot'], ['Is it clear?', 'Can you read the board?'], 'Yes, I can see it. Thank you.'),
+  step(CAFEWIFI, 4, 'Would you like me to write the password down?', '적어 달라고 할지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'write', 'password', 'no', 'thank'], ['Shall I write it down?', 'Want it on a napkin?'], 'Yes, please. Please write it down.'),
+  step(CAFEWIFI, 5, 'The wifi is free for customers. Is that okay?', '괜찮다고 말해요 👉 "Yes, that is okay."', ['yes', 'okay', 'free', 'customers'], ['No extra charge.', 'It is free today.'], 'Yes, that is okay. Thank you.'),
+  step(CAFEWIFI, 6, 'Would you like a drink while you use the wifi?', '음료를 주문해요 👉 "A latte, please." / "No, thank you."', ['latte', 'coffee', 'please', 'no', 'thank'], ['Anything to drink?', 'Can I get you a coffee?'], 'A latte, please.'),
+  step(CAFEWIFI, 7, 'The outlets are by the window. Do you need one?', '콘센트가 필요한지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'outlet', 'window', 'no', 'thank'], ['Need a charger?', 'Outlets are by the window.'], 'Yes, please. I need an outlet.'),
+  step(CAFEWIFI, 8, 'Please ask if the wifi does not connect.', '알겠다고 말해요 👉 "Okay, thank you. I will ask."', ['okay', 'thank', 'ask', 'wifi', 'will'], ['Come back if it fails.', 'Let me know if you cannot connect.'], 'Okay, thank you. I will ask if it does not connect.'),
+  step(CAFEWIFI, 9, 'The restroom is in the back if you need it.', '알겠다고 말해요 👉 "Okay, thank you."', ['okay', 'thank', 'restroom', 'back'], ['Restrooms are in the back.', 'You will see the restroom sign.'], 'Okay, thank you. That helps.'),
+  step(CAFEWIFI, 10, 'Would you like anything else?', '없다고 말해요 👉 "No, that is all. Thank you."', ['no', 'thank', 'all', "that's all"], ['Anything else?', 'Are you all set?'], "No, that's all. Thank you."),
+  step(CAFEWIFI, 11, 'Please keep your belongings with you.', '알겠다고 말해요 👉 "Okay, I will keep them with me."', ['okay', 'keep', 'belongings', 'will'], ['Watch your bag.', 'Please do not leave items unattended.'], 'Okay, I will keep my belongings with me.'),
+  step(CAFEWIFI, 12, 'Enjoy your time here!', '작별 인사를 해요 👉 "Thank you, you too!"', ['thank you', 'thanks', 'you too'], ['Have a good day!', 'Enjoy!'], 'Thank you, you too!'),
+
+  step(TAXIATM, 1, 'Hey! Where you headed?', '목적지를 말해요 👉 "To the hotel, please."', ['hotel', 'please', 'to'], ['Where to?', 'Where are we headed?'], 'To the hotel, please.'),
+  step(TAXIATM, 2, 'Got it. We are on the way.', '알겠다고 말해요 👉 "Okay, thank you."', ['okay', 'thank', 'way'], ['We are heading there.', 'On our way.'], 'Okay, thank you.'),
+  step(TAXIATM, 3, 'Do you need to stop anywhere on the way?', '정차를 부탁해요 👉 "Yes, please stop at an ATM." / "No, thank you."', ['yes', 'please', 'stop', 'atm', 'no', 'thank'], ['Any stop on the way?', 'Need to stop somewhere?'], 'Yes, please stop at an ATM.'),
+  step(TAXIATM, 4, 'I can stop at the place you asked for. Is that okay?', '괜찮다고 말해요 👉 "Yes, that is okay."', ['yes', 'okay', 'stop', 'fine'], ['That stop okay?', 'Shall I pull over there?'], 'Yes, that is okay. Thank you.'),
+  step(TAXIATM, 5, 'The stop may add a few minutes. Is that okay?', '괜찮다고 말해요 👉 "Yes, that is okay."', ['yes', 'okay', 'minutes', 'fine'], ['A few extra minutes okay?', 'Is that all right?'], 'Yes, a few minutes is okay.'),
+  step(TAXIATM, 6, 'Please take your bag if you get out.', '알겠다고 말해요 👉 "Okay, I will take my bag."', ['okay', 'take', 'bag', 'will'], ['Do not leave bags in the cab.', 'Please take your things.'], 'Okay, I will take my bag.'),
+  step(TAXIATM, 7, 'I will wait here. Please come back when you are ready.', '알겠다고 말해요 👉 "Okay, thank you. I will come back."', ['okay', 'thank', 'wait', 'back', 'will'], ['I will wait.', 'Come back when you are done.'], 'Okay, thank you. I will come back.'),
+  step(TAXIATM, 8, 'Are you ready to continue?', '준비됐다고 말해요 👉 "Yes, I am ready."', ['yes', 'ready', 'continue'], ['Ready to go?', 'Shall we continue?'], 'Yes, I am ready. Please continue.'),
+  step(TAXIATM, 9, 'Cash or card today?', '결제 방법을 말해요 👉 "Card, please." / "Cash, please."', ['card', 'cash', 'please', 'pay'], ['How would you like to pay?', 'Cash or card?'], "I'll pay by card, please."),
+  step(TAXIATM, 10, "Here we are. That's $24.", '요금을 내요 👉 "Here you go." / "Please charge the card."', ['here', 'card', 'pay', 'cash', 'charge', 'thank'], ['That will be $24.', 'The fare is $24.'], 'Here you go. Thank you.'),
+  step(TAXIATM, 11, 'Do you need a receipt?', '영수증 여부를 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'receipt', 'no', 'thank'], ['Receipt?', 'Want a receipt for that?'], 'Yes, please. Could I have the receipt?'),
+  step(TAXIATM, 12, 'Have a good one!', '작별 인사를 해요 👉 "Thank you, you too!"', ['thank you', 'thanks', 'you too'], ['Take care!', 'Have a good day!'], 'Thank you, you too!'),
+
+  step(DELAY, 1, 'Good afternoon. How can I help you?', '지연을 물어봐요 👉 "Is my flight delayed?"', ['flight', 'delayed', 'delay', 'late', 'please'], ['Flight delay?', 'How can I help?'], 'Is my flight delayed?'),
+  step(DELAY, 2, 'What is your flight number?', '항공편을 말해요 👉 "My flight is SL204."', ['flight', 'sl204', 'number'], ['Flight number, please.', 'Which flight are you on?'], 'My flight is SL204.'),
+  step(DELAY, 3, 'Your flight is delayed. Is that the flight you asked about?', '맞다고 말해요 👉 "Yes, that is my flight."', ['yes', 'flight', 'delayed', 'mine'], ['Is that your flight?', 'Does that match?'], 'Yes, that is my flight. Thank you.'),
+  step(DELAY, 4, 'The new departure time is on the board. Can you see it?', '보이는지 말해요 👉 "Yes, I can see it." / "No, I cannot see it."', ['yes', 'see', 'board', 'no', 'cannot'], ['Is the board clear?', 'Can you read the new time?'], 'Yes, I can see the new time.'),
+  step(DELAY, 5, 'Please stay near this gate. Is that okay?', '괜찮다고 말해요 👉 "Yes, that is okay."', ['yes', 'okay', 'gate', 'stay'], ['Please remain nearby.', 'Is that all right?'], 'Yes, that is okay. I will stay near the gate.'),
+  step(DELAY, 6, 'Would you like a meal voucher?', '식사권이 필요한지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'voucher', 'meal', 'no', 'thank'], ['Meal voucher?', 'Do you want a food voucher?'], 'Yes, please. A meal voucher would help.'),
+  step(DELAY, 7, 'The food court is upstairs. Is that okay?', '괜찮다고 말해요 👉 "Yes, that is okay."', ['yes', 'okay', 'food', 'upstairs'], ['Food is one floor up.', 'Is that all right?'], 'Yes, that is okay. Thank you.'),
+  step(DELAY, 8, 'Would you like me to check for a later update?', '업데이트를 부탁해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'update', 'check', 'no', 'thank'], ['Shall I check again?', 'Want another update?'], 'Yes, please. Please check for an update.'),
+  step(DELAY, 9, 'Please keep your boarding pass ready.', '알겠다고 말해요 👉 "Okay, I will keep it ready."', ['okay', 'boarding', 'pass', 'ready', 'will'], ['Have your boarding pass out.', 'You will need it when we board.'], 'Okay, I will keep my boarding pass ready.'),
+  step(DELAY, 10, 'Do you have any other questions?', '없다고 말해요 👉 "No, that is all. Thank you."', ['no', 'thank', 'all', "that's all"], ['Anything else?', 'Are you all set?'], "No, that's all. Thank you."),
+  step(DELAY, 11, 'We will announce boarding when it starts.', '알겠다고 말해요 👉 "Okay, thank you. I will listen."', ['okay', 'thank', 'boarding', 'listen', 'will'], ['Listen for the announcement.', 'We will call boarding soon.'], 'Okay, thank you. I will listen for boarding.'),
+  step(DELAY, 12, 'Thank you for waiting. Have a good flight!', '작별 인사를 해요 👉 "Thank you, you too!"', ['thank you', 'thanks', 'you too'], ['Safe travels!', 'Have a good one!'], 'Thank you, have a good day!'),
 ]
 
 export function getStaticScenario(id: string) {
