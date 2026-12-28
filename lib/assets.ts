@@ -96,7 +96,7 @@ const FLAT_IMAGE_SCENARIOS = new Set<string>(['hotel', 'cafe', 'taxi', 'shopping
 function getFlatSceneUrl(slug: string, expression: Expression): string {
   // Background stays still. Face and gesture live on the portrait layer.
   void expression
-  return `/assets/${slug}/main.png`
+  return `/assets/${slug}/main.webp`
 }
 
 export const PORTRAIT_GESTURES = ['smile', 'nod', 'guide', 'praise', 'puzzled', 'listen'] as const
@@ -124,61 +124,61 @@ export function getSceneUrl(
 
   if (slug === 'restaurant') {
     const scene = getRestaurantScene(stepOrder, expression)
-    return `/assets/restaurant/${scene}.png`
+    return `/assets/restaurant/${scene}.webp`
   }
 
   if (slug === 'airport') {
     const scene = getAirportScene(stepOrder, expression)
-    return `/assets/airport/${scene}.png`
+    return `/assets/airport/${scene}.webp`
   }
 
-  if (slug === 'takeout') return '/assets/restaurant/take-out.png'
-  if (slug === 'immigration') return '/assets/airport/carrier.png'
-  if (slug === 'boarding') return '/assets/airport/boarding.png'
-  if (slug === 'checkout') return '/assets/hotel/main.png'
-  if (slug === 'baggage') return '/assets/airport/bags.png'
-  if (slug === 'roomhelp') return '/assets/hotel/main.png'
-  if (slug === 'security') return '/assets/airport/main.png'
-  if (slug === 'return') return '/assets/shopping/main.png'
-  if (slug === 'reservation') return '/assets/restaurant/order.png'
-  if (slug === 'cafepickup') return '/assets/cafe/main.png'
-  if (slug === 'airporttaxi') return '/assets/taxi/main.png'
-  if (slug === 'breakfast') return '/assets/hotel/main.png'
-  if (slug === 'lostfound') return '/assets/airport/main.png'
-  if (slug === 'airportinfo') return '/assets/airport/main.png'
-  if (slug === 'roomservice') return '/assets/hotel/main.png'
-  if (slug === 'cafewrong') return '/assets/cafe/main.png'
-  if (slug === 'taxilost') return '/assets/taxi/main.png'
-  if (slug === 'exchange') return '/assets/airport/main.png'
-  if (slug === 'latecheckout') return '/assets/hotel/main.png'
-  if (slug === 'cstore') return '/assets/shopping/main.png'
-  if (slug === 'allergy') return '/assets/restaurant/order.png'
-  if (slug === 'sim') return '/assets/airport/main.png'
-  if (slug === 'laundry') return '/assets/hotel/main.png'
-  if (slug === 'lostkey') return '/assets/hotel/main.png'
-  if (slug === 'connection') return '/assets/airport/main.png'
-  if (slug === 'taxichange') return '/assets/taxi/main.png'
-  if (slug === 'bagpickup') return '/assets/hotel/main.png'
-  if (slug === 'complaint') return '/assets/restaurant/order.png'
-  if (slug === 'directions') return '/assets/hotel/main.png'
-  if (slug === 'cafewifi') return '/assets/cafe/main.png'
-  if (slug === 'taxiatm') return '/assets/taxi/main.png'
-  if (slug === 'delay') return '/assets/airport/boarding.png'
-  if (slug === 'split') return '/assets/restaurant/bill.png'
-  if (slug === 'motion') return '/assets/pharmacy/main.png'
-  if (slug === 'wakeup') return '/assets/hotel/main.png'
-  if (slug === 'earlycheck') return '/assets/hotel/main.png'
-  if (slug === 'sunscreen') return '/assets/pharmacy/main.png'
-  if (slug === 'veg') return '/assets/restaurant/order.png'
-  if (slug === 'shuttle') return '/assets/airport/main.png'
-  if (slug === 'taxrefund') return '/assets/shopping/main.png'
-  if (slug === 'refill') return '/assets/cafe/main.png'
-  if (slug === 'parking') return '/assets/hotel/main.png'
-  if (slug === 'bandage') return '/assets/pharmacy/main.png'
-  if (slug === 'waitlist') return '/assets/restaurant/order.png'
-  if (slug === 'quiet') return '/assets/hotel/main.png'
-  if (slug === 'duty') return '/assets/airport/main.png'
-  if (slug === 'prescription') return '/assets/pharmacy/main.png'
+  if (slug === 'takeout') return '/assets/restaurant/take-out.webp'
+  if (slug === 'immigration') return '/assets/airport/carrier.webp'
+  if (slug === 'boarding') return '/assets/airport/boarding.webp'
+  if (slug === 'checkout') return '/assets/hotel/main.webp'
+  if (slug === 'baggage') return '/assets/airport/bags.webp'
+  if (slug === 'roomhelp') return '/assets/hotel/main.webp'
+  if (slug === 'security') return '/assets/airport/main.webp'
+  if (slug === 'return') return '/assets/shopping/main.webp'
+  if (slug === 'reservation') return '/assets/restaurant/order.webp'
+  if (slug === 'cafepickup') return '/assets/cafe/main.webp'
+  if (slug === 'airporttaxi') return '/assets/taxi/main.webp'
+  if (slug === 'breakfast') return '/assets/hotel/main.webp'
+  if (slug === 'lostfound') return '/assets/airport/main.webp'
+  if (slug === 'airportinfo') return '/assets/airport/main.webp'
+  if (slug === 'roomservice') return '/assets/hotel/main.webp'
+  if (slug === 'cafewrong') return '/assets/cafe/main.webp'
+  if (slug === 'taxilost') return '/assets/taxi/main.webp'
+  if (slug === 'exchange') return '/assets/airport/main.webp'
+  if (slug === 'latecheckout') return '/assets/hotel/main.webp'
+  if (slug === 'cstore') return '/assets/shopping/main.webp'
+  if (slug === 'allergy') return '/assets/restaurant/order.webp'
+  if (slug === 'sim') return '/assets/airport/main.webp'
+  if (slug === 'laundry') return '/assets/hotel/main.webp'
+  if (slug === 'lostkey') return '/assets/hotel/main.webp'
+  if (slug === 'connection') return '/assets/airport/main.webp'
+  if (slug === 'taxichange') return '/assets/taxi/main.webp'
+  if (slug === 'bagpickup') return '/assets/hotel/main.webp'
+  if (slug === 'complaint') return '/assets/restaurant/order.webp'
+  if (slug === 'directions') return '/assets/hotel/main.webp'
+  if (slug === 'cafewifi') return '/assets/cafe/main.webp'
+  if (slug === 'taxiatm') return '/assets/taxi/main.webp'
+  if (slug === 'delay') return '/assets/airport/boarding.webp'
+  if (slug === 'split') return '/assets/restaurant/bill.webp'
+  if (slug === 'motion') return '/assets/pharmacy/main.webp'
+  if (slug === 'wakeup') return '/assets/hotel/main.webp'
+  if (slug === 'earlycheck') return '/assets/hotel/main.webp'
+  if (slug === 'sunscreen') return '/assets/pharmacy/main.webp'
+  if (slug === 'veg') return '/assets/restaurant/order.webp'
+  if (slug === 'shuttle') return '/assets/airport/main.webp'
+  if (slug === 'taxrefund') return '/assets/shopping/main.webp'
+  if (slug === 'refill') return '/assets/cafe/main.webp'
+  if (slug === 'parking') return '/assets/hotel/main.webp'
+  if (slug === 'bandage') return '/assets/pharmacy/main.webp'
+  if (slug === 'waitlist') return '/assets/restaurant/order.webp'
+  if (slug === 'quiet') return '/assets/hotel/main.webp'
+  if (slug === 'duty') return '/assets/airport/main.webp'
+  if (slug === 'prescription') return '/assets/pharmacy/main.webp'
 
   if (FLAT_IMAGE_SCENARIOS.has(slug) || ['hotel', 'cafe', 'taxi', 'shopping', 'pharmacy'].includes(slug)) {
     return getFlatSceneUrl(slug, expression)
