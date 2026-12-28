@@ -336,7 +336,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
       <div className={`${nameplateClass} px-4 py-1.5 flex items-center gap-2`}>
         <span className="text-white text-[11px] font-black tracking-[0.18em] uppercase shrink-0">{npcName}</span>
         {reactionLabel && (
-          <span className="ml-auto min-w-0 truncate text-[10px] font-bold tracking-normal normal-case text-white/80">
+          <span className="ml-auto min-w-0 text-right text-[10px] font-bold tracking-normal normal-case text-white/80 leading-snug break-words">
             {reactionLabel}
           </span>
         )}

@@ -66,6 +66,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
   // 남은 무음 시간 (초)
   const [silenceLeft, setSilenceLeft] = useState(0)
   const [emptySpeech, setEmptySpeech] = useState(false)
+  const [sttNote, setSttNote] = useState<string | null>(null)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const recognitionRef = useRef<ISpeechRecognition | null>(null)
@@ -213,13 +214,32 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
   }
 
     recognition.onerror = (e: ISpeechErrorEvent) => {
-      if (e.error === 'not-allowed' || e.error === 'permission-denied') {
+      if (e.error === 'not-allowed' || e.error === 'permission-denied' || e.error === 'service-not-allowed') {
         isListeningRef.current = false
         recognitionRef.current = null
         setSttStatus('error-permission')
+        setSttNote(null)
         clearSilenceTimers()
+        return
       }
-      // no-speech / audio-capture 등은 onend가 처리
+      if (e.error === 'aborted') return
+      if (e.error === 'no-speech') {
+        setSttNote(null)
+        return
+      }
+      isListeningRef.current = false
+      recognitionRef.current = null
+      clearSilenceTimers()
+      setSttStatus('idle')
+      if (e.error === 'audio-capture') {
+        setSttNote('마이크를 찾지 못했어요. 연결을 확인하거나 입력창에 글자로 적어 주세요.')
+      } else if (e.error === 'network') {
+        setSttNote('음성 인식 연결이 끊겼어요. 다시 누르거나 입력창에 글자로 적어 주세요.')
+      } else if (e.error === 'language-not-supported') {
+        setSttNote('이 브라우저는 영어 음성 인식을 지원하지 않아요. 입력창에 영어로 적어 주세요.')
+      } else {
+        setSttNote('음성을 알아듣지 못했어요. 마이크를 다시 누르거나 글자로 적어 주세요.')
+      }
     }
 
     return recognition
@@ -241,6 +261,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
     isListeningRef.current = true
     recognitionRef.current = recognition
     setEmptySpeech(false)
+    setSttNote(null)
     setSttStatus('listening')
 
     try {
@@ -369,7 +390,14 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
         </div>
       )}
 
-      {emptySpeech && !listening && (
+      {sttNote && !listening && (
+        <div className="px-4 py-2 bg-white/4 border-b border-white/8 space-y-1">
+          <p className="text-white/60 text-[12px] leading-relaxed break-words">{sttNote}</p>
+          <button type="button" onClick={() => { setSttNote(null); inputRef.current?.focus() }} className="text-[11px] font-bold text-amber-200">글자로 입력하기</button>
+        </div>
+      )}
+
+      {emptySpeech && !listening && !sttNote && (
         <div className="px-4 py-2 bg-white/4 border-b border-white/8 space-y-1">
           <p className="text-white/60 text-[12px] leading-relaxed">말이 들리지 않았어요. 마이크를 다시 누르거나, 입력창에 글자로 적어 주세요.</p>
           <button type="button" onClick={() => { setEmptySpeech(false); inputRef.current?.focus() }} className="text-[11px] font-bold text-amber-200">글자로 입력하기</button>

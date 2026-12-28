@@ -412,7 +412,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
     // 학습 중에는 힌트와 질문이 맞도록 기본 대사를 쓴다.
     setPickedLine({ stepId: currentStep.id, line: currentStep.npc_line })
     setReviewPhase(reviewIds.has(currentStep.id) ? 'listen' : 'speak')
-    setReviewHeard(false)
+    setReviewHeard(!('speechSynthesis' in window))
     setReviewText('')
     setReviewNote(null)
   }, [currentStep, reviewIds])
@@ -1091,7 +1091,10 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                     <button
                       type="button"
                       onClick={() => {
-                        if (!('speechSynthesis' in window)) return
+                        if (!('speechSynthesis' in window)) {
+                          setReviewHeard(true)
+                          return
+                        }
                         window.speechSynthesis.cancel()
                         const utter = new SpeechSynthesisUtterance(reviewTarget)
                         utter.lang = 'en-US'
@@ -1106,7 +1109,10 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                     <button
                       type="button"
                       onClick={() => {
-                        if (!('speechSynthesis' in window)) return
+                        if (!('speechSynthesis' in window)) {
+                          setReviewHeard(true)
+                          return
+                        }
                         window.speechSynthesis.cancel()
                         const utter = new SpeechSynthesisUtterance(reviewTarget)
                         utter.lang = 'en-US'

@@ -3,7 +3,7 @@ import test from 'node:test'
 import { evaluateLocally } from './local-eval'
 import { pickKeyExpressions } from './key-expressions'
 import { reviewIntervalDays } from './local-mistakes'
-import { keyPhrasesIn, markWords } from './speak-feedback'
+import { compareSpeech, keyPhrasesIn, markWords } from './speak-feedback'
 import { pickTodayScenario } from './local-daily'
 import { reactionForAnswer, reactionForLine } from './npc-reaction'
 import { getStaticSteps } from './scenarios/data'
@@ -143,6 +143,34 @@ test('word marks and key phrases stay readable for beginners', () => {
     new Set(['b']),
   )
   assert.equal(today?.id, 'b')
+})
+
+test('check-in speech variants and number homophones are accepted', () => {
+  const checkin = getStaticSteps('22222222-2222-2222-2222-222222222222')[0]
+  for (const userInput of ["I'm checking in, please.", 'Checking in, please.', 'checkin please']) {
+    const result = evaluateLocally({
+      userInput,
+      expectedKeywords: checkin.expected_keywords,
+      hintTemplate: checkin.hint_template,
+      npcName: 'MIKE',
+      attempt: 1,
+      maxAttempts: 2,
+      difficulty: 'normal',
+      preferredNatural: checkin.natural_expression,
+      npcLine: checkin.npc_line,
+    })
+    assert.equal(result.goalAchieved, true, userInput)
+  }
+
+  assert.equal(compareSpeech('to bags please', 'Two bags, please.').ok, true)
+  assert.equal(compareSpeech('for bags please', 'Four bags, please.').ok, true)
+  assert.equal(compareSpeech('I have a reservation under Kim', 'Yes, I have a reservation under Kim.').ok, true)
+  assert.equal(compareSpeech('I like pizza today', "I'd like to check in, please.").ok, false)
+  assert.equal(compareSpeech('Yes, please.', 'Yes, please.').ok, true)
+  assert.equal(compareSpeech('please', 'Yes, please.').ok, false)
+  const marks = markWords("I'm checking in, please.", "I'd like to check in, please.")
+  assert.equal(marks.some(mark => mark.word === 'checking' && mark.status === 'extra'), false)
+  assert.equal(marks.some(mark => mark.word === "I'm" && mark.status === 'extra'), false)
 })
 
 test('npc reactions follow greeting, guidance, praise, and confusion', () => {
