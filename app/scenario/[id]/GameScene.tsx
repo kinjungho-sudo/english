@@ -15,6 +15,8 @@ import { useMute } from '@/lib/useMute'
 import { writeLocalProgress } from '@/lib/local-progress'
 import { markLocalMistakeMastered, readLocalMistakeStepIds, saveLocalMistake } from '@/lib/local-mistakes'
 import { compareSpeech } from '@/lib/speak-feedback'
+import { pickKeyExpressions } from '@/lib/key-expressions'
+import { clearLocalSession, readLocalSession, writeLocalSession } from '@/lib/local-session'
 
 /* ─── 대화 히스토리 패널 ─── */
 type HistoryEntry = ChatMessage & { translation?: string; translating?: boolean }
@@ -319,6 +321,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const difficulty = initialDifficulty
 
   const [reviewIds, setReviewIds] = useState(mistakeStepIds)
+  const [resumeStepId, setResumeStepId] = useState<string | null>(null)
+  const [resumeScore, setResumeScore] = useState(0)
   useEffect(() => {
     const local = readLocalMistakeStepIds(scenario.id)
     if (!local.size) return
@@ -327,12 +331,22 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
     setReviewIds(new Set([...mistakeStepIds, ...local]))
   }, [mistakeStepIds, scenario.id])
 
+  useEffect(() => {
+    const saved = readLocalSession(scenario.id)
+    if (!saved || saved.stepId.endsWith('-step-1')) return
+    // 이어서 할 단계는 브라우저 저장소에서만 읽는다.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setResumeStepId(saved.stepId)
+    setResumeScore(saved.score)
+  }, [scenario.id])
+
   const orderedSteps = [
     ...steps.filter(s => reviewIds.has(s.id)),
     ...steps.filter(s => !reviewIds.has(s.id)),
   ]
 
   const [showIntro, setShowIntro] = useState(true)
+  const keyLines = pickKeyExpressions(steps)
   const [showHistory, setShowHistory] = useState(false)
   // 게임 시작 2초 후 NPC 첫 발화 트리거
   const [npcReady, setNpcReady] = useState(false)
@@ -375,6 +389,11 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
 
   const currentStep = orderedSteps[currentIndex]
   const isLastStep = currentIndex === orderedSteps.length - 1
+
+  useEffect(() => {
+    if (showIntro || !currentStep) return
+    writeLocalSession({ scenarioId: scenario.id, stepId: currentStep.id, score })
+  }, [showIntro, currentStep, scenario.id, score])
   const isReviewStep = Boolean(currentStep && reviewIds.has(currentStep.id))
   const reviewTarget = currentStep?.natural_expression ?? currentStep?.hint_template ?? ''
 
@@ -410,6 +429,26 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       body: JSON.stringify({ scenarioId: scenario.id, stepsCompleted, totalScore, completed }),
     })
   }, [scenario.id])
+
+  function beginPlay(resume: boolean) {
+    if (resume && resumeStepId) {
+      const index = orderedSteps.findIndex(step => step.id === resumeStepId)
+      if (index > 0) {
+        setCurrentIndex(index)
+        setScore(resumeScore)
+      }
+    } else {
+      setCurrentIndex(0)
+      setScore(0)
+      clearLocalSession(scenario.id)
+    }
+    sfxWarmup()
+    setShowIntro(false)
+    npcReadyTimerRef.current = setTimeout(() => setNpcReady(true), 300)
+    if (typeof window !== 'undefined' && !localStorage.getItem('sq_tutorial_done')) {
+      setShowTutorial(true)
+    }
+  }
 
   function resetStepState(triggerSpeak = false) {
     setConvHistory([])
@@ -465,6 +504,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
     // 마지막 스텝이 아니면 다음 스텝 NPC 발화 트리거
     resetStepState(!isLastStep)
     if (isLastStep) {
+      clearLocalSession(scenario.id)
       saveProgress(orderedSteps.length, newScore, true)
       router.push(`/result/${scenario.id}?score=${newScore}&steps=${orderedSteps.length}`)
     } else {
@@ -570,7 +610,10 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
 
       sfxForScore(aiScore)
     } catch {
-      setLastFeedback('네트워크 오류가 났어요. 답을 다시 보내 주세요.')
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+      setLastFeedback(offline
+        ? '인터넷에 연결되지 않았어요. 연결되면 같은 문장을 다시 보내 주세요.'
+        : '네트워크 오류가 났어요. 답을 다시 보내 주세요.')
     }
     setLoading(false)
   }
@@ -648,19 +691,46 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                 )}
               </p>
 
+              {keyLines.length > 0 && (
+                <div className="rounded-2xl px-3 py-2.5 space-y-1.5" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  <p className="text-[11px] font-bold" style={{ color: 'rgba(167,243,208,0.9)' }}>이번 상황 핵심 표현</p>
+                  {keyLines.map(line => (
+                    <div key={line} className="flex items-start gap-2">
+                      <p className="flex-1 text-[12px] text-white/85 leading-snug">{line}</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!('speechSynthesis' in window)) return
+                          window.speechSynthesis.cancel()
+                          const utter = new SpeechSynthesisUtterance(line)
+                          utter.lang = 'en-US'
+                          utter.rate = 0.9
+                          window.speechSynthesis.speak(utter)
+                        }}
+                        className="shrink-0 text-[11px] px-2 py-1 rounded-lg border border-white/15 text-white/70"
+                      >
+                        듣기
+                      </button>
+                    </div>
+                  ))}
+                  <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.35)' }}>듣고 싶지 않으면 바로 시작해도 돼요.</p>
+                </div>
+              )}
+
+              {resumeStepId && (
+                <button
+                  type="button"
+                  onClick={() => beginPlay(true)}
+                  className="w-full py-3 rounded-2xl font-black text-sm"
+                  style={{ background: 'rgba(245,158,11,0.16)', color: '#fbbf24', border: '1px solid rgba(245,158,11,0.35)' }}
+                >
+                  이어서 하기
+                </button>
+              )}
 
               {/* 시작 버튼 */}
               <button
-                onClick={() => {
-                  sfxWarmup()
-                  setShowIntro(false)
-                  // 씬 전환 직후 즉시 NPC 발화 트리거
-                  npcReadyTimerRef.current = setTimeout(() => setNpcReady(true), 300)
-                  // 첫 게임이면 튜토리얼 표시
-                  if (typeof window !== 'undefined' && !localStorage.getItem('sq_tutorial_done')) {
-                    setShowTutorial(true)
-                  }
-                }}
+                onClick={() => beginPlay(false)}
                 className="w-full py-4 rounded-2xl font-black text-sm tracking-widest uppercase transition-all hover:scale-[1.02] active:scale-[0.98]"
                 style={{
                   background: 'linear-gradient(135deg, #d97706, #f59e0b)',
@@ -668,7 +738,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                   boxShadow: '0 0 32px rgba(245,158,11,0.35)',
                 }}
               >
-                ▶ 시작하기
+                {resumeStepId ? '처음부터' : '▶ 시작하기'}
               </button>
             </div>
           </div>
@@ -908,6 +978,9 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               >
                 {resultJudgment(lastGoalAchieved, lastScore)}
               </span>
+              {lastGoalAchieved && lastFeedback?.includes('뜻은 통해요') && (
+                <p className="text-[12px] text-amber-100/85 leading-relaxed">{lastFeedback}</p>
+              )}
               {!lastGoalAchieved && lastNaturalExpression && (
                 <p className="text-[12px] text-amber-100/80 leading-relaxed">
                   {compareSpeech(lastUserLine, lastNaturalExpression).message}
