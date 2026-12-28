@@ -62,6 +62,9 @@ const CONFLICT_GROUPS = [
   ['30', '50', 'thirty', 'fifty'],
   ['shuttle', 'taxi'],
   ['pasta', 'salad', 'burger'],
+  ['overnight', 'hourly'],
+  ['valet', 'self'],
+  ['inside', 'outside'],
 ]
 
 function tokenize(text: string) {
@@ -166,6 +169,14 @@ function polishLearnerPhrase(userInput: string) {
     text = 'Something else, please'
   } else if (/^could i get a refill( please)?$/.test(lower)) {
     text = 'Could I get a refill, please'
+  } else if (/^(overnight|hourly) parking( please)?$/.test(lower)) {
+    text = `${lower.startsWith('hourly') ? 'Hourly' : 'Overnight'} parking, please`
+  } else if (/^(valet|self) parking( please)?$/.test(lower)) {
+    text = `${lower.startsWith('self') ? 'Self' : 'Valet'} parking, please`
+  } else if (/^(inside|outside)( please)?$/.test(lower)) {
+    text = `${lower.startsWith('outside') ? 'Outside' : 'Inside'}, please`
+  } else if (/^(small|large) bandages( please)?$/.test(lower)) {
+    text = `${lower.startsWith('large') ? 'Large' : 'Small'} bandages, please`
   } else if (/^yes,? the cake( please)?$/.test(lower)) {
     text = 'Yes, the cake, please'
   } else if (/^i am arriving\.?$/.test(lower) || /^i'm arriving\.?$/.test(lower)) {
