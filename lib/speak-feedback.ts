@@ -1,6 +1,10 @@
+import { canonicalForMatch } from '@/lib/learner-text'
+
 const FILLER = new Set([
   'a', 'an', 'the', 'please',
 ])
+
+const KEY_PHRASES = ["I'd like to", 'I would like to', 'Could I', 'Excuse me', 'please']
 
 export type SpeechCompare = {
   ok: boolean
@@ -10,13 +14,36 @@ export type SpeechCompare = {
 }
 
 export function speechTokens(text: string) {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9'\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .split(' ')
-    .filter(Boolean)
+  return canonicalForMatch(text).split(' ').filter(Boolean)
+}
+
+export type WordMark = {
+  word: string
+  status: 'match' | 'missing' | 'extra'
+}
+
+export function markWords(said: string, target: string): WordMark[] {
+  const saidTokens = speechTokens(said)
+  const saidSet = new Set(saidTokens)
+  const targetWords = target.replace(/[^A-Za-z0-9'\s]/g, ' ').split(/\s+/).filter(Boolean)
+  const marks: WordMark[] = targetWords.map(word => {
+    const parts = speechTokens(word)
+    const matched = parts.length > 0 && parts.every(part => saidSet.has(part))
+    return { word, status: matched ? 'match' : 'missing' }
+  })
+  const targetSet = new Set(speechTokens(target))
+  for (const word of said.replace(/[^A-Za-z0-9'\s]/g, ' ').split(/\s+/).filter(Boolean)) {
+    const parts = speechTokens(word)
+    if (parts.some(part => !targetSet.has(part) && !FILLER.has(part))) {
+      marks.push({ word, status: 'extra' })
+    }
+  }
+  return marks
+}
+
+export function keyPhrasesIn(text: string) {
+  const lower = text.toLowerCase()
+  return KEY_PHRASES.filter(phrase => lower.includes(phrase.toLowerCase()))
 }
 
 export function contentSpeechTokens(text: string) {
@@ -26,6 +53,14 @@ export function contentSpeechTokens(text: string) {
 export function compareSpeech(said: string, target: string): SpeechCompare {
   const saidTokens = speechTokens(said)
   const targetTokens = speechTokens(target)
+  if (!saidTokens.length) {
+    return {
+      ok: false,
+      missing: contentSpeechTokens(target),
+      extra: [],
+      message: '말이 들리지 않았어요. 다시 말하거나 글자로 입력해 주세요.',
+    }
+  }
   const saidSet = new Set(saidTokens)
   const targetSet = new Set(targetTokens)
   const missing = contentSpeechTokens(target).filter(token => !saidSet.has(token))

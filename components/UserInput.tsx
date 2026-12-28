@@ -65,6 +65,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
   const [isMobile, setIsMobile] = useState(false)
   // 남은 무음 시간 (초)
   const [silenceLeft, setSilenceLeft] = useState(0)
+  const [emptySpeech, setEmptySpeech] = useState(false)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const recognitionRef = useRef<ISpeechRecognition | null>(null)
@@ -74,6 +75,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
   const confirmedRef = useRef('')
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const silenceTickRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const suppressEmptyRef = useRef(false)
 
   const listening = sttStatus === 'listening'
 
@@ -123,7 +125,9 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
     setValue('')
     confirmedRef.current = ''
     setShowHint(false)
-    stopListening()
+    setEmptySpeech(false)
+    suppressEmptyRef.current = true
+    stopListening(true)
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -200,11 +204,13 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
       // 정상 종료 또는 재시작 실패
       isListeningRef.current = false
       recognitionRef.current = null
-      setValue(confirmedRef.current)
-      setSttStatus('idle')
-      clearSilenceTimers()
-      inputRef.current?.focus()
-    }
+    setValue(confirmedRef.current)
+    setSttStatus('idle')
+    clearSilenceTimers()
+    if (!suppressEmptyRef.current && !confirmedRef.current.trim()) setEmptySpeech(true)
+    suppressEmptyRef.current = false
+    inputRef.current?.focus()
+  }
 
     recognition.onerror = (e: ISpeechErrorEvent) => {
       if (e.error === 'not-allowed' || e.error === 'permission-denied') {
@@ -234,6 +240,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
 
     isListeningRef.current = true
     recognitionRef.current = recognition
+    setEmptySpeech(false)
     setSttStatus('listening')
 
     try {
@@ -245,7 +252,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
     }
   }
 
-  function stopListening() {
+  function stopListening(quiet = false) {
     isListeningRef.current = false  // onend에서 재시작하지 않도록 먼저 끔
     clearSilenceTimers()
     if (recognitionRef.current) {
@@ -255,6 +262,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
     }
     setValue(confirmedRef.current)
     setSttStatus('idle')
+    if (!quiet && !confirmedRef.current.trim()) setEmptySpeech(true)
     inputRef.current?.focus()
   }
 
@@ -347,15 +355,24 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
 
       {/* 마이크 권한 거부 안내 */}
       {sttStatus === 'error-permission' && (
-        <div className="px-4 py-2 bg-orange-950/20 border-b border-orange-800/15 flex items-center gap-2">
-          <span className="text-orange-400/70 text-[12px]">🎤 마이크 권한이 필요해요. 브라우저 설정에서 허용해 주세요.</span>
+        <div className="px-4 py-2 bg-orange-950/20 border-b border-orange-800/15 space-y-1">
+          <p className="text-orange-200/80 text-[12px] leading-relaxed">마이크 권한이 꺼져 있어요. 브라우저 설정에서 허용하거나, 아래 입력창에 글자로 답해도 됩니다.</p>
+          <button type="button" onClick={() => inputRef.current?.focus()} className="text-[11px] font-bold text-amber-200">글자로 입력하기</button>
         </div>
       )}
 
       {/* STT 미지원 안내 */}
       {sttStatus === 'unsupported' && (
-        <div className="px-4 py-2 bg-white/4 border-b border-white/8 flex items-center gap-2">
-          <span className="text-white/35 text-[11px]">🎤 이 환경에서는 음성 입력이 지원되지 않아요</span>
+        <div className="px-4 py-2 bg-white/4 border-b border-white/8 space-y-1">
+          <p className="text-white/55 text-[12px] leading-relaxed">이 브라우저는 음성 인식을 지원하지 않아요. 입력창에 영어로 적으면 같은 연습을 할 수 있어요.</p>
+          <button type="button" onClick={() => inputRef.current?.focus()} className="text-[11px] font-bold text-amber-200">글자로 입력하기</button>
+        </div>
+      )}
+
+      {emptySpeech && !listening && (
+        <div className="px-4 py-2 bg-white/4 border-b border-white/8 space-y-1">
+          <p className="text-white/60 text-[12px] leading-relaxed">말이 들리지 않았어요. 마이크를 다시 누르거나, 입력창에 글자로 적어 주세요.</p>
+          <button type="button" onClick={() => { setEmptySpeech(false); inputRef.current?.focus() }} className="text-[11px] font-bold text-amber-200">글자로 입력하기</button>
         </div>
       )}
 
@@ -370,6 +387,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
             onChange={e => {
               setValue(e.target.value)
               confirmedRef.current = e.target.value
+              if (e.target.value.trim()) setEmptySpeech(false)
             }}
             onKeyDown={handleKeyDown}
             onFocus={() => {

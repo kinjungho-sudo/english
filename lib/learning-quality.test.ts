@@ -3,6 +3,9 @@ import test from 'node:test'
 import { evaluateLocally } from './local-eval'
 import { pickKeyExpressions } from './key-expressions'
 import { reviewIntervalDays } from './local-mistakes'
+import { keyPhrasesIn, markWords } from './speak-feedback'
+import { pickTodayScenario } from './local-daily'
+import { reactionForAnswer, reactionForLine } from './npc-reaction'
 import { getStaticSteps } from './scenarios/data'
 
 const passport = getStaticSteps('22222222-2222-2222-2222-222222222222').find(step => step.step_order === 2)!
@@ -127,4 +130,34 @@ test('key expressions and review spacing stay small and predictable', () => {
   assert.equal(lines.length, 3)
   assert.ok(lines.every(line => line.length > 8))
   assert.deepEqual([1, 2, 3, 4].map(reviewIntervalDays), [1, 3, 7, 14])
+})
+
+test('word marks and key phrases stay readable for beginners', () => {
+  const marks = markWords('Check in', "I'd like to check in for my flight, please.")
+  assert.ok(marks.some(mark => mark.word.toLowerCase().includes('check') && mark.status === 'match'))
+  assert.ok(marks.some(mark => mark.status === 'missing'))
+  assert.deepEqual(keyPhrasesIn("I'd like to check in, please."), ["I'd like to", 'please'])
+  const today = pickTodayScenario(
+    [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }],
+    new Set(['a']),
+    new Set(['b']),
+  )
+  assert.equal(today?.id, 'b')
+})
+
+test('npc reactions follow greeting, guidance, praise, and confusion', () => {
+  assert.equal(reactionForLine('Good morning! How can I help you today?').gesture, 'smile')
+  assert.equal(reactionForLine('Security is on the left, after the check-in counters.').gesture, 'guide')
+  assert.equal(reactionForAnswer({ goalAchieved: false, score: 10, userInput: 'pizza' }).gesture, 'puzzled')
+  assert.equal(reactionForAnswer({
+    goalAchieved: true,
+    score: 88,
+    userInput: "I'd like to check in, please.",
+  }).gesture, 'praise')
+  assert.equal(reactionForAnswer({
+    goalAchieved: true,
+    score: 78,
+    feedback: '뜻은 통해요. 단어만 말하면 짧고 예의가 빠져요.',
+    userInput: 'Check in',
+  }).gesture, 'smile')
 })

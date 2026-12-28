@@ -18,7 +18,7 @@ export default function PrivacyPage() {
           <h2 className="text-white font-bold">마이크</h2>
           <p>말하기 연습은 사용자가 마이크를 허용한 뒤에만 동작합니다. 권한을 거부해도 키보드로 같은 문장을 연습할 수 있습니다.</p>
           <h2 className="text-white font-bold">보관과 삭제</h2>
-          <p>기기 저장소의 기록은 브라우저 데이터를 지우면 삭제됩니다. 계정 학습 기록 삭제가 필요하면 앱에 로그인한 계정 이메일로 요청할 수 있습니다.</p>
+          <p>기기 저장소의 기록은 브라우저 데이터를 지우면 삭제됩니다. 계정에 저장된 학습 기록의 열람이나 삭제는 로그인한 Google 계정으로 요청할 수 있습니다. 요청은 서비스 운영자가 확인한 뒤 처리합니다.</p>
           <p className="text-[12px]" style={{ color: 'rgba(255,255,255,0.45)' }}>시행일: 2026-12-28</p>
         </main>
       </div>

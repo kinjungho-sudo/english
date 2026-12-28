@@ -6,7 +6,7 @@ import Image from 'next/image'
 import NPCDialogue from '@/components/NPCDialogue'
 import UserInput from '@/components/UserInput'
 import GameTutorial from '@/components/GameTutorial'
-import { getSceneUrl, getCharacterUrl, scoreToExpression } from '@/lib/assets'
+import { getSceneUrl, getCharacterUrl } from '@/lib/assets'
 import { SCENARIO_KO, type Scenario, type DialogueStep } from '@/lib/scenarios/data'
 import type { Expression } from '@/lib/assets'
 import type { ChatMessage } from '@/app/api/chat/route'
@@ -17,6 +17,9 @@ import { markLocalMistakeMastered, readLocalMistakeStepIds, saveLocalMistake } f
 import { compareSpeech } from '@/lib/speak-feedback'
 import { pickKeyExpressions } from '@/lib/key-expressions'
 import { clearLocalSession, readLocalSession, writeLocalSession } from '@/lib/local-session'
+import { recordCompletedScenario, recordSpokenSentence } from '@/lib/local-daily'
+import SpeakCompare from '@/components/SpeakCompare'
+import { reactionForAnswer, reactionForLine, type NpcReaction } from '@/lib/npc-reaction'
 
 /* ─── 대화 히스토리 패널 ─── */
 type HistoryEntry = ChatMessage & { translation?: string; translating?: boolean }
@@ -357,6 +360,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const [score, setScore] = useState(0)
   const [loading, setLoading] = useState(false)
   const [expression, setExpression] = useState<Expression>('neutral')
+  const [reaction, setReaction] = useState<NpcReaction>(() => reactionForLine(''))
   const [sceneError, setSceneError] = useState(false)
   const [charError, setCharError] = useState(false)
 
@@ -412,6 +416,13 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
     setReviewText('')
     setReviewNote(null)
   }, [currentStep, reviewIds])
+  useEffect(() => {
+    if (!currentStep || showResult) return
+    const lineReaction = reactionForLine(currentStep.npc_line)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReaction(lineReaction)
+    setExpression(lineReaction.expression)
+  }, [currentStep, showResult])
   const currentNpcLine = pickedLine?.stepId === currentStep?.id
     ? pickedLine.line
     : (currentStep?.npc_line ?? '')
@@ -495,6 +506,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
     } else {
       // Stay on same step — reset to main image and re-enable input
       setExpression('neutral')
+      if (currentStep) setReaction(reactionForLine(currentStep.npc_line))
       advancedRef.current = false
     }
   }
@@ -504,6 +516,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
     // 마지막 스텝이 아니면 다음 스텝 NPC 발화 트리거
     resetStepState(!isLastStep)
     if (isLastStep) {
+      recordCompletedScenario(scenario.id)
       clearLocalSession(scenario.id)
       saveProgress(orderedSteps.length, newScore, true)
       router.push(`/result/${scenario.id}?score=${newScore}&steps=${orderedSteps.length}`)
@@ -515,6 +528,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   }
 
   async function handleSubmit(userInput: string) {
+    recordSpokenSentence()
     setLoading(true)
     advancedRef.current = false
     const nextAttempt = attempt + 1
@@ -554,6 +568,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
         setLastCorrection(data.correction ?? null)
         setLastGoalAchieved(false)
         setLastScore(0)
+        setReaction(reactionForAnswer({ goalAchieved: false, score: 0, userInput }))
+        setExpression('thinking')
         if (data.npcResponse) {
           pendingAdvanceRef.current = false
           setNpcResponse(data.npcResponse)
@@ -573,7 +589,14 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       const newScore = score + pts
       setScore(newScore)
       pendingScoreRef.current = newScore
-      setExpression(scoreToExpression(aiScore, data.goalAchieved ?? false))
+      const nextReaction = reactionForAnswer({
+        goalAchieved: data.goalAchieved ?? false,
+        score: aiScore,
+        feedback: data.feedback ?? null,
+        userInput,
+      })
+      setReaction(nextReaction)
+      setExpression(nextReaction.expression)
       setLastFeedback(data.feedback ?? null)
       setLastCorrection(data.correction ?? null)
       setLastGoalAchieved(data.goalAchieved ?? false)
@@ -749,10 +772,11 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           {sceneUrl && !sceneError ? (
             <>
               <Image
+                key={`${sceneUrl}-${reaction.gesture}`}
                 src={sceneUrl}
                 alt={scenario.npc_name}
                 fill
-                className="object-cover object-top"
+                className={`object-cover object-top npc-gesture-${reaction.gesture}`}
                 onError={() => setSceneError(true)}
                 priority
               />
@@ -770,7 +794,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                   alt={scenario.npc_name}
                   width={200}
                   height={320}
-                  className="object-contain drop-shadow-2xl opacity-70"
+                  className={`object-contain drop-shadow-2xl opacity-70 npc-gesture-${reaction.gesture}`}
                   onError={() => setCharError(true)}
                 />
               </div>
@@ -799,7 +823,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               <span className="text-[11px] font-bold tracking-widest uppercase">EXIT</span>
             </button>
 
-            <div className="flex items-center gap-[3px]">
+            <div className="flex items-center gap-[3px] flex-1 min-w-0 overflow-hidden">
               {orderedSteps.map((_, i) => (
                 <div
                   key={i}
@@ -808,7 +832,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               ))}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               {/* 음소거 토글 */}
               <button
                 onClick={toggleMute}
@@ -938,6 +962,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               muted={muted}
               autoSpeak={npcReady}
               difficulty={difficulty}
+              reactionLabel={reaction.label}
             />
           ) : (
             <NPCDialogue
@@ -949,18 +974,20 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               autoSpeak={npcReady && lineReady}
               difficulty={difficulty}
               showControls={!showResult}
+              reactionLabel={reaction.label}
             />
           )}
 
           {/* 결과 카드 — 질문을 남기고, 다음 대화는 버튼을 눌러야 진행 */}
           {showResult && (
             <div
-              className="rounded-2xl px-4 py-3 space-y-2.5 animate-fade-in-up max-h-[46vh] overflow-y-auto"
+              className="rounded-2xl px-4 py-3 animate-fade-in-up max-h-[min(46vh,calc(100dvh-16rem))] flex flex-col"
               style={{
                 background: 'rgba(12,12,18,0.94)',
                 border: '1px solid rgba(245,158,11,0.28)',
               }}
             >
+              <div className="min-h-0 overflow-y-auto space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[12px] font-bold text-white/70">결과</span>
                 <span className="text-[12px] font-black text-amber-300">+{lastPts}점</span>
@@ -981,10 +1008,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               {lastGoalAchieved && lastFeedback?.includes('뜻은 통해요') && (
                 <p className="text-[12px] text-amber-100/85 leading-relaxed">{lastFeedback}</p>
               )}
-              {!lastGoalAchieved && lastNaturalExpression && (
-                <p className="text-[12px] text-amber-100/80 leading-relaxed">
-                  {compareSpeech(lastUserLine, lastNaturalExpression).message}
-                </p>
+              {lastNaturalExpression && (
+                <SpeakCompare said={lastUserLine} target={lastNaturalExpression} muted={muted} />
               )}
               {lastNaturalExpression && (
                 <div>
@@ -1035,15 +1060,17 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                   )}
                 </div>
               )}
+              </div>
               <button
                 onClick={() => {
                   if (resultAdvances) goNext(pendingScoreRef.current)
                   else {
                     setShowResult(false)
-                    setExpression('neutral')
+                    setExpression(currentStep ? reactionForLine(currentStep.npc_line).expression : 'neutral')
+                    if (currentStep) setReaction(reactionForLine(currentStep.npc_line))
                   }
                 }}
-                className="w-full min-h-[44px] py-2.5 rounded-xl font-black text-[14px] tracking-wide"
+                className="mt-2.5 w-full min-h-[44px] shrink-0 py-2.5 rounded-xl font-black text-[14px] tracking-wide"
                 style={{
                   background: 'linear-gradient(135deg, #f59e0b, #d97706)',
                   color: '#000',

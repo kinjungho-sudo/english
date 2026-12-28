@@ -13,6 +13,7 @@ import type { User } from '@supabase/supabase-js'
 import { hasSupabaseConfig } from '@/lib/config'
 import { readLocalProgress } from '@/lib/local-progress'
 import { readReviewQueue } from '@/lib/local-mistakes'
+import { pickTodayScenario, readLocalDaily, type LocalDaily } from '@/lib/local-daily'
 import ReviewDrill from '@/components/ReviewDrill'
 
 type Props = {
@@ -59,6 +60,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
   const [activeDates, setActiveDates] = useState<string[]>([])
   const [localProgress, setLocalProgress] = useState<UserProgress[]>(progress)
   const [localMistakes, setLocalMistakes] = useState<UserMistake[]>([])
+  const [daily, setDaily] = useState<LocalDaily | null>(null)
   const [drillOpen, setDrillOpen] = useState(false)
 
   // Settings state (mirrors profile)
@@ -80,6 +82,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
       setLocalProgress(readLocalProgress())
       setLocalMistakes(readReviewQueue())
     }
+    setDaily(readLocalDaily())
   }, [localPlay])
 
   useEffect(() => {
@@ -431,6 +434,30 @@ export default function DashboardClient({ user, characterName: initialCharacterN
         )}
 
         <main className="flex-1 min-h-0 overflow-y-auto px-5 py-5">
+          {daily && (
+            <div className="rounded-2xl p-4 mb-4" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <p className="text-[11px] font-bold" style={{ color: 'rgba(251,191,36,0.8)' }}>오늘의 학습</p>
+              <p className="text-sm text-white/85 mt-1">
+                연속 {Math.max(daily.streak, streak)}일 · 오늘 말한 문장 {daily.sentences}개 · 완료 {daily.completedScenarioIds.length}개
+              </p>
+              {(() => {
+                const completedIds = new Set([
+                  ...daily.completedScenarioIds,
+                  ...visibleProgress.filter(item => item.completed_at).map(item => item.scenario_id),
+                ])
+                const reviewScenarioIds = new Set(reviewMistakes.map(item => item.scenario_id))
+                const today = pickTodayScenario(scenarios, completedIds, reviewScenarioIds)
+                if (!today) return null
+                const ko = SCENARIO_KO[today.id]
+                return (
+                  <Link href={`/scenario/${today.id}`} className="mt-2 inline-flex text-[13px] font-bold" style={{ color: '#fbbf24' }}>
+                    오늘의 추천: {ko?.name ?? today.name} →
+                  </Link>
+                )
+              })()}
+            </div>
+          )}
+
           {/* Review Alert */}
           {hasReviewItems && (
             <div
