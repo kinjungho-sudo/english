@@ -5,7 +5,7 @@ import { pickKeyExpressions } from './key-expressions'
 import { reviewIntervalDays } from './local-mistakes'
 import { compareSpeech, keyPhrasesIn, markWords } from './speak-feedback'
 import { pickTodayScenario } from './local-daily'
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { getPortraitUrl, getSceneUrl, PORTRAIT_GESTURES, SCENARIO_SLUG } from './assets'
 import { reactionForAnswer, reactionForLine } from './npc-reaction'
@@ -462,10 +462,26 @@ test('all 54 scenarios keep 680 steps and a portrait for every gesture', () => {
     }
   }
 
-  assert.equal(getSceneUrl('11111111-1111-1111-1111-111111111111', 1, 'thinking'), '/assets/restaurant/order-mistake.png')
-  assert.equal(getSceneUrl('11111111-1111-1111-1111-111111111111', 1, 'happy'), '/assets/restaurant/order-done.png')
-  assert.equal(getSceneUrl('22222222-2222-2222-2222-222222222222', 1, 'thinking'), '/assets/airport/mistake.png')
-  assert.equal(getSceneUrl('33333333-3333-3333-3333-333333333333', 1, 'thinking'), '/assets/hotel/main.png')
-  assert.equal(getSceneUrl('44444444-4444-4444-4444-444444444444', 1, 'happy'), '/assets/cafe/main.png')
-  assert.equal(getSceneUrl('77777777-7777-7777-7777-777777777777', 1, 'thinking'), '/assets/pharmacy/main.png')
+  assert.equal(getSceneUrl('11111111-1111-1111-1111-111111111111', 1, 'thinking'), '/assets/restaurant/order-mistake.webp')
+  assert.equal(getSceneUrl('11111111-1111-1111-1111-111111111111', 1, 'happy'), '/assets/restaurant/order-done.webp')
+  assert.equal(getSceneUrl('22222222-2222-2222-2222-222222222222', 1, 'thinking'), '/assets/airport/mistake.webp')
+  assert.equal(getSceneUrl('33333333-3333-3333-3333-333333333333', 1, 'thinking'), '/assets/hotel/main.webp')
+  assert.equal(getSceneUrl('44444444-4444-4444-4444-444444444444', 1, 'happy'), '/assets/cafe/main.webp')
+  assert.equal(getSceneUrl('77777777-7777-7777-7777-777777777777', 1, 'thinking'), '/assets/pharmacy/main.webp')
+
+  const scenes = new Set<string>()
+  for (const scenario of STATIC_SCENARIOS) {
+    for (const step of getStaticSteps(scenario.id)) {
+      for (const expression of ['neutral', 'happy', 'okay', 'surprised', 'thinking', 'sad'] as const) {
+        const url = getSceneUrl(scenario.id, step.step_order, expression)
+        if (url) scenes.add(url)
+      }
+    }
+  }
+  assert.ok(scenes.size >= 10)
+  for (const url of scenes) {
+    const file = join(process.cwd(), 'public', url)
+    assert.equal(existsSync(file), true, url)
+    assert.ok(statSync(file).size <= 200_000, `${url} is ${statSync(file).size} bytes`)
+  }
 })
