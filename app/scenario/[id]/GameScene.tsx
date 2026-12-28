@@ -791,7 +791,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                 src={sceneUrl}
                 alt={scenario.npc_name}
                 fill
-                className={`object-cover object-top npc-gesture-${reaction.gesture}`}
+                className={`object-cover object-top npc-gesture-${reaction.gesture} npc-expression-${expression}`}
                 onError={() => setSceneError(true)}
                 priority
               />
@@ -809,7 +809,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                   alt={scenario.npc_name}
                   width={200}
                   height={320}
-                  className={`object-contain drop-shadow-2xl opacity-70 npc-gesture-${reaction.gesture}`}
+                  className={`object-contain drop-shadow-2xl opacity-70 npc-gesture-${reaction.gesture} npc-expression-${expression}`}
                   onError={() => setCharError(true)}
                 />
               </div>

@@ -300,6 +300,8 @@ test('room numbers, acknowledgments, and count words stay fair', () => {
   assert.equal(evalStatic('22222222-2222-2222-2222-222222222222', 9, "I'll keep the stub.", 'MIKE').goalAchieved, true)
   assert.equal(evalStatic('31313131-3131-3131-3131-313131313131', 4, 'I have bags for you.', 'EMMA').goalAchieved, false)
   assert.equal(evalStatic('31313131-3131-3131-3131-313131313131', 4, 'to bags please', 'EMMA').goalAchieved, true)
+  assert.equal(evalStatic('31313131-3131-3131-3131-313131313131', 1, 'I have bags for you.', 'EMMA').goalAchieved, false)
+  assert.equal(evalStatic('31313131-3131-3131-3131-313131313131', 1, 'I would like to pick up my bags, please.', 'EMMA').goalAchieved, true)
 })
 
 test('npc reactions follow greeting, guidance, praise, and confusion', () => {

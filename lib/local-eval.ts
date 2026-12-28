@@ -344,6 +344,8 @@ export function keywordUsed(
     const asksNumber = /room number|what is your room|what time|how many/i.test(npcLine ?? '')
     if (asksNumber && /\d/.test(canonicalForMatch(userInput))) return true
   } else if (matchedContent.length) {
+    const hintEnglish = ((hintTemplate ?? '').split('👉').pop() ?? '').toLowerCase()
+    if (/\bpick up\b/.test(hintEnglish) && !/\b(pick|pickup|collect|luggage)\b/i.test(userInput)) return false
     const needsLate = safeKeywords.some(keyword => /^late$/i.test(keyword.trim()))
     const saidLate = /\blate\b/i.test(userInput)
     const saidYesNo = tokenize(userInput).some(token => YES_NO_WORDS.has(token))
