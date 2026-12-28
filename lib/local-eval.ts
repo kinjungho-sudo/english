@@ -310,8 +310,19 @@ export function keywordUsed(
   if (!matched.length) return false
 
   const contentKeywords = safeKeywords.filter(keyword => !isFillerKeyword(keyword))
-  if (contentKeywords.length === 0) return true
-  if (matched.some(keyword => !isFillerKeyword(keyword))) return true
+  if (contentKeywords.length === 0) {
+    const saidAck = tokenize(userInput).some(token => YES_NO_WORDS.has(token) || token === 'thank' || token === 'thanks')
+    return saidAck && (looksLikeYesNo(npcLine, hintTemplate) || looksLikeAck(hintTemplate, npcLine))
+  }
+  const weakOnly = new Set(['today', 'tomorrow', 'yesterday', 'morning', 'what', 'when'])
+  const matchedContent = matched.filter(keyword => !isFillerKeyword(keyword))
+  if (matchedContent.length && matchedContent.every(keyword => weakOnly.has(keyword.toLowerCase().trim()))) {
+    const hintEnglish = (hintTemplate ?? '').split('👉').pop() ?? ''
+    const strong = contentTokens(`${hintEnglish} ${npcLine ?? ''}`).filter(token => !weakOnly.has(token))
+    const said = new Set(contentTokens(userInput))
+    return strong.some(token => said.has(token))
+  }
+  if (matchedContent.length) return true
 
   const saidYesNo = tokenize(userInput).some(token => YES_NO_WORDS.has(token))
   if (saidYesNo && looksLikeYesNo(npcLine, hintTemplate)) return true

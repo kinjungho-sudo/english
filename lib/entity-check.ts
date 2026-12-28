@@ -10,11 +10,16 @@ function promptText(npcLine?: string | null, hintTemplate?: string | null) {
 }
 
 function asksForTime(npcLine?: string | null, hintTemplate?: string | null) {
-  return /what time|which time|몇 시|시간을 말|when is your flight|what time is your flight/i.test(promptText(npcLine, hintTemplate))
+  // 힌트 예문에 'What time'이 있어도, NPC가 시간을 물은 경우에만 숫자를 요구한다.
+  void hintTemplate
+  return /what time|which time|몇 시|when is your flight|what time is your flight/i.test(npcLine ?? '')
 }
 
 function asksForRoom(npcLine?: string | null, hintTemplate?: string | null) {
-  return /room number|what is your room|방 번호/i.test(promptText(npcLine, hintTemplate))
+  void hintTemplate
+  const line = npcLine ?? ''
+  if (/is the room number correct|room number correct|맞/i.test(line)) return false
+  return /room number|what is your room|방 번호|which room/i.test(line)
 }
 
 function asksForCount(npcLine?: string | null, hintTemplate?: string | null) {
@@ -30,8 +35,9 @@ function asksForAllergy(npcLine?: string | null, hintTemplate?: string | null) {
 }
 
 function asksToConfirmNumber(npcLine?: string | null, hintTemplate?: string | null) {
-  const text = promptText(npcLine, hintTemplate)
-  return /\d/.test(npcLine ?? '') && /confirm|correct|확인|맞다|carousel|gate|group|is that/i.test(text)
+  void hintTemplate
+  const line = npcLine ?? ''
+  return /\d/.test(line) && /confirm|correct|carousel|gate|is that|number/i.test(line)
 }
 
 function answeredAllergy(userInput: string) {
@@ -66,7 +72,7 @@ export function checkEntities(input: {
 
   if (asksToConfirmNumber(input.npcLine, input.hintTemplate)) {
     const expected = numbersIn(input.npcLine ?? '')
-    const heard = numbersIn(user, true)
+    const heard = numbersIn(user, false)
     const wrong = heard.find(value => !expected.includes(value))
     if (wrong && expected[0]) {
       return {

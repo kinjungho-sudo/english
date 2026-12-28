@@ -129,6 +129,8 @@ test('key expressions and review spacing stay small and predictable', () => {
   const lines = pickKeyExpressions(getStaticSteps('22222222-2222-2222-2222-222222222222'))
   assert.equal(lines.length, 3)
   assert.ok(lines.every(line => line.length > 8))
+  const pharmacyLines = pickKeyExpressions(getStaticSteps('77777777-7777-7777-7777-777777777777'))
+  assert.ok(pharmacyLines.some(line => /headache|cold|symptom|morning|days/i.test(line)))
   assert.deepEqual([1, 2, 3, 4].map(reviewIntervalDays), [1, 3, 7, 14])
 })
 
@@ -171,6 +173,90 @@ test('check-in speech variants and number homophones are accepted', () => {
   const marks = markWords("I'm checking in, please.", "I'd like to check in, please.")
   assert.equal(marks.some(mark => mark.word === 'checking' && mark.status === 'extra'), false)
   assert.equal(marks.some(mark => mark.word === "I'm" && mark.status === 'extra'), false)
+})
+
+test('natural answers pass and unrelated today answers fail', () => {
+  const hotel = getStaticSteps('33333333-3333-3333-3333-333333333333').find(step => step.step_order === 4)!
+  const breakfast = evaluateLocally({
+    userInput: 'What time is breakfast tomorrow?',
+    expectedKeywords: hotel.expected_keywords,
+    hintTemplate: hotel.hint_template,
+    npcName: 'EMMA',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: hotel.natural_expression,
+    npcLine: hotel.npc_line,
+  })
+  assert.equal(breakfast.goalAchieved, true)
+
+  const bags = getStaticSteps('cccccccc-cccc-cccc-cccc-cccccccccccc').find(step => step.step_order === 4)!
+  const carousel = evaluateLocally({
+    userInput: 'Okay, I will go to carousel 4. Thank you.',
+    expectedKeywords: bags.expected_keywords,
+    hintTemplate: bags.hint_template,
+    npcName: 'MIKE',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: bags.natural_expression,
+    npcLine: bags.npc_line,
+  })
+  assert.equal(carousel.goalAchieved, true)
+
+  const key = getStaticSteps('28282828-2828-2828-2828-282828282828').find(step => step.step_order === 3)!
+  const confirm = evaluateLocally({
+    userInput: 'Yes, that is correct. Thank you.',
+    expectedKeywords: key.expected_keywords,
+    hintTemplate: key.hint_template,
+    npcName: 'EMMA',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: key.natural_expression,
+    npcLine: key.npc_line,
+  })
+  assert.equal(confirm.goalAchieved, true)
+
+  const pharmacy = getStaticSteps('77777777-7777-7777-7777-777777777777').find(step => step.step_order === 2)!
+  const pizza = evaluateLocally({
+    userInput: 'I like pizza today',
+    expectedKeywords: pharmacy.expected_keywords,
+    hintTemplate: pharmacy.hint_template,
+    npcName: 'CHEN',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: pharmacy.natural_expression,
+    npcLine: pharmacy.npc_line,
+  })
+  assert.equal(pizza.goalAchieved, false)
+
+  const checkout = getStaticSteps('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb').find(step => step.step_order === 1)!
+  const checkoutPizza = evaluateLocally({
+    userInput: 'I like pizza today',
+    expectedKeywords: checkout.expected_keywords,
+    hintTemplate: checkout.hint_template,
+    npcName: 'EMMA',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: checkout.natural_expression,
+    npcLine: checkout.npc_line,
+  })
+  assert.equal(checkoutPizza.goalAchieved, false)
+  const checkoutYes = evaluateLocally({
+    userInput: 'Yes, I am checking out.',
+    expectedKeywords: checkout.expected_keywords,
+    hintTemplate: checkout.hint_template,
+    npcName: 'EMMA',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: checkout.natural_expression,
+    npcLine: checkout.npc_line,
+  })
+  assert.equal(checkoutYes.goalAchieved, true)
 })
 
 test('npc reactions follow greeting, guidance, praise, and confusion', () => {

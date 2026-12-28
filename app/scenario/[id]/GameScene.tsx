@@ -608,7 +608,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       setLastPts(pts)
       setResultAdvances(Boolean(data.advanceToNext))
       setShowResult(true)
-      setShadowOpen(false)
+      setShadowOpen(!(data.goalAchieved ?? false))
       setShadowText('')
       setShadowNote(null)
       pendingAdvanceRef.current = Boolean(data.advanceToNext)
