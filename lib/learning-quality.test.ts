@@ -378,6 +378,59 @@ test('every model sentence and every hint answer passes, while unrelated answers
   assert.equal(evalStatic('33333333-3333-3333-3333-333333333333', 3, 'I want a room please', 'EMMA').goalAchieved, false)
 })
 
+function naturalVariants(text: string) {
+  const base = text.trim()
+  const out: string[] = []
+  const push = (value: string) => {
+    const clean = value.replace(/\s+/g, ' ').trim()
+    if (clean && clean.toLowerCase() !== base.toLowerCase() && !out.some(item => item.toLowerCase() === clean.toLowerCase())) out.push(clean)
+  }
+  push(base.replace(/,?\s*please[.!?]*$/i, '').replace(/[.!?]+$/, ''))
+  if (!/\bplease\b/i.test(base)) push(`${base.replace(/[.!?]+$/, '')}, please.`)
+  push(base
+    .replace(/\bthank you\b/gi, 'thanks')
+    .replace(/\bI did not\b/g, "I didn't")
+    .replace(/\bWhat is\b/g, "What's")
+    .replace(/\bI would\b/g, "I'd")
+    .replace(/\bI am\b/g, "I'm"))
+  push(base.replace(/\bfor two\b/i, 'for 2'))
+  push(base.replace(/^(A|An|The)\s+/i, ''))
+  push(`Please, ${base.replace(/[.!?]+$/, '').replace(/,?\s*please$/i, '')}.`)
+  return out.slice(0, 3)
+}
+
+test('natural variants pass across every step, while wrong or incomplete answers stay blocked', () => {
+  let checked = 0
+  for (const scenario of STATIC_SCENARIOS) {
+    for (const step of getStaticSteps(scenario.id)) {
+      const source = step.natural_expression || hintAnswers(step.hint_template)[0]
+      assert.ok(source, `${scenario.name} #${step.step_order}`)
+      const variants = naturalVariants(source)
+      assert.ok(variants.length >= 2, `${scenario.name} #${step.step_order} variants`)
+      for (const text of variants) {
+        checked++
+        assert.equal(
+          evalStatic(scenario.id, step.step_order, text, scenario.npc_name).goalAchieved,
+          true,
+          `${scenario.name} #${step.step_order} variant: ${text}`,
+        )
+      }
+      assert.equal(evalStatic(scenario.id, step.step_order, 'I like pizza today', scenario.npc_name).goalAchieved, false)
+    }
+  }
+  assert.ok(checked >= 680 * 2)
+
+  assert.equal(evalStatic('11111111-1111-1111-1111-111111111111', 14, "I didn't leave a jacket.", 'SARAH').goalAchieved, true)
+  assert.equal(evalStatic('33333333-3333-3333-3333-333333333333', 3, "What's the wifi password?", 'EMMA').goalAchieved, true)
+  assert.equal(evalStatic('33333333-3333-3333-3333-333333333333', 3, 'Could you tell me the wifi password?', 'EMMA').goalAchieved, true)
+  assert.equal(evalStatic('44444444-4444-4444-4444-444444444444', 9, 'No thanks.', 'LUCY').goalAchieved, true)
+  assert.equal(evalStatic('50505050-5050-5050-5050-505050505050', 8, 'Yes.', 'SARAH').goalAchieved, true)
+  assert.equal(evalStatic('53535353-5353-5353-5353-535353535353', 5, 'No, thanks.', 'CHEN').goalAchieved, true)
+  assert.equal(evalStatic('11111111-1111-1111-1111-111111111111', 2, 'Yes', 'SARAH').goalAchieved, false)
+  assert.equal(evalStatic('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 2, 'I need to go to my room.', 'EMMA').goalAchieved, false)
+  assert.equal(evalStatic('11111111-1111-1111-1111-111111111111', 1, 'I like pizza today', 'SARAH').goalAchieved, false)
+})
+
 test('npc reactions follow greeting, guidance, praise, and confusion', () => {
   assert.equal(reactionForLine('Good morning! How can I help you today?').gesture, 'smile')
   assert.equal(reactionForLine('Security is on the left, after the check-in counters.').gesture, 'guide')

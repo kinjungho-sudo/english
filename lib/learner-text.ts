@@ -36,6 +36,7 @@ export function canonicalForMatch(text: string, options?: { mapToAsTwo?: boolean
   let value = text.toLowerCase().replace(/[’]/g, "'")
   for (const [pattern, next] of CONTRACTIONS) value = value.replace(pattern, next)
   value = value
+    .replace(/\bthanks\b/g, 'thank you')
     .replace(/\bchecking\s+in\b/g, 'check in')
     .replace(/\bcheck[\s-]*in\b/g, 'check in')
     .replace(/\bcheckin\b/g, 'check in')
