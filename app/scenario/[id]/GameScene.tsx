@@ -995,13 +995,17 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           {/* 결과 카드 — 질문을 남기고, 다음 대화는 버튼을 눌러야 진행 */}
           {showResult && (
             <div
-              className="rounded-2xl px-4 py-3 animate-fade-in-up max-h-[min(46vh,calc(100dvh-16rem))] flex flex-col"
+              className={`rounded-2xl px-4 animate-fade-in-up flex flex-col ${
+                !lastGoalAchieved && shadowOpen
+                  ? 'py-2 max-h-[min(70vh,calc(100dvh-8.5rem))]'
+                  : 'py-3 max-h-[min(46vh,calc(100dvh-16rem))]'
+              }`}
               style={{
                 background: 'rgba(12,12,18,0.94)',
                 border: '1px solid rgba(245,158,11,0.28)',
               }}
             >
-              <div ref={resultScrollRef} className="min-h-0 overflow-y-auto space-y-2.5">
+              <div ref={resultScrollRef} className={`min-h-0 overflow-y-auto ${!lastGoalAchieved && shadowOpen ? 'space-y-1.5' : 'space-y-2.5'}`}>
               <div className="flex items-center justify-between">
                 <span className="text-[12px] font-bold text-white/70">결과</span>
                 <span className="text-[12px] font-black text-amber-300">+{lastPts}점</span>
@@ -1023,13 +1027,13 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                 <p className="text-[12px] text-amber-100/85 leading-relaxed">{lastFeedback}</p>
               )}
               {lastNaturalExpression && (
-                <SpeakCompare said={lastUserLine} target={lastNaturalExpression} muted={muted} />
+                <SpeakCompare said={lastUserLine} target={lastNaturalExpression} muted={muted} compact={!lastGoalAchieved && shadowOpen} />
               )}
               {lastNaturalExpression && (
                 <div>
                   <p className="text-[11px] tracking-wide text-white/50 mb-0.5">더 자연스러운 문장</p>
                   <p className="text-[14px] text-white/90 leading-relaxed break-words">{lastNaturalExpression}</p>
-                  <div className="flex items-center gap-2 mt-2">
+                  <div className={`flex items-center gap-2 ${!lastGoalAchieved && shadowOpen ? 'mt-1' : 'mt-2'}`}>
                     <button
                       type="button"
                       onClick={() => {
@@ -1052,7 +1056,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                     </button>
                   </div>
                   {shadowOpen && (
-                    <div className="mt-2 space-y-1.5">
+                    <div className={`${!lastGoalAchieved ? 'mt-1' : 'mt-2'} space-y-1`}>
                       <input
                         value={shadowText}
                         onChange={e => {
@@ -1061,7 +1065,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                           setShadowDone(false)
                         }}
                         placeholder="모범 문장을 글자로 따라 적어 보세요"
-                        className="game-input w-full px-3 py-2 rounded-lg bg-white/5 text-[13px]"
+                        className="game-input w-full px-3 py-1.5 rounded-lg bg-white/5 text-[13px]"
                       />
                       <button
                         type="button"
