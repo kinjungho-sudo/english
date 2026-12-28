@@ -286,11 +286,21 @@ function isFillerKeyword(keyword: string) {
 
 function looksLikeYesNo(npcLine?: string | null, hintTemplate?: string | null) {
   const line = npcLine ?? ''
-  // What/which/how 질문은 내용 답을 요구하므로 yes/no로 보지 않는다.
-  if (/\b(what|where|when|which|who|how)\b/i.test(line)) return false
+  // 문장 중간의 when/how는 yes/no 질문을 내용 질문으로 바꾸지 않는다.
+  if (/^(what|where|when|which|who|how)\b/i.test(line.trim())) return false
+  if (/\b(what|where|when|which|who|how)\s+(is|are|do|does|did|would|can|could|was|were)\b/i.test(line)) return false
   if (/\bwould you like\b.+\bor\b/i.test(line)) return false
   if (/여부|필요한지|할지|인지/.test(hintTemplate ?? '')) return true
   return /\b(would you|do you|did you|are you|is that|is this|could you|shall i)\b/i.test(line)
+}
+
+function looksLikeChoice(npcLine?: string | null) {
+  return /\bwould you like\b.+\bor\b/i.test(npcLine ?? '')
+}
+
+function looksLikeDecline(userInput: string) {
+  const text = canonicalForMatch(userInput)
+  return /^(no|nope)(\s+thank you)?$/.test(text) || /^no\s+thank you$/.test(text)
 }
 
 function shortAckOrYesNoAnswer(userInput: string) {
@@ -390,12 +400,14 @@ export function keywordUsed(
     const onlyCheckout = matchedContent.every(keyword => /check\s*out|checkout/i.test(keyword))
     const saidAckWord = /\b(okay|ok|sure|yes|thank|thanks|will|understand|too|great|fine|got)\b/i.test(canonicalForMatch(userInput))
     const hintIsAck = /알겠다고|이해했다고|감사|작별|확인했다고|괜찮다고/.test(hintTemplate ?? '')
-    if (hintIsAck && !saidAckWord) return false
+    const contentBeyondAck = matchedContent.some(keyword => !/^(okay|ok|thank|thanks|thank you|yes|fine|great|got)$/i.test(keyword.trim()))
+    if (hintIsAck && !saidAckWord && !contentBeyondAck) return false
     if (!(needsLate && onlyCheckout && !saidLate && !saidYesNo)) return true
   }
 
   const saidYesNo = tokenize(userInput).some(token => YES_NO_WORDS.has(token))
   if (saidYesNo && looksLikeYesNo(npcLine, hintTemplate)) return true
+  if (looksLikeDecline(userInput) && (looksLikeYesNo(npcLine, hintTemplate) || looksLikeChoice(npcLine))) return true
 
   const saidAck = matched.some(keyword => /^(okay|ok|sure|thank|thanks|thank you|yes|fine|great)$/i.test(keyword.trim()) || keyword.toLowerCase().includes('thank'))
   if (saidAck && looksLikeAck(hintTemplate, npcLine)) return true
