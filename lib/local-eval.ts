@@ -56,6 +56,10 @@ const CONFLICT_GROUPS = [
   ['walk', 'taxi'],
   ['same', 'else'],
   ['bus', 'boat', 'flight'],
+  ['wait', 'leave'],
+  ['face', 'body'],
+  ['vegetarian', 'meat'],
+  ['30', '50', 'thirty', 'fifty'],
 ]
 
 function tokenize(text: string) {
@@ -142,6 +146,18 @@ function polishLearnerPhrase(userInput: string) {
     text = 'Separate checks, please'
   } else if (/^together( please)?$/.test(lower)) {
     text = 'One check is fine'
+  } else if (/^i would like to wait( please)?$/.test(lower)) {
+    text = 'I would like to wait'
+  } else if (/^i would like to leave my bags( please)?$/.test(lower)) {
+    text = 'I would like to leave my bags'
+  } else if (/^spf (30|50)( please)?$/.test(lower)) {
+    text = `SPF ${lower.includes('50') ? '50' : '30'}, please`
+  } else if (/^for my (face|body)( please)?$/.test(lower)) {
+    text = `For my ${lower.includes('body') ? 'body' : 'face'}, please`
+  } else if (/^i would like vegetarian food( please)?$/.test(lower)) {
+    text = 'I would like vegetarian food'
+  } else if (/^i eat meat( please)?$/.test(lower)) {
+    text = 'I eat meat'
   } else if (/^yes,? the cake( please)?$/.test(lower)) {
     text = 'Yes, the cake, please'
   } else if (/^i am arriving\.?$/.test(lower) || /^i'm arriving\.?$/.test(lower)) {
@@ -153,7 +169,7 @@ function polishLearnerPhrase(userInput: string) {
   } else if (/^it'?s (.+)$/.test(lower)) {
     text = `My name is ${lower.replace(/^it'?s /, '')}`
   } else if (/^no thank you$/.test(lower) || /^no thanks$/.test(lower)) {
-    text = 'No, thank you. That is all'
+    text = 'No, thank you'
   } else if (/^thank you$/.test(lower) || /^thanks$/.test(lower)) {
     text = 'Thank you so much'
   }

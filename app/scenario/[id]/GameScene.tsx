@@ -245,6 +245,9 @@ const SCENE_FALLBACK_GRADIENT: Record<string, string> = {
   '38383838-3838-3838-3838-383838383838': 'from-orange-950 via-amber-950 to-black',
   '39393939-3939-3939-3939-393939393939': 'from-teal-950 via-cyan-950 to-black',
   '40404040-4040-4040-4040-404040404040': 'from-purple-950 via-violet-950 to-black',
+  '41414141-4141-4141-4141-414141414141': 'from-purple-950 via-violet-950 to-black',
+  '42424242-4242-4242-4242-424242424242': 'from-teal-950 via-cyan-950 to-black',
+  '43434343-4343-4343-4343-434343434343': 'from-orange-950 via-amber-950 to-black',
 }
 
 const NPC_EMOJI: Record<string, string> = {
