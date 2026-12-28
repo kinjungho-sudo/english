@@ -558,6 +558,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           attempt: nextAttempt,
           maxAttempts: MAX_ATTEMPTS,
           difficulty,
+          reviewTarget: isReviewStep && reviewPhase === 'speak' ? reviewTarget : null,
         }),
       })
 

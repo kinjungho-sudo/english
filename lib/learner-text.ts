@@ -61,13 +61,14 @@ export function numbersIn(text: string, mapToAsTwo = false) {
   return [...canonicalForMatch(text, { mapToAsTwo }).matchAll(/\b\d+\b/g)].map(match => match[0])
 }
 
-const COUNT_NOUN = /\b(bags?|people|person|persons|days?|nights?|weeks?|tickets?|seats?|shirts?|towels?|table|party)\b/i
+const COUNT_NOUN = '(bags?|people|person|persons|days?|nights?|weeks?|tickets?|seats?|shirts?|towels?|table|party)'
 
 /** `to`/`for`는 개수를 말하는 짧은 답에서만 숫자로 본다. `I want to check out`의 to는 숫자가 아니다. */
 export function allowsCountHomophone(text: string) {
   const trimmed = text.trim().toLowerCase().replace(/[.!?]+$/g, '')
   if (/^(to|too|for)(\s+please)?$/.test(trimmed)) return true
-  return /\b(to|too|for)\b/i.test(text) && COUNT_NOUN.test(text)
+  // 전치사와 명사가 문장 안에 따로 있는 경우는 개수로 보지 않는다. `to bags`처럼 수량 자리일 때만 숫자로 본다.
+  return new RegExp(`\\b(to|too|for)\\s+${COUNT_NOUN}\\b`, 'i').test(text)
 }
 
 export function allowsTimeHomophone(text: string) {

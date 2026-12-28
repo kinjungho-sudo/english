@@ -340,12 +340,15 @@ export function keywordUsed(
     ))
     const said = new Set(contentTokens(userInput))
     if (strong.some(token => said.has(token))) return true
+    // 방 번호·시간처럼 숫자가 바뀌는 답은 힌트의 예시 숫자와 달라도 통과시킨다.
+    const asksNumber = /room number|what is your room|what time|how many/i.test(npcLine ?? '')
+    if (asksNumber && /\d/.test(canonicalForMatch(userInput))) return true
   } else if (matchedContent.length) {
     const needsLate = safeKeywords.some(keyword => /^late$/i.test(keyword.trim()))
     const saidLate = /\blate\b/i.test(userInput)
     const saidYesNo = tokenize(userInput).some(token => YES_NO_WORDS.has(token))
     const onlyCheckout = matchedContent.every(keyword => /check\s*out|checkout/i.test(keyword))
-    const saidAckWord = /\b(okay|ok|sure|yes|thank|thanks|will|understand|too)\b/i.test(userInput)
+    const saidAckWord = /\b(okay|ok|sure|yes|thank|thanks|will|understand|too|great|fine|got)\b/i.test(canonicalForMatch(userInput))
     const hintIsAck = /알겠다고|이해했다고|감사|작별|확인했다고|괜찮다고/.test(hintTemplate ?? '')
     if (hintIsAck && !saidAckWord) return false
     if (!(needsLate && onlyCheckout && !saidLate && !saidYesNo)) return true
