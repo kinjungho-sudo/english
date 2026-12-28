@@ -2,8 +2,8 @@ import Anthropic from '@anthropic-ai/sdk'
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { saveMistake, markMastered } from '@/lib/db/mistakes'
-
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+import { hasAnthropicKey, hasGeminiKey } from '@/lib/config'
+import { generateGeminiText, parseModelJson } from '@/lib/gemini'
 
 export async function POST(request: NextRequest) {
   try {
@@ -56,18 +56,52 @@ JSON만 응답하세요 (마크다운, 추가 텍스트 금지):
   "npc_response": "<NPC의 자연스러운 영어 반응 1~2문장>"
 }`
 
-    const response = await anthropic.messages.create({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 600,
-      messages: [{ role: 'user', content: prompt }],
-    })
+    let evaluation: {
+      score?: number
+      is_correct?: boolean
+      praise?: string
+      correction?: string | null
+      correct_expression?: string
+      needs_retry?: boolean
+      npc_response?: string
+    } | null = null
 
-    const text = response.content[0].type === 'text' ? response.content[0].text : ''
-    const evaluation = JSON.parse(text)
+    if (hasGeminiKey()) {
+      try {
+        const text = await generateGeminiText({
+          prompt,
+          json: true,
+          maxOutputTokens: 600,
+        })
+        evaluation = parseModelJson(text) as typeof evaluation
+      } catch (err) {
+        console.error('Gemini evaluate failed, falling back:', err)
+        evaluation = null
+      }
+    }
+
+    if (!evaluation) {
+      if (!hasAnthropicKey()) {
+        return NextResponse.json({ error: 'Evaluation failed' }, { status: 500 })
+      }
+      const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+      const response = await anthropic.messages.create({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 600,
+        messages: [{ role: 'user', content: prompt }],
+      })
+
+      const text = response.content[0].type === 'text' ? response.content[0].text : ''
+      evaluation = JSON.parse(text)
+    }
+
+    if (!evaluation) {
+      return NextResponse.json({ error: 'Evaluation failed' }, { status: 500 })
+    }
 
     if (!evaluation.is_correct && stepId && scenarioId) {
       await saveMistake(supabase, user.id, stepId, scenarioId, userInput,
-        evaluation.correct_expression, npcLine)
+        evaluation.correct_expression ?? '', npcLine)
     }
     if (evaluation.is_correct && stepId) {
       await markMastered(supabase, user.id, stepId)

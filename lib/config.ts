@@ -9,6 +9,11 @@ export function hasAnthropicKey() {
   return Boolean(key && !key.includes('your-anthropic') && key !== 'your-anthropic-api-key-here')
 }
 
+export function hasGeminiKey() {
+  const key = process.env.GEMINI_API_KEY ?? ''
+  return Boolean(key && !key.includes('your-') && key !== 'your-gemini-api-key-here')
+}
+
 export function hasOpenAIKey() {
   const key = process.env.OPENAI_API_KEY ?? ''
   return Boolean(key && !key.includes('your-'))

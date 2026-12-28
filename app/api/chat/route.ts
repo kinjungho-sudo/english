@@ -3,8 +3,9 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { saveMistake, markMastered } from '@/lib/db/mistakes'
-import { hasAnthropicKey, hasServiceRoleKey, hasSupabaseConfig } from '@/lib/config'
+import { hasAnthropicKey, hasGeminiKey, hasServiceRoleKey, hasSupabaseConfig } from '@/lib/config'
 import { evaluateLocally } from '@/lib/local-eval'
+import { generateGeminiText, parseModelJson } from '@/lib/gemini'
 
 const anthropic = hasAnthropicKey()
   ? new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
@@ -393,7 +394,43 @@ Learner said: "${userInput}"
 
 Evaluate and respond with JSON only.`
 
-    if (!anthropic) {
+    let result: Record<string, unknown> | null = null
+
+    if (hasGeminiKey()) {
+      try {
+        const text = await generateGeminiText({
+          system: SYSTEM_PROMPT,
+          prompt: dynamicMessage,
+          json: true,
+          maxOutputTokens: 350,
+        })
+        result = parseModelJson(text) as Record<string, unknown>
+      } catch (err) {
+        console.error('Gemini chat scoring failed, falling back:', err)
+        result = null
+      }
+    }
+
+    if (!result && anthropic) {
+      const response = await anthropic.beta.messages.create({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 350,
+        betas: ['prompt-caching-2024-07-31'],
+        system: [
+          {
+            type: 'text',
+            text: SYSTEM_PROMPT,
+            cache_control: { type: 'ephemeral' },
+          },
+        ],
+        messages: [{ role: 'user', content: dynamicMessage }],
+      })
+
+      const text = response.content[0].type === 'text' ? response.content[0].text.trim() : '{}'
+      result = JSON.parse(text) as Record<string, unknown>
+    }
+
+    if (!result) {
       const local = evaluateLocally({
         userInput,
         expectedKeywords: safeKeywords,
@@ -413,56 +450,49 @@ Evaluate and respond with JSON only.`
       return NextResponse.json(local)
     }
 
-    const response = await anthropic.beta.messages.create({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 350,
-      betas: ['prompt-caching-2024-07-31'],
-      system: [
-        {
-          type: 'text',
-          text: SYSTEM_PROMPT,
-          cache_control: { type: 'ephemeral' },
-        },
-      ],
-      messages: [{ role: 'user', content: dynamicMessage }],
-    })
-
-    const text = response.content[0].type === 'text' ? response.content[0].text.trim() : '{}'
-    const result = JSON.parse(text)
-
     // Safety net 1: keyword used → floor score (applies to ALL difficulty modes)
+    const scored = result as {
+      score?: number
+      goalAchieved?: boolean
+      partialPass?: boolean
+      npcResponse?: string
+      feedback?: string
+      correction?: string | null
+      naturalExpression?: string
+    }
+
     if (keywordUsed) {
       const floor = difficulty === 'easy' ? 75 : 70
-      if ((result.score ?? 0) < floor) {
-        result.score = floor
-        result.goalAchieved = true
-        result.partialPass = false
+      if ((scored.score ?? 0) < floor) {
+        scored.score = floor
+        scored.goalAchieved = true
+        scored.partialPass = false
       }
-      if (!result.goalAchieved) result.goalAchieved = true
+      if (!scored.goalAchieved) scored.goalAchieved = true
     }
 
     // Safety net 2: consistency check (goalAchieved ↔ score must be coherent)
-    if (result.goalAchieved && (result.score ?? 0) < 70) {
-      result.score = 70
+    if (scored.goalAchieved && (scored.score ?? 0) < 70) {
+      scored.score = 70
     }
-    if ((result.score ?? 0) >= 70 && !result.goalAchieved) {
-      result.goalAchieved = true
+    if ((scored.score ?? 0) >= 70 && !scored.goalAchieved) {
+      scored.goalAchieved = true
     }
 
     // partialPass is always false (binary scoring: pass 70+ or wrong 0–20)
-    result.partialPass = false
-    void (result.score ?? 0)
+    scored.partialPass = false
+    void (scored.score ?? 0)
 
     // Advance rules:
     // - goalAchieved (score 70+): always advance
     // - wrong (score 0–20): retry until last attempt, then advance
-    const advanceToNext = result.goalAchieved || isLastAttempt
+    const advanceToNext = scored.goalAchieved || isLastAttempt
 
-    if (!result.goalAchieved && supabase && stepId && scenarioId) {
+    if (!scored.goalAchieved && supabase && stepId && scenarioId) {
       await saveMistake(supabase, user.id, stepId, scenarioId, userInput,
-        result.naturalExpression ?? '', conversationHistory[0]?.content ?? '')
+        scored.naturalExpression ?? '', conversationHistory[0]?.content ?? '')
     }
-    if (result.goalAchieved && supabase && stepId) {
+    if (scored.goalAchieved && supabase && stepId) {
       await markMastered(supabase, user.id, stepId)
     }
 
@@ -477,25 +507,25 @@ Evaluate and respond with JSON only.`
       attempt,
       difficulty,
       keyword_used: keywordUsed,
-      goal_achieved: result.goalAchieved ?? false,
-      score: result.score ?? 50,
-      npc_response: result.npcResponse ?? null,
-      feedback: result.feedback ?? null,
-      correction: result.correction ?? null,
-      natural_expression: result.naturalExpression ?? null,
+      goal_achieved: scored.goalAchieved ?? false,
+      score: scored.score ?? 50,
+      npc_response: scored.npcResponse ?? null,
+      feedback: scored.feedback ?? null,
+      correction: scored.correction ?? null,
+      natural_expression: scored.naturalExpression ?? null,
       advance_to_next: advanceToNext,
       is_korean_input: false,
     })
     }
 
     return NextResponse.json({
-      goalAchieved: result.goalAchieved ?? false,
-      partialPass: result.partialPass ?? false,
-      score: result.score ?? 50,
-      npcResponse: result.npcResponse ?? '',
-      feedback: result.feedback ?? '',
-      correction: result.correction ?? null,
-      naturalExpression: result.naturalExpression ?? '',
+      goalAchieved: scored.goalAchieved ?? false,
+      partialPass: scored.partialPass ?? false,
+      score: scored.score ?? 50,
+      npcResponse: scored.npcResponse ?? '',
+      feedback: scored.feedback ?? '',
+      correction: scored.correction ?? null,
+      naturalExpression: scored.naturalExpression ?? '',
       advanceToNext,
     })
   } catch (err) {
