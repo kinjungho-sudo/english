@@ -37,6 +37,8 @@ export const SCENARIO_KO: Record<string, { name: string; location: string }> = {
   '23232323-2323-2323-2323-232323232323': { name: '늦은 체크아웃', location: '맨해튼 호텔 프런트' },
   '24242424-2424-2424-2424-242424242424': { name: '편의점', location: '뉴욕 거리의 편의점' },
   '25252525-2525-2525-2525-252525252525': { name: '식당 알레르기', location: '뉴욕의 붐비는 식당' },
+  '26262626-2626-2626-2626-262626262626': { name: '공항 유심', location: '공항 유심 판매대' },
+  '27272727-2727-2727-2727-272727272727': { name: '호텔 세탁', location: '맨해튼 호텔 프런트' },
 }
 
 export type DialogueStep = {
@@ -338,6 +340,24 @@ export const STATIC_SCENARIOS: Scenario[] = [
     thumbnail: '🥗',
     order_index: 28,
   },
+  {
+    id: '26262626-2626-2626-2626-262626262626',
+    name: 'Airport SIM Card',
+    location: 'JFK International Airport SIM card counter',
+    npc_name: 'MIKE',
+    npc_personality: 'Professional and efficient airline staff',
+    thumbnail: '📱',
+    order_index: 29,
+  },
+  {
+    id: '27272727-2727-2727-2727-272727272727',
+    name: 'Hotel Laundry',
+    location: 'Manhattan luxury hotel front desk',
+    npc_name: 'EMMA',
+    npc_personality: 'Elegant and attentive hotel concierge',
+    thumbnail: '👔',
+    order_index: 30,
+  },
 ]
 
 function step(
@@ -390,6 +410,8 @@ const E = '21212121-2121-2121-2121-212121212121'
 const D = '23232323-2323-2323-2323-232323232323'
 const CSTORE = '24242424-2424-2424-2424-242424242424'
 const ALLERGY = '25252525-2525-2525-2525-252525252525'
+const SIM = '26262626-2626-2626-2626-262626262626'
+const LAUNDRY = '27272727-2727-2727-2727-272727272727'
 
 export const STATIC_STEPS: DialogueStep[] = [
   step(R, 1, 'Hi there! Welcome! Table for how many people?', '몇 명인지 말해요 👉 "Table for two, please." / "Just one, thank you."', ['table for', 'one', 'two', 'three', 'four', 'people', 'please', 'just'], ['Hi there! Just you today, or are you expecting someone?', 'Good evening! Do you have a reservation with us?'], 'A table for two, please.'),
@@ -550,8 +572,8 @@ export const STATIC_STEPS: DialogueStep[] = [
   step(G, 7, 'Please have your passport ready when you board.', '알겠다고 말해요 👉 "Okay, my passport is ready."', ['okay', 'passport', 'ready', 'will'], ['Passport out, please.', 'Have your passport ready.'], 'Okay, my passport is ready.'),
   step(G, 8, 'Please wait until group 3 is called.', '알겠다고 말해요 👉 "Okay, I will wait for group 3."', ['okay', 'wait', 'group', 'called'], ['Group 3 is next.', 'Please wait for your group.'], 'Okay, I will wait for group 3.'),
   step(G, 9, 'Do you need a gate check tag for that bag?', '필요한지 말해요 👉 "No, thank you. It will fit."', ['no', 'thank', 'fit', 'yes', 'please', 'tag'], ['Should I gate-check that bag?', 'Will that bag fit overhead?'], 'No, thank you. It will fit overhead.'),
-  step(G, 10, 'Group 2 is boarding now. Group 3 will be next.', '알겠다고 말해요 👉 "Okay, I will wait for group 3."', ['okay', 'wait', 'group', 'next'], ['Group 2 is boarding.', 'Please wait until group 3 is called.'], 'Okay, I will wait for group 3.'),
-  step(G, 11, 'Families and group 1 will board first.', '알겠다고 말해요 👉 "Okay, I will wait for group 3."', ['okay', 'wait', 'group', 'first'], ['We will call the groups in order.', 'Please wait until your group is called.'], 'Okay, I will wait for my group.'),
+  step(G, 10, 'Families and group 1 will board first.', '알겠다고 말해요 👉 "Okay, I will wait for group 3."', ['okay', 'wait', 'group', 'first'], ['We will call the groups in order.', 'Please wait until your group is called.'], 'Okay, I will wait for my group.'),
+  step(G, 11, 'Group 2 is boarding now. Group 3 will be next.', '알겠다고 말해요 👉 "Okay, I will wait for group 3."', ['okay', 'wait', 'group', 'next'], ['Group 2 is boarding.', 'Please wait until group 3 is called.'], 'Okay, I will wait for group 3.'),
   step(G, 12, 'Enjoy your flight!', '작별 인사를 해요 👉 "Thank you, you too!"', ['thank you', 'thanks', 'you too'], ['Have a good flight!', 'Safe travels!'], 'Thank you, have a good day!'),
 
   step(O, 1, 'Good morning. Are you checking out today?', '체크아웃한다고 말해요 👉 "Yes, I am checking out."', ['yes', 'checking out', 'checkout', 'today'], ['Checking out?', 'Are you leaving today?'], "Yes, I'm checking out today."),
@@ -763,30 +785,56 @@ export const STATIC_STEPS: DialogueStep[] = [
   step(D, 12, 'Enjoy the rest of your stay.', '작별 인사를 해요 👉 "Thank you, I will."', ['thank you', 'thanks', 'will'], ['Have a good day.', 'Please let us know if you need anything.'], 'Thank you, I will.'),
 
   step(CSTORE, 1, 'Hi! Can I help you find something?', '찾는 것을 말해요 👉 "I need water, please." / "Where is the snacks?"', ['water', 'snack', 'need', 'where', 'please', 'find'], ['Looking for something?', 'Can I help you?'], 'I need water, please.'),
-  step(CSTORE, 2, 'The water is in the fridge on the left.', '알겠다고 말해요 👉 "Okay, thank you."', ['okay', 'thank', 'water', 'fridge', 'left'], ['Water is in the cooler.', 'The fridge is on the left.'], 'Okay, thank you. I will get the water.'),
-  step(CSTORE, 3, 'Would you like a bag?', '봉투가 필요한지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'bag', 'no', 'thank'], ['Bag?', 'Do you need a bag?'], 'Yes, please. A bag would help.'),
-  step(CSTORE, 4, 'Would you like anything else?', '더 필요한지 말해요 👉 "A snack, please." / "No, thank you."', ['snack', 'please', 'no', 'thank', 'else'], ['Anything else?', 'Snacks are by the counter.'], 'No, thank you. That is all.'),
-  step(CSTORE, 5, 'That will be $3.50. Cash or card?', '결제 방법을 말해요 👉 "Card, please." / "Cash, please."', ['card', 'cash', 'please', 'pay'], ['Cash or card?', 'How would you like to pay?'], "I'll pay by card, please."),
-  step(CSTORE, 6, 'Would you like a receipt?', '영수증 여부를 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'receipt', 'no', 'thank'], ['Receipt?', 'Do you need a receipt?'], 'Yes, please. Could I have the receipt?'),
-  step(CSTORE, 7, 'The restroom is for customers only. Do you need the code?', '코드가 필요한지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'code', 'restroom', 'no', 'thank'], ['Need the restroom code?', 'The restroom code is on the receipt.'], 'Yes, please. I need the restroom code.'),
-  step(CSTORE, 8, 'The code is on your receipt.', '알겠다고 말해요 👉 "Okay, thank you. I see it."', ['okay', 'thank', 'code', 'receipt', 'see'], ['Check the bottom of the receipt.', 'The code is printed there.'], 'Okay, thank you. I see the code.'),
-  step(CSTORE, 9, 'Would you like me to heat this up?', '데워 달라고 할지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'heat', 'no', 'thank'], ['Want this heated?', 'I can warm it up.'], 'No, thank you. This is fine.'),
-  step(CSTORE, 10, 'Please check your change.', '확인했다고 말해요 👉 "Okay, thank you. It is correct."', ['okay', 'thank', 'change', 'correct'], ['Is the change right?', 'Please count the change.'], 'Okay, thank you. The change is correct.'),
+  step(CSTORE, 2, 'The fridge is on the left, and snacks are by the counter.', '알겠다고 말해요 👉 "Okay, thank you."', ['okay', 'thank', 'fridge', 'snack', 'left'], ['Drinks are in the fridge on the left.', 'Snacks are by the counter, and drinks are in the fridge.'], 'Okay, thank you. I will look there.'),
+  step(CSTORE, 3, 'Would you like anything else?', '더 필요한지 말해요 👉 "A snack, please." / "No, thank you."', ['snack', 'please', 'no', 'thank', 'else'], ['Anything else I can get you?', 'Would you like a drink too?'], 'No, thank you. That is all.'),
+  step(CSTORE, 4, 'Would you like me to heat this up?', '데워 달라고 할지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'heat', 'no', 'thank'], ['Want this heated?', 'I can warm it up.'], 'No, thank you. This is fine.'),
+  step(CSTORE, 5, 'Would you like a bag?', '봉투가 필요한지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'bag', 'no', 'thank'], ['Bag?', 'Do you need a bag?'], 'Yes, please. A bag would help.'),
+  step(CSTORE, 6, 'That will be $3.50. Cash or card?', '결제 방법을 말해요 👉 "Card, please." / "Cash, please."', ['card', 'cash', 'please', 'pay'], ['Cash or card?', 'How would you like to pay?'], "I'll pay by card, please."),
+  step(CSTORE, 7, 'Would you like a receipt?', '영수증 여부를 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'receipt', 'no', 'thank'], ['Receipt?', 'Do you need a receipt?'], 'Yes, please. Could I have the receipt?'),
+  step(CSTORE, 8, 'Please check your change.', '확인했다고 말해요 👉 "Okay, thank you. It is correct."', ['okay', 'thank', 'change', 'correct'], ['Is the change right?', 'Please count the change.'], 'Okay, thank you. The change is correct.'),
+  step(CSTORE, 9, 'The restroom is for customers only. Do you need the code?', '코드가 필요한지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'code', 'restroom', 'no', 'thank'], ['Need the restroom code?', 'The restroom code is on the receipt.'], 'Yes, please. I need the restroom code.'),
+  step(CSTORE, 10, 'The code is on your receipt.', '알겠다고 말해요 👉 "Okay, thank you. I see it."', ['okay', 'thank', 'code', 'receipt', 'see'], ['Check the bottom of the receipt.', 'The code is printed there.'], 'Okay, thank you. I see the code.'),
   step(CSTORE, 11, 'Do you need anything else?', '없다고 말해요 👉 "No, that is all. Thank you."', ['no', 'thank', 'all', "that's all"], ['Anything else?', 'Are you all set?'], "No, that's all. Thank you."),
   step(CSTORE, 12, 'Have a nice day!', '작별 인사를 해요 👉 "Thank you, you too!"', ['thank you', 'thanks', 'you too'], ['See you next time!', 'Have a good one!'], 'Thank you, you too!'),
 
   step(ALLERGY, 1, 'Hi there! Welcome! Table for how many people?', '몇 명인지 말해요 👉 "Table for two, please."', ['table for', 'two', 'one', 'please'], ['Just you today?', 'Do you have a reservation?'], 'A table for two, please.'),
   step(ALLERGY, 2, 'Do you have any food allergies?', '알레르기를 말해요 👉 "I have a nut allergy." / "No, I do not have any food allergies."', ['allergy', 'nut', 'no', 'allergies', 'food'], ['Any allergies I should know about?', 'Do you have dietary restrictions?'], 'I have a nut allergy.'),
-  step(ALLERGY, 3, 'Thank you for telling me. I will note that for the kitchen.', '알겠다고 말해요 👉 "Thank you. Please tell the kitchen."', ['thank', 'kitchen', 'note', 'please'], ['I will let the kitchen know.', 'We will be careful.'], 'Thank you. Please tell the kitchen.'),
+  step(ALLERGY, 3, 'Thank you. I will let the kitchen know if needed.', '알겠다고 말해요 👉 "Thank you. Please tell the kitchen."', ['thank', 'kitchen', 'note', 'please'], ['I will let the kitchen know.', 'We will be careful.'], 'Thank you. Please tell the kitchen.'),
   step(ALLERGY, 4, 'What would you like to drink?', '마실 것을 주문해요 👉 "Water, please."', ['water', 'please', 'juice', 'soda'], ['Anything to drink?', 'Can I start you with a drink?'], 'Water, please.'),
   step(ALLERGY, 5, 'Are you ready to order?', '음식을 주문해요 👉 "The pasta, please." / "The salad, please."', ['pasta', 'salad', 'please', "i'll have"], ['Ready to order?', 'What would you like?'], 'The pasta, please.'),
-  step(ALLERGY, 6, 'This pasta does not contain nuts. Is that okay?', '괜찮다고 말해요 👉 "Yes, that is okay."', ['yes', 'okay', 'nuts', 'fine'], ['No nuts in this dish.', 'Does that work for you?'], 'Yes, that is okay. Thank you.'),
+  step(ALLERGY, 6, 'I will make sure the kitchen follows your request. Is that okay?', '괜찮다고 말해요 👉 "Yes, that is okay."', ['yes', 'okay', 'kitchen', 'fine'], ['The kitchen will follow your request.', 'Does that work for you?'], 'Yes, that is okay. Thank you.'),
   step(ALLERGY, 7, 'I will ask the kitchen to keep it separate. Is that okay?', '괜찮다고 말해요 👉 "Yes, please. Thank you."', ['yes', 'please', 'thank', 'separate'], ['We can prepare it separately.', 'Is that okay?'], 'Yes, please. Thank you.'),
   step(ALLERGY, 8, 'Your food will be ready in about fifteen minutes.', '기다린다고 말해요 👉 "Okay, thank you. I will wait."', ['okay', 'thank', 'wait'], ['It will be a few minutes.', 'We will bring it out soon.'], 'Okay, thank you. I will wait.'),
-  step(ALLERGY, 9, 'Here is your pasta. Please tell me if anything looks wrong.', '확인했다고 말해요 👉 "Okay, thank you. It looks fine."', ['okay', 'thank', 'fine', 'looks'], ['Does this look okay?', 'Please check the dish.'], 'Okay, thank you. It looks fine.'),
+  step(ALLERGY, 9, 'Here is your food. Please tell me if anything looks wrong.', '확인했다고 말해요 👉 "Okay, thank you. It looks fine."', ['okay', 'thank', 'fine', 'looks'], ['Does this look okay?', 'Please check the dish.'], 'Okay, thank you. It looks fine.'),
   step(ALLERGY, 10, 'How is everything?', '괜찮다고 말해요 👉 "Everything is great, thank you."', ['great', 'good', 'thank', 'everything'], ['Is the food okay?', 'How is the pasta?'], 'Everything is great, thank you.'),
   step(ALLERGY, 11, 'Would you like the check?', '계산서를 요청해요 👉 "Yes, please. The check."', ['yes', 'please', 'check'], ['Ready for the check?', 'Shall I bring the bill?'], 'Yes, please. The check.'),
-  step(ALLERGY, 12, 'Thank you for telling us about the allergy. Have a good evening!', '작별 인사를 해요 👉 "Thank you, you too!"', ['thank you', 'thanks', 'you too'], ['Have a good night!', 'Thanks for coming in.'], 'Thank you so much. You too!'),
+  step(ALLERGY, 12, 'Thank you for coming in. Have a good evening!', '작별 인사를 해요 👉 "Thank you, you too!"', ['thank you', 'thanks', 'you too'], ['Have a good night!', 'Thanks for coming in.'], 'Thank you so much. You too!'),
+
+  step(SIM, 1, 'SIM card counter. How can I help you?', '유심을 사고 싶다고 말해요 👉 "I need a SIM card, please."', ['sim', 'card', 'need', 'please', 'phone'], ['Need a SIM card?', 'How can I help with your phone?'], 'I need a SIM card, please.'),
+  step(SIM, 2, 'Do you need data only, or calls too?', '필요한 기능을 말해요 👉 "Data only, please." / "Calls too, please."', ['data', 'calls', 'only', 'please'], ['Data or calls?', 'What do you need on the plan?'], 'Data only, please.'),
+  step(SIM, 3, 'How many days will you stay?', '체류 기간을 말해요 👉 "For one week."', ['week', 'days', 'stay', 'for'], ['How long?', 'One week or two?'], "I'll stay for one week."),
+  step(SIM, 4, 'This plan is twenty dollars. Is that okay?', '가격을 확인해요 👉 "Yes, that is okay."', ['yes', 'okay', 'fine', 'twenty'], ['Twenty dollars okay?', 'Does that price work?'], 'Yes, that is okay.'),
+  step(SIM, 5, 'Can I see your passport, please?', '여권을 건네며 말해요 👉 "Here is my passport."', ['here', 'passport', 'please'], ['Passport, please.', 'May I see your ID?'], 'Here is my passport.'),
+  step(SIM, 6, 'Would you like me to install it for you?', '설치를 부탁할지 말해요 👉 "Yes, please." / "No, thank you. I can do it."', ['yes', 'please', 'install', 'no', 'thank'], ['Shall I put it in?', 'Do you want help installing it?'], 'Yes, please install it.'),
+  step(SIM, 7, 'Please turn off your phone so the SIM card can go in.', '알겠다고 말해요 👉 "Okay, I will turn it off."', ['okay', 'turn', 'off', 'phone'], ['Power it off, please.', 'Please turn the phone off for a moment.'], 'Okay, I will turn off my phone.'),
+  step(SIM, 8, 'Please make sure the SIM card is in, then turn your phone back on.', '켰다고 말해요 👉 "Okay, it is on."', ['okay', 'on', 'phone', 'thank'], ['Please power it on.', 'Check that it connects.'], 'Okay, my phone is on.'),
+  step(SIM, 9, 'Cash or card today?', '결제 방법을 말해요 👉 "Card, please." / "Cash, please."', ['card', 'cash', 'please', 'pay'], ['How would you like to pay?', 'Cash or card?'], "I'll pay by card, please."),
+  step(SIM, 10, 'Would you like a receipt?', '영수증 여부를 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'receipt', 'no', 'thank'], ['Receipt?', 'Do you need a receipt?'], 'Yes, please. Could I have the receipt?'),
+  step(SIM, 11, 'Please keep the receipt in case you need help later.', '알겠다고 말해요 👉 "Okay, I will keep the receipt."', ['okay', 'keep', 'receipt', 'help'], ['Hold on to the receipt.', 'You may need it later.'], 'Okay, I will keep the receipt.'),
+  step(SIM, 12, 'Have a good trip!', '작별 인사를 해요 👉 "Thank you, you too!"', ['thank you', 'thanks', 'you too'], ['Enjoy your stay!', 'Safe travels!'], 'Thank you, have a good day!'),
+
+  step(LAUNDRY, 1, 'Front desk. How can I help you?', '세탁을 부탁해요 👉 "I need laundry service, please."', ['laundry', 'need', 'please', 'service'], ['Laundry?', 'How can I help?'], 'I need laundry service, please.'),
+  step(LAUNDRY, 2, 'What is your room number?', '방 번호를 말해요 👉 "Room 1204."', ['room', '1204', 'number'], ['Room number, please.', 'Which room are you in?'], 'My room number is 1204.'),
+  step(LAUNDRY, 3, 'What would you like cleaned?', '세탁할 옷을 말해요 👉 "Two shirts, please." / "A jacket, please."', ['shirts', 'jacket', 'please', 'pants'], ['Shirts or a jacket?', 'What items do you have?'], 'Two shirts, please.'),
+  step(LAUNDRY, 4, 'Would you like regular service or express service?', '속도를 골라요 👉 "Regular service, please." / "Express service, please."', ['regular', 'express', 'please', 'service'], ['Regular or express?', 'How soon do you need it?'], 'Regular service, please.'),
+  step(LAUNDRY, 5, 'I will have it ready for the service you chose. Is that okay?', '괜찮다고 말해요 👉 "Yes, that is okay."', ['yes', 'okay', 'ready', 'service'], ['Does that timing work?', 'Is that time all right?'], 'Yes, that is okay.'),
+  step(LAUNDRY, 6, 'Please put the clothes in the laundry bag in your room.', '알겠다고 말해요 👉 "Okay, I will use the laundry bag."', ['okay', 'laundry', 'bag', 'will'], ['Use the bag in the closet.', 'Please put the items in the bag.'], 'Okay, I will use the laundry bag.'),
+  step(LAUNDRY, 7, 'Please fill out the laundry form.', '작성하겠다고 말해요 👉 "Okay, I will fill out the form."', ['okay', 'form', 'fill', 'will'], ['The form is in the bag.', 'Please write the items on the form.'], 'Okay, I will fill out the form.'),
+  step(LAUNDRY, 8, 'Housekeeping can pick it up before 10 AM. Is that okay?', '괜찮다고 말해요 👉 "Yes, that is okay."', ['yes', 'okay', 'pick', '10'], ['Pickup before 10 okay?', 'Is that time all right?'], 'Yes, before 10 AM is okay.'),
+  step(LAUNDRY, 9, 'Would you like the clothes returned to your room?', '방으로 돌려받을지 말해요 👉 "Yes, please." / "No, thank you."', ['yes', 'please', 'room', 'return', 'no', 'thank'], ['Return to the room?', 'Shall we bring them back upstairs?'], 'Yes, please. Please return them to my room.'),
+  step(LAUNDRY, 10, 'The charge will go on your room bill. Is that okay?', '괜찮다고 말해요 👉 "Yes, that is okay."', ['yes', 'okay', 'charge', 'room'], ['Room charge okay?', 'Shall I put this on the bill?'], 'Yes, please charge it to my room.'),
+  step(LAUNDRY, 11, 'Do you need anything else?', '없다고 말해요 👉 "No, that is all. Thank you."', ['no', 'thank', 'all', "that's all"], ['Anything else?', 'Are you all set?'], "No, that's all. Thank you."),
+  step(LAUNDRY, 12, 'Thank you. We will take care of it.', '감사 인사를 해요 👉 "Thank you for your help."', ['thank you', 'thanks', 'help'], ['We will handle it.', 'Have a good day.'], 'Thank you for your help.'),
 ]
 
 export function getStaticScenario(id: string) {
