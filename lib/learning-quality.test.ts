@@ -319,6 +319,21 @@ test('luggage pickup accepts retrieval requests and still rejects handing bags o
   assert.equal(evalStatic(pickup, 1, 'I like pizza today', 'EMMA').goalAchieved, false)
 })
 
+test('content questions are not treated as yes-no, so one-word answers still get coaching', () => {
+  const water = evalStatic('11111111-1111-1111-1111-111111111111', 2, 'water', 'SARAH')
+  assert.equal(water.goalAchieved, true)
+  assert.match(water.feedback, /뜻은 통해요/)
+  assert.equal(evalStatic('11111111-1111-1111-1111-111111111111', 2, 'Yes', 'SARAH').goalAchieved, false)
+  assert.equal(evalStatic('11111111-1111-1111-1111-111111111111', 2, 'Can I have a glass of water, please?', 'SARAH').goalAchieved, true)
+
+  const seat = evalStatic('22222222-2222-2222-2222-222222222222', 5, 'window', 'MIKE')
+  assert.equal(seat.goalAchieved, true)
+  assert.match(seat.feedback, /뜻은 통해요/)
+
+  assert.equal(evalStatic('11111111-1111-1111-1111-111111111111', 6, 'Yes', 'SARAH').goalAchieved, true)
+  assert.equal(evalStatic('22222222-2222-2222-2222-222222222222', 6, 'Yes, that is fine.', 'MIKE').goalAchieved, true)
+})
+
 test('npc reactions follow greeting, guidance, praise, and confusion', () => {
   assert.equal(reactionForLine('Good morning! How can I help you today?').gesture, 'smile')
   assert.equal(reactionForLine('Security is on the left, after the check-in counters.').gesture, 'guide')
