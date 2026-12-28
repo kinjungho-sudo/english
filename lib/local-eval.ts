@@ -285,9 +285,18 @@ function isFillerKeyword(keyword: string) {
 }
 
 function looksLikeYesNo(npcLine?: string | null, hintTemplate?: string | null) {
-  const text = `${npcLine ?? ''} ${hintTemplate ?? ''}`.toLowerCase()
-  return /\b(would you|do you|did you|are you|is that|could you|shall i)\b/.test(text)
-    || /여부|필요한지|할지|인지/.test(hintTemplate ?? '')
+  const line = npcLine ?? ''
+  // What/which/how 질문은 내용 답을 요구하므로 yes/no로 보지 않는다.
+  if (/\b(what|where|when|which|who|how)\b/i.test(line)) return false
+  if (/\bwould you like\b.+\bor\b/i.test(line)) return false
+  if (/여부|필요한지|할지|인지/.test(hintTemplate ?? '')) return true
+  return /\b(would you|do you|did you|are you|is that|is this|could you|shall i)\b/i.test(line)
+}
+
+function shortAckOrYesNoAnswer(userInput: string) {
+  const words = userInput.toLowerCase().match(/[a-z']+/g) ?? []
+  if (!words.length || words.length > 4) return false
+  return words.every(word => /^(yes|no|yeah|yep|nope|sure|okay|ok|fine|great|thank|thanks|you|too|please)$/.test(word))
 }
 
 function looksLikeAck(hintTemplate?: string | null, npcLine?: string | null) {
@@ -443,7 +452,7 @@ export function evaluateLocally(input: LocalEvalInput): LocalEvalResult {
   if (communicative) {
     const score = used ? (words >= 6 ? 88 : 78) : 72
     const coaching = politenessNote(input.userInput, naturalLine, {
-      yesNoOrAck: looksLikeYesNo(input.npcLine, input.hintTemplate) || looksLikeAck(input.hintTemplate, input.npcLine),
+      yesNoOrAck: shortAckOrYesNoAnswer(input.userInput) && (looksLikeYesNo(input.npcLine, input.hintTemplate) || looksLikeAck(input.hintTemplate, input.npcLine)),
     })
     return {
       goalAchieved: true,
