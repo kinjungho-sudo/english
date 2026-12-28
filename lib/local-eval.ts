@@ -65,6 +65,8 @@ const CONFLICT_GROUPS = [
   ['overnight', 'hourly'],
   ['valet', 'self'],
   ['inside', 'outside'],
+  ['perfume', 'chocolate'],
+  ['quieter', 'earplugs'],
 ]
 
 function tokenize(text: string) {
@@ -177,6 +179,14 @@ function polishLearnerPhrase(userInput: string) {
     text = `${lower.startsWith('outside') ? 'Outside' : 'Inside'}, please`
   } else if (/^(small|large) bandages( please)?$/.test(lower)) {
     text = `${lower.startsWith('large') ? 'Large' : 'Small'} bandages, please`
+  } else if (/^a quieter room( please)?$/.test(lower)) {
+    text = 'A quieter room, please'
+  } else if (/^earplugs( please)?$/.test(lower)) {
+    text = 'Earplugs, please'
+  } else if (/^i am looking for (perfume|chocolate)( please)?$/.test(lower)) {
+    text = `I am looking for ${lower.includes('chocolate') ? 'chocolate' : 'perfume'}, please`
+  } else if (/^a (small|large) size( please)?$/.test(lower)) {
+    text = `A ${lower.includes('large') ? 'large' : 'small'} size, please`
   } else if (/^yes,? the cake( please)?$/.test(lower)) {
     text = 'Yes, the cake, please'
   } else if (/^i am arriving\.?$/.test(lower) || /^i'm arriving\.?$/.test(lower)) {
