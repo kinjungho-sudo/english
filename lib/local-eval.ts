@@ -60,6 +60,8 @@ const CONFLICT_GROUPS = [
   ['face', 'body'],
   ['vegetarian', 'meat'],
   ['30', '50', 'thirty', 'fifty'],
+  ['shuttle', 'taxi'],
+  ['pasta', 'salad', 'burger'],
 ]
 
 function tokenize(text: string) {
@@ -132,8 +134,8 @@ function polishLearnerPhrase(userInput: string) {
     text = `Could I get a ${lower.split(' ')[0]}`
   } else if (/^(hot|iced)( please)?$/.test(lower)) {
     text = `Could I get that ${lower.split(' ')[0]}`
-  } else if (/^(card|cash)( please)?$/.test(lower)) {
-    text = `I'll pay by ${lower.split(' ')[0]}`
+  } else if (/^(card|cash)$/.test(lower)) {
+    text = `${lower.charAt(0).toUpperCase()}${lower.slice(1)}, please`
   } else if (/^for here( please)?$/.test(lower)) {
     text = "I'll have it for here"
   } else if (/^to go( please)?$/.test(lower)) {
@@ -158,6 +160,12 @@ function polishLearnerPhrase(userInput: string) {
     text = 'I would like vegetarian food'
   } else if (/^i eat meat( please)?$/.test(lower)) {
     text = 'I eat meat'
+  } else if (/^the same drink( please)?$/.test(lower)) {
+    text = 'The same drink, please'
+  } else if (/^something else( please)?$/.test(lower)) {
+    text = 'Something else, please'
+  } else if (/^could i get a refill( please)?$/.test(lower)) {
+    text = 'Could I get a refill, please'
   } else if (/^yes,? the cake( please)?$/.test(lower)) {
     text = 'Yes, the cake, please'
   } else if (/^i am arriving\.?$/.test(lower) || /^i'm arriving\.?$/.test(lower)) {
