@@ -199,8 +199,9 @@
   position: relative;
   flex: 0 0 auto;
   height: 100%;
-  width: min(86vw, 312px);
-  min-width: min(86vw, 312px);
+  width: auto;
+  max-width: min(86vw, 312px);
+  aspect-ratio: 560 / 813;
   overflow: hidden;
   border-radius: 28px;
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -209,8 +210,20 @@
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
 }
 .npc-figure-image {
-  object-fit: cover;
+  object-fit: contain;
   object-position: top center;
+}
+@media (max-height: 680px) {
+  .npc-result-gap {
+    min-height: 10.5rem;
+  }
+  .npc-presence-compact {
+    bottom: auto;
+    height: 10.5rem;
+  }
+  .result-card.result-card-shadow {
+    max-height: calc(100dvh - 22.75rem);
+  }
 }
 
 @keyframes npcNod {

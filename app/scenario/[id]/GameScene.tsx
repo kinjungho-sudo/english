@@ -915,7 +915,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
         </div>}
 
         {/* ── 씬 중앙 공백 ── */}
-        {!showIntro && <div className="flex-1 min-h-0" />}
+        {!showIntro && <div className={`flex-1 min-h-0 ${showResult ? 'npc-result-gap' : ''}`} />}
 
         {/* ── 하단 대화 영역 ── */}
         {!showIntro && <div className="relative z-10 shrink-0 px-4 pb-5 space-y-2" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
@@ -1006,9 +1006,9 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           {/* 결과 카드 — 질문을 남기고, 다음 대화는 버튼을 눌러야 진행 */}
           {showResult && (
             <div
-              className={`rounded-2xl px-4 animate-fade-in-up flex flex-col ${
+              className={`result-card rounded-2xl px-4 animate-fade-in-up flex flex-col ${
                 !lastGoalAchieved && shadowOpen
-                  ? 'py-2 max-h-[min(70vh,calc(100dvh-8.5rem))]'
+                  ? 'result-card-shadow py-2 max-h-[min(70vh,calc(100dvh-8.5rem))]'
                   : 'py-3 max-h-[min(46vh,calc(100dvh-16rem))]'
               }`}
               style={{
