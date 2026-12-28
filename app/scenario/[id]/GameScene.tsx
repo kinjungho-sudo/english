@@ -383,7 +383,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const [shadowText, setShadowText] = useState('')
   const [shadowNote, setShadowNote] = useState<string | null>(null)
   const [shadowDone, setShadowDone] = useState(false)
-  const shadowBoxRef = useRef<HTMLDivElement>(null)
+  const resultScrollRef = useRef<HTMLDivElement>(null)
   const [reviewPhase, setReviewPhase] = useState<'listen' | 'shadow' | 'speak'>('speak')
   const [reviewHeard, setReviewHeard] = useState(false)
   const [reviewText, setReviewText] = useState('')
@@ -419,9 +419,10 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
     setReviewNote(null)
   }, [currentStep, reviewIds])
   useEffect(() => {
-    if (!showResult || lastGoalAchieved || !shadowOpen) return
-    shadowBoxRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [showResult, lastGoalAchieved, shadowOpen])
+    if (!showResult) return
+    // 결과 카드는 맨 위(결과, 내가 한 말)부터 보여 준다. 따라 말하기 칸으로 끌어내리지 않는다.
+    if (resultScrollRef.current) resultScrollRef.current.scrollTop = 0
+  }, [showResult, lastUserLine])
   useEffect(() => {
     if (!currentStep || showResult) return
     const lineReaction = reactionForLine(currentStep.npc_line)
@@ -1000,7 +1001,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                 border: '1px solid rgba(245,158,11,0.28)',
               }}
             >
-              <div className="min-h-0 overflow-y-auto space-y-2.5">
+              <div ref={resultScrollRef} className="min-h-0 overflow-y-auto space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[12px] font-bold text-white/70">결과</span>
                 <span className="text-[12px] font-black text-amber-300">+{lastPts}점</span>
@@ -1051,14 +1052,15 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                     </button>
                   </div>
                   {shadowOpen && (
-                    <div ref={shadowBoxRef} className="mt-2 space-y-1.5">
+                    <div className="mt-2 space-y-1.5">
                       <input
                         value={shadowText}
                         onChange={e => {
                           setShadowText(e.target.value)
                           setShadowNote(null)
+                          setShadowDone(false)
                         }}
-                        placeholder="자연스러운 문장을 따라 말해 보세요"
+                        placeholder="모범 문장을 글자로 따라 적어 보세요"
                         className="game-input w-full px-3 py-2 rounded-lg bg-white/5 text-[13px]"
                       />
                       <button
