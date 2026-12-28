@@ -6,6 +6,20 @@ type LocalEvalInput = {
   attempt: number
   maxAttempts: number
   difficulty: string
+  preferredNatural?: string | null
+}
+
+function samePhrase(a: string, b: string) {
+  const clean = (value: string) => value.toLowerCase().replace(/[^a-z0-9'\s]/g, ' ').replace(/\s+/g, ' ').trim()
+  return Boolean(a && b && clean(a) === clean(b))
+}
+
+export function pickNaturalExpression(userInput: string, suggested: string, preferred?: string | null) {
+  const candidate = (preferred || suggested || '').trim()
+  if (candidate && !samePhrase(candidate, userInput)) return candidate
+  if (preferred && !samePhrase(preferred, userInput)) return preferred
+  if (suggested && !samePhrase(suggested, userInput)) return suggested
+  return candidate || suggested
 }
 
 export type LocalEvalResult = {
@@ -79,6 +93,7 @@ export function evaluateLocally(input: LocalEvalInput): LocalEvalResult {
     ?.replace(/["“”]/g, '')
     .split('/')[0]
     ?.trim() || input.expectedKeywords.slice(0, 4).join(' ')
+  const naturalLine = pickNaturalExpression(input.userInput, cleanedNatural, input.preferredNatural)
 
   const generous = input.difficulty === 'easy'
   const communicative = used || (generous && words >= 1) || words >= 3
@@ -94,8 +109,8 @@ export function evaluateLocally(input: LocalEvalInput): LocalEvalResult {
       feedback: used
         ? '잘 전달됐어요! 이 정도면 현지에서도 대화가 이어집니다.'
         : '의미는 통했어요. 조금 더 구체적인 표현을 쓰면 더 자연스러워요.',
-      correction: score >= 90 ? null : `더 자연스럽게는 "${cleanedNatural}"처럼 말할 수 있어요.`,
-      naturalExpression: cleanedNatural,
+      correction: score >= 90 ? null : `더 자연스럽게는 "${naturalLine}"처럼 말할 수 있어요.`,
+      naturalExpression: naturalLine,
       advanceToNext: true,
     }
   }
@@ -107,7 +122,7 @@ export function evaluateLocally(input: LocalEvalInput): LocalEvalResult {
     npcResponse: NPC_RETRY[input.npcName] ?? "Sorry, I didn't quite catch that.",
     feedback: '이 상황에 맞는 영어 표현이 필요해요. 힌트를 참고해서 다시 말해 보세요.',
     correction: input.hintTemplate ? `힌트: ${input.hintTemplate}` : null,
-    naturalExpression: cleanedNatural || naturalExpression,
+    naturalExpression: naturalLine || naturalExpression,
     advanceToNext: isLast,
   }
 }

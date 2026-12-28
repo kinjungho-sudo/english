@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { getLevelInfo, calculateXP } from '@/lib/levels'
 import OnboardingModal from '@/components/OnboardingModal'
 import ActivityCalendar from '@/components/ActivityCalendar'
-import type { Scenario, UserProgress, UserMistake } from '@/lib/scenarios/data'
+import { getStaticSteps, type Scenario, type UserProgress, type UserMistake } from '@/lib/scenarios/data'
 import { getSceneUrl } from '@/lib/assets'
 import type { User } from '@supabase/supabase-js'
 import { hasSupabaseConfig } from '@/lib/config'
@@ -531,7 +531,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                       <div className="h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
                         <div
                           className="h-full rounded-full"
-                          style={{ width: `${(stepsCompleted / 5) * 100}%`, background: theme.accent, opacity: 0.75 }}
+                          style={{ width: `${Math.min(100, (stepsCompleted / Math.max(getStaticSteps(scenario.id).length, 1)) * 100)}%`, background: theme.accent, opacity: 0.75 }}
                         />
                       </div>
                     </div>

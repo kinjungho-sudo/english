@@ -4,7 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { saveMistake, markMastered } from '@/lib/db/mistakes'
 import { hasAnthropicKey, hasServiceRoleKey, hasSupabaseConfig } from '@/lib/config'
-import { evaluateLocally } from '@/lib/local-eval'
+import { evaluateLocally, pickNaturalExpression } from '@/lib/local-eval'
+import { getStaticStep } from '@/lib/scenarios/data'
 
 const anthropic = hasAnthropicKey()
   ? new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
@@ -402,6 +403,7 @@ Evaluate and respond with JSON only.`
         attempt,
         maxAttempts,
         difficulty,
+        preferredNatural: getStaticStep(stepId)?.natural_expression ?? null,
       })
       if (!local.goalAchieved && supabase && stepId && scenarioId) {
         await saveMistake(supabase, user.id, stepId, scenarioId, userInput,
@@ -451,6 +453,11 @@ Evaluate and respond with JSON only.`
 
     // partialPass is always false (binary scoring: pass 70+ or wrong 0–20)
     result.partialPass = false
+    result.naturalExpression = pickNaturalExpression(
+      userInput,
+      result.naturalExpression ?? '',
+      getStaticStep(stepId)?.natural_expression ?? null,
+    )
     void (result.score ?? 0)
 
     // Advance rules:

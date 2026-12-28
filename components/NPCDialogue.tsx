@@ -11,6 +11,7 @@ type Props = {
   muted?: boolean
   autoSpeak?: boolean   // false이면 타이프라이터 완료 후 자동 발화 안 함
   difficulty?: string
+  showControls?: boolean
 }
 
 type TranslateState = 'idle' | 'loading' | 'done' | 'error'
@@ -57,7 +58,7 @@ function setCached(key: string, url: string) {
   audioCache.set(key, url)
 }
 
-export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTranslate = false, muted = false, autoSpeak = true, difficulty }: Props) {
+export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTranslate = false, muted = false, autoSpeak = true, difficulty, showControls = true }: Props) {
   const [displayed, setDisplayed] = useState('')
   const [done, setDone] = useState(false)
   const [rate, setRate] = useState(1.0)
@@ -289,7 +290,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
       </div>
 
       {/* 컨트롤 바: 다시 듣기 · 한국어 · 속도 */}
-      {done && (
+      {done && showControls && (
         <div className="px-3 pb-3 pt-1 space-y-1.5">
           <div className="flex items-center gap-1.5">
             <button

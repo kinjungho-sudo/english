@@ -401,6 +401,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           scenarioId: scenario.id,
           expectedKeywords: currentStep.expected_keywords,
           hintTemplate: currentStep.hint_template,
+          naturalExpression: currentStep.natural_expression,
           npcName: scenario.npc_name,
           scenarioLocation: scenario.location,
           attempt: nextAttempt,
@@ -771,6 +772,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               muted={muted}
               autoSpeak={npcReady && lineReady}
               difficulty={difficulty}
+              showControls={!showResult}
             />
           )}
 

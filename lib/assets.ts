@@ -28,6 +28,7 @@ function getRestaurantScene(stepOrder: number, expression: Expression): string {
   if (expression === 'thinking' || expression === 'sad') return 'order-mistake'
 
   // Neutral — pick by dialogue step context
+  if (stepOrder >= 7) return 'bill'          // receipt / goodbye
   if (stepOrder >= 5) return 'cafe'          // bill / payment
   if (stepOrder === 4) return 'order-change' // dietary / modification
   return 'order'                             // greeting + ordering (steps 1-3)
