@@ -266,7 +266,11 @@ function phraseMatches(input: string, keyword: string) {
   const hay = ` ${canonicalForMatch(input, { mapToAsTwo })} `
   const needle = canonicalForMatch(keyword, { mapToAsTwo })
   if (!needle) return false
-  return hay.includes(` ${needle} `)
+  if (hay.includes(` ${needle} `)) return true
+  // 음성 인식이 two를 to로 적어도, 개수를 묻는 답에서는 같은 말로 본다.
+  if (needle === '2' && (hay.includes(' to ') || hay.includes(' too '))) return true
+  if (needle === '4' && hay.includes(' for ')) return true
+  return false
 }
 
 function isFillerKeyword(keyword: string) {

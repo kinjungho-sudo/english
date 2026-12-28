@@ -638,7 +638,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                 {top3Mistakes.map((m, i) => (
                   <div key={m.id} className="flex items-center gap-3">
                     <span className="text-[10px] font-black w-4 shrink-0" style={{ color: 'rgba(75,85,99,0.8)' }}>{i + 1}</span>
-                    <p className="text-xs flex-1 truncate" style={{ color: 'rgba(255,255,255,0.5)' }}>{m.correct_expression || m.wrong_input}</p>
+                    <p className="text-xs flex-1 min-w-0 break-words leading-relaxed" style={{ color: 'rgba(255,255,255,0.5)' }}>{m.correct_expression || m.wrong_input}</p>
                     <span className="text-[10px] font-bold shrink-0" style={{ color: 'rgba(248,113,113,0.6)' }}>{m.mistake_count}회</span>
                   </div>
                 ))}

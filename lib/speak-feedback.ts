@@ -13,8 +13,25 @@ export type SpeechCompare = {
   message: string
 }
 
+const HOMOPHONES: Array<{ target: string; heard: string[] }> = [
+  { target: '2', heard: ['to', 'too'] },
+  { target: '4', heard: ['for'] },
+  { target: '8', heard: ['ate'] },
+  { target: '1', heard: ['won'] },
+]
+
+const OPTIONAL_OPENERS = new Set(['yes', 'yeah', 'yep', 'okay', 'ok', 'sure'])
+
 export function speechTokens(text: string) {
   return canonicalForMatch(text).split(' ').filter(Boolean)
+}
+
+export function speechTokensAgainst(said: string, target: string) {
+  const targetTokens = new Set(speechTokens(target))
+  return speechTokens(said).map(token => {
+    const swap = HOMOPHONES.find(item => targetTokens.has(item.target) && item.heard.includes(token))
+    return swap ? swap.target : token
+  })
 }
 
 export type WordMark = {
@@ -23,7 +40,7 @@ export type WordMark = {
 }
 
 export function markWords(said: string, target: string): WordMark[] {
-  const saidTokens = speechTokens(said)
+  const saidTokens = speechTokensAgainst(said, target)
   const saidSet = new Set(saidTokens)
   const targetWords = target.replace(/[^A-Za-z0-9'\s]/g, ' ').split(/\s+/).filter(Boolean)
   const marks: WordMark[] = targetWords.map(word => {
@@ -32,9 +49,12 @@ export function markWords(said: string, target: string): WordMark[] {
     return { word, status: matched ? 'match' : 'missing' }
   })
   const targetSet = new Set(speechTokens(target))
+  const auxiliaries = new Set(['am', 'is', 'are', 'was', 'were', 'be'])
   for (const word of said.replace(/[^A-Za-z0-9'\s]/g, ' ').split(/\s+/).filter(Boolean)) {
-    const parts = speechTokens(word)
-    if (parts.some(part => !targetSet.has(part) && !FILLER.has(part))) {
+    const parts = speechTokensAgainst(word, target).map(part => (
+      part === 'checking' ? 'check' : part === 'checkout' ? 'check' : part
+    ))
+    if (parts.some(part => !targetSet.has(part) && !FILLER.has(part) && !auxiliaries.has(part))) {
       marks.push({ word, status: 'extra' })
     }
   }
@@ -51,7 +71,7 @@ export function contentSpeechTokens(text: string) {
 }
 
 export function compareSpeech(said: string, target: string): SpeechCompare {
-  const saidTokens = speechTokens(said)
+  const saidTokens = speechTokensAgainst(said, target)
   const targetTokens = speechTokens(target)
   if (!saidTokens.length) {
     return {
@@ -63,9 +83,16 @@ export function compareSpeech(said: string, target: string): SpeechCompare {
   }
   const saidSet = new Set(saidTokens)
   const targetSet = new Set(targetTokens)
-  const missing = contentSpeechTokens(target).filter(token => !saidSet.has(token))
-  const extra = contentSpeechTokens(said).filter(token => !targetSet.has(token))
-  const ok = saidTokens.join(' ') === targetTokens.join(' ') || (missing.length === 0 && extra.length === 0 && saidTokens.length > 0)
+  const content = contentSpeechTokens(target)
+  const required = content.filter(token => !OPTIONAL_OPENERS.has(token))
+  const missingRequired = required.filter(token => !saidSet.has(token))
+  const missingOptional = content.filter(token => OPTIONAL_OPENERS.has(token) && !saidSet.has(token))
+  const missing = required.length > 0 && missingRequired.length === 0 ? [] : [...missingRequired, ...missingOptional]
+  const extra = speechTokensAgainst(said, target)
+    .filter(token => !FILLER.has(token.replace(/'/g, '')) && token.length > 1)
+    .filter(token => !targetSet.has(token))
+  const ok = saidTokens.join(' ') === targetTokens.join(' ')
+    || (missing.length === 0 && extra.length === 0 && saidTokens.length > 0)
 
   if (ok) {
     return { ok: true, missing: [], extra: [], message: '잘 따라 말했어요.' }

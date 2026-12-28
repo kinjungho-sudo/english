@@ -35,6 +35,13 @@ const NUMBER_WORDS: Record<string, string> = {
 export function canonicalForMatch(text: string, options?: { mapToAsTwo?: boolean }) {
   let value = text.toLowerCase().replace(/[’]/g, "'")
   for (const [pattern, next] of CONTRACTIONS) value = value.replace(pattern, next)
+  value = value
+    .replace(/\bchecking\s+in\b/g, 'check in')
+    .replace(/\bcheck[\s-]*in\b/g, 'check in')
+    .replace(/\bcheckin\b/g, 'check in')
+    .replace(/\bchecking\s+out\b/g, 'check out')
+    .replace(/\bcheck[\s-]*out\b/g, 'check out')
+    .replace(/\bcheckout\b/g, 'check out')
   for (const [word, digit] of Object.entries(NUMBER_WORDS)) {
     value = value.replace(new RegExp(`\\b${word}\\b`, 'g'), digit)
   }
