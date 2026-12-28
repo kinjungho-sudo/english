@@ -12,7 +12,7 @@ import { getSceneUrl } from '@/lib/assets'
 import type { User } from '@supabase/supabase-js'
 import { hasSupabaseConfig } from '@/lib/config'
 import { readLocalProgress } from '@/lib/local-progress'
-import { readLocalMistakes } from '@/lib/local-mistakes'
+import { readReviewQueue } from '@/lib/local-mistakes'
 import ReviewDrill from '@/components/ReviewDrill'
 
 type Props = {
@@ -78,7 +78,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
     if (!localStorage.getItem('sq_onboarded')) setShowOnboarding(true)
     if (localPlay) {
       setLocalProgress(readLocalProgress())
-      setLocalMistakes(readLocalMistakes())
+      setLocalMistakes(readReviewQueue())
     }
   }, [localPlay])
 
@@ -419,6 +419,10 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                       로그아웃
                     </button>
                   </div>
+                  <div className="flex gap-3 mt-3 justify-center">
+                    <Link href="/privacy" className="text-[11px]" style={{ color: 'rgba(255,255,255,0.4)' }}>개인정보처리방침</Link>
+                    <Link href="/terms" className="text-[11px]" style={{ color: 'rgba(255,255,255,0.4)' }}>이용약관</Link>
+                  </div>
                 </section>
 
               </div>
@@ -620,10 +624,10 @@ export default function DashboardClient({ user, characterName: initialCharacterN
             items={reviewMistakes}
             onClose={() => {
               setDrillOpen(false)
-              if (localPlay) setLocalMistakes(readLocalMistakes())
+              if (localPlay) setLocalMistakes(readReviewQueue())
             }}
             onMastered={() => {
-              if (localPlay) setLocalMistakes(readLocalMistakes())
+              if (localPlay) setLocalMistakes(readReviewQueue())
             }}
           />
         )}

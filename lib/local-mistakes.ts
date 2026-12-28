@@ -8,8 +8,23 @@ export type LocalMistake = {
   context: string | null
   mistake_count: number
   mastered_at: string | null
+  correct_count?: number
+  next_review_at?: string | null
   created_at: string
   updated_at: string
+}
+
+const REVIEW_DAYS = [1, 3, 7, 14]
+
+export function reviewIntervalDays(correctCount: number) {
+  const index = Math.min(Math.max(correctCount, 1), REVIEW_DAYS.length) - 1
+  return REVIEW_DAYS[index]
+}
+
+export function nextReviewIso(correctCount: number, now = new Date()) {
+  const next = new Date(now.getTime())
+  next.setUTCDate(next.getUTCDate() + reviewIntervalDays(correctCount))
+  return next.toISOString()
 }
 
 const KEY = 'tq_local_mistakes'
@@ -26,8 +41,28 @@ export function readLocalMistakes(): LocalMistake[] {
   }
 }
 
-export function readLocalMistakeStepIds(scenarioId: string) {
-  return new Set(readLocalMistakes().filter(item => item.scenario_id === scenarioId).map(item => item.step_id))
+export function readDueReviews(now = new Date()): LocalMistake[] {
+  return readAllLocalMistakes().filter(item => {
+    if (!item.mastered_at || !item.next_review_at) return false
+    return new Date(item.next_review_at).getTime() <= now.getTime()
+  })
+}
+
+export function readReviewQueue(now = new Date()): LocalMistake[] {
+  const active = readLocalMistakes()
+  const due = readDueReviews(now).filter(item => !active.some(current => current.step_id === item.step_id && current.scenario_id === item.scenario_id))
+  return [...active, ...due].sort((a, b) => {
+    if (!a.mastered_at && b.mastered_at) return -1
+    if (a.mastered_at && !b.mastered_at) return 1
+    return (b.mistake_count ?? 0) - (a.mistake_count ?? 0)
+  })
+}
+
+export function readLocalMistakeStepIds(scenarioId: string, now = new Date()) {
+  const ids = readReviewQueue(now)
+    .filter(item => item.scenario_id === scenarioId)
+    .map(item => item.step_id)
+  return new Set(ids)
 }
 
 export function saveLocalMistake(entry: {
@@ -49,6 +84,7 @@ export function saveLocalMistake(entry: {
         context: entry.context,
         mistake_count: existing.mistake_count + 1,
         mastered_at: null,
+        next_review_at: null,
         updated_at: now,
       }
     : {
@@ -61,6 +97,8 @@ export function saveLocalMistake(entry: {
         context: entry.context,
         mistake_count: 1,
         mastered_at: null,
+        correct_count: 0,
+        next_review_at: null,
         created_at: now,
         updated_at: now,
       }
@@ -71,11 +109,18 @@ export function saveLocalMistake(entry: {
 export function markLocalMistakeMastered(scenarioId: string, stepId: string) {
   if (typeof window === 'undefined') return
   const current = readAllLocalMistakes()
-  const next = current.map(item => (
-    item.scenario_id === scenarioId && item.step_id === stepId
-      ? { ...item, mastered_at: new Date().toISOString(), updated_at: new Date().toISOString() }
-      : item
-  ))
+  const now = new Date()
+  const next = current.map(item => {
+    if (item.scenario_id !== scenarioId || item.step_id !== stepId) return item
+    const correctCount = (item.correct_count ?? 0) + 1
+    return {
+      ...item,
+      correct_count: correctCount,
+      mastered_at: now.toISOString(),
+      next_review_at: nextReviewIso(correctCount, now),
+      updated_at: now.toISOString(),
+    }
+  })
   localStorage.setItem(KEY, JSON.stringify(next))
 }
 

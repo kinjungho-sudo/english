@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { saveMistake, markMastered } from '@/lib/db/mistakes'
 import { hasAnthropicKey, hasServiceRoleKey, hasSupabaseConfig } from '@/lib/config'
 import { evaluateLocally, keywordUsed as matchKeywords, pickNaturalExpression } from '@/lib/local-eval'
+import { checkEntities, politenessNote } from '@/lib/entity-check'
 import { getStaticStep } from '@/lib/scenarios/data'
 
 const anthropic = hasAnthropicKey()
@@ -434,8 +435,27 @@ Evaluate and respond with JSON only.`
     result.naturalExpression = pickNaturalExpression(
       userInput,
       result.naturalExpression ?? '',
-      naturalExpression || getStaticStep(stepId)?.natural_expression || null,
+      naturalExpression || staticStep?.natural_expression || null,
     )
+    const entityIssue = checkEntities({
+      userInput,
+      npcLine: staticStep?.npc_line ?? null,
+      hintTemplate,
+    })
+    if (entityIssue) {
+      result.goalAchieved = false
+      result.score = 20
+      result.feedback = entityIssue.message
+      result.correction = entityIssue.message
+    } else if (result.goalAchieved) {
+      const coaching = politenessNote(userInput, result.naturalExpression ?? '', {
+        yesNoOrAck: /would you|do you|did you|are you|여부|알겠다고|감사|작별|확인했다고/.test(`${staticStep?.npc_line ?? ''} ${hintTemplate ?? ''}`),
+      })
+      if (coaching) {
+        result.feedback = coaching
+        result.correction = coaching
+      }
+    }
     void (result.score ?? 0)
 
     // Advance rules:

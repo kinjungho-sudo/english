@@ -372,7 +372,10 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
               confirmedRef.current = e.target.value
             }}
             onKeyDown={handleKeyDown}
-            onFocus={() => setFocused(true)}
+            onFocus={() => {
+              setFocused(true)
+              window.setTimeout(() => inputRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }), 280)
+            }}
             onBlur={() => setFocused(false)}
             disabled={loading || disabled}
             placeholder={listening ? '말하는 중...' : '영어로 답해보세요'}

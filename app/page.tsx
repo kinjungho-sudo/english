@@ -551,6 +551,11 @@ export default function GameLoginPage() {
               <p className="text-center text-[10px] mt-4" style={{ color: 'rgba(255,255,255,0.2)' }}>
                 가입 즉시 무료 · 신용카드 불필요
               </p>
+              <p className="text-center text-[10px] mt-3" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                <a href="/privacy" className="underline">개인정보처리방침</a>
+                <span className="mx-2">·</span>
+                <a href="/terms" className="underline">이용약관</a>
+              </p>
             </div>
 
             {/* 씬 미리보기 */}

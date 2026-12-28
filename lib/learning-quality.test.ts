@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { evaluateLocally } from './local-eval'
+import { pickKeyExpressions } from './key-expressions'
+import { reviewIntervalDays } from './local-mistakes'
+import { getStaticSteps } from './scenarios/data'
+
+const passport = getStaticSteps('22222222-2222-2222-2222-222222222222').find(step => step.step_order === 2)!
+
+test('contractions and number words are not marked wrong', () => {
+  const expanded = evaluateLocally({
+    userInput: 'I would like to check in, please.',
+    expectedKeywords: ['check in', "i'd like", 'please'],
+    hintTemplate: '체크인 👉 "I\'d like to check in, please."',
+    npcName: 'MIKE',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: "I'd like to check in, please.",
+    npcLine: 'How can I help you?',
+  })
+  assert.equal(expanded.goalAchieved, true)
+
+  const cannot = evaluateLocally({
+    userInput: "I can't see the board.",
+    expectedKeywords: ['cannot', 'see', 'board'],
+    hintTemplate: '안 보인다고 말해요 👉 "I cannot see the board."',
+    npcName: 'MIKE',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: 'I cannot see the board.',
+    npcLine: 'Can you see the new time?',
+  })
+  assert.equal(cannot.goalAchieved, true)
+
+  const two = evaluateLocally({
+    userInput: 'to bags',
+    expectedKeywords: ['two', 'bags'],
+    hintTemplate: '개수를 말해요 👉 "Two bags."',
+    npcName: 'MIKE',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: 'Two bags, please.',
+    npcLine: 'How many bags?',
+  })
+  assert.equal(two.goalAchieved, true)
+})
+
+test('unrelated sentences still fail and missing entities are named', () => {
+  const pizza = evaluateLocally({
+    userInput: 'I like pizza today',
+    expectedKeywords: passport.expected_keywords,
+    hintTemplate: passport.hint_template,
+    npcName: 'MIKE',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: passport.natural_expression,
+    npcLine: passport.npc_line,
+  })
+  assert.equal(pizza.goalAchieved, false)
+
+  const missingTime = evaluateLocally({
+    userInput: 'My flight please',
+    expectedKeywords: ['flight', 'pm', 'time'],
+    hintTemplate: '출발 시간을 말해요 👉 "My flight is at 6 PM."',
+    npcName: 'JAMES',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: 'My flight is at 6 PM.',
+    npcLine: 'What time is your flight?',
+  })
+  assert.equal(missingTime.goalAchieved, false)
+  assert.match(missingTime.feedback, /시간/)
+
+  const wrongCarousel = evaluateLocally({
+    userInput: 'Carousel 5, thank you.',
+    expectedKeywords: ['carousel', '4', 'thank'],
+    hintTemplate: '번호를 확인해요 👉 "Okay, carousel 4."',
+    npcName: 'MIKE',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: 'Okay, carousel 4. Thank you.',
+    npcLine: 'Your carousel is number 4.',
+  })
+  assert.equal(wrongCarousel.goalAchieved, false)
+  assert.match(wrongCarousel.feedback, /4/)
+  assert.match(wrongCarousel.feedback, /5/)
+
+  const otherTime = evaluateLocally({
+    userInput: 'At 6 PM, please.',
+    expectedKeywords: ['pm', 'time', 'please'],
+    hintTemplate: '시간을 말해요 👉 "At 7 PM, please."',
+    npcName: 'EMMA',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: 'At 7 PM, please.',
+    npcLine: 'What time would you like?',
+  })
+  assert.equal(otherTime.goalAchieved, true)
+})
+
+test('short answers pass with a politeness note', () => {
+  const card = evaluateLocally({
+    userInput: 'Card',
+    expectedKeywords: ['card', 'cash', 'please'],
+    hintTemplate: '결제 방법을 말해요 👉 "Card, please."',
+    npcName: 'LUCY',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: "I'll pay by card, please.",
+    npcLine: 'Cash or card today?',
+  })
+  assert.equal(card.goalAchieved, true)
+  assert.match(card.feedback, /뜻은 통해요/)
+  assert.match(card.feedback, /please|Could I/)
+})
+
+test('key expressions and review spacing stay small and predictable', () => {
+  const lines = pickKeyExpressions(getStaticSteps('22222222-2222-2222-2222-222222222222'))
+  assert.equal(lines.length, 3)
+  assert.ok(lines.every(line => line.length > 8))
+  assert.deepEqual([1, 2, 3, 4].map(reviewIntervalDays), [1, 3, 7, 14])
+})

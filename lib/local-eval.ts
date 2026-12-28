@@ -1,4 +1,6 @@
 import { compareSpeech } from '@/lib/speak-feedback'
+import { checkEntities, politenessNote } from '@/lib/entity-check'
+import { canonicalForMatch, keywordExpectsTwo } from '@/lib/learner-text'
 
 type LocalEvalInput = {
   userInput: string
@@ -260,15 +262,10 @@ function normalize(str: string) {
 }
 
 function phraseMatches(input: string, keyword: string) {
-  const hay = ` ${normalize(input)} `
-  const needle = normalize(keyword)
-  if (!needle) {
-    const raw = keyword.toLowerCase().trim()
-    if (!raw) return false
-    return new RegExp(`(?:^|\\s)${raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|\\s)`).test(
-      ` ${input.toLowerCase().replace(/[^a-z0-9'\s]/g, ' ').replace(/\s+/g, ' ').trim()} `,
-    )
-  }
+  const mapToAsTwo = keywordExpectsTwo(keyword)
+  const hay = ` ${canonicalForMatch(input, { mapToAsTwo })} `
+  const needle = canonicalForMatch(keyword, { mapToAsTwo })
+  if (!needle) return false
   return hay.includes(` ${needle} `)
 }
 
@@ -279,7 +276,7 @@ function isFillerKeyword(keyword: string) {
 
 function looksLikeYesNo(npcLine?: string | null, hintTemplate?: string | null) {
   const text = `${npcLine ?? ''} ${hintTemplate ?? ''}`.toLowerCase()
-  return /\b(would you|do you|did you|are you|is that|can i|could you|shall i)\b/.test(text)
+  return /\b(would you|do you|did you|are you|is that|could you|shall i)\b/.test(text)
     || /여부|필요한지|할지|인지/.test(hintTemplate ?? '')
 }
 
@@ -366,24 +363,45 @@ export function evaluateLocally(input: LocalEvalInput): LocalEvalResult {
   const overlapsHint = hintWords.some(token => userWords.has(token))
   const communicative = used || (generous && words >= 2 && overlapsHint)
   const isLast = input.attempt >= input.maxAttempts
+  const target = input.preferredNatural || naturalLine || naturalExpression
+  const entity = checkEntities({
+    userInput: input.userInput,
+    npcLine: input.npcLine,
+    hintTemplate: input.hintTemplate,
+  })
+
+  if (entity) {
+    return {
+      goalAchieved: false,
+      partialPass: false,
+      score: 20,
+      npcResponse: NPC_RETRY[input.npcName] ?? "Sorry, I didn't quite catch that.",
+      feedback: entity.message,
+      correction: `${entity.message} ${target}`,
+      naturalExpression: target,
+      advanceToNext: isLast,
+    }
+  }
 
   if (communicative) {
     const score = used ? (words >= 6 ? 88 : 78) : 72
+    const coaching = politenessNote(input.userInput, naturalLine, {
+      yesNoOrAck: looksLikeYesNo(input.npcLine, input.hintTemplate) || looksLikeAck(input.hintTemplate, input.npcLine),
+    })
     return {
       goalAchieved: true,
       partialPass: false,
       score,
       npcResponse: NPC_PASS[input.npcName] ?? 'Thank you. I understand.',
-      feedback: used
+      feedback: coaching ?? (used
         ? '잘 전달됐어요! 이 정도면 현지에서도 대화가 이어집니다.'
-        : '의미는 통했어요. 조금 더 구체적인 표현을 쓰면 더 자연스러워요.',
-      correction: score >= 90 ? null : `더 자연스럽게는 "${naturalLine}"처럼 말할 수 있어요.`,
+        : '의미는 통했어요. 조금 더 구체적인 표현을 쓰면 더 자연스러워요.'),
+      correction: coaching ? coaching : (score >= 90 ? null : `더 자연스럽게는 "${naturalLine}"처럼 말할 수 있어요.`),
       naturalExpression: naturalLine,
       advanceToNext: true,
     }
   }
 
-  const target = input.preferredNatural || naturalLine || naturalExpression
   const compared = compareSpeech(input.userInput, target)
   const missingNote = compared.missing.length
     ? `빠진 핵심 표현: ${compared.missing.join(', ')}. ${target}처럼 말해 보세요.`
