@@ -49,6 +49,10 @@ const SCENARIO_KO: Record<string, { name: string; location: string }> = {
   'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa': { name: '탑승 게이트', location: '공항 출발 게이트' },
   'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb': { name: '호텔 체크아웃', location: '맨해튼 호텔 프런트' },
   'cccccccc-cccc-cccc-cccc-cccccccccccc': { name: '수하물 찾기', location: '공항 수하물 찾는 곳' },
+  'dddddddd-dddd-dddd-dddd-dddddddddddd': { name: '호텔 객실 요청', location: '맨해튼 호텔 프런트' },
+  'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee': { name: '공항 보안 검색', location: '공항 보안 검색대' },
+  'ffffffff-ffff-ffff-ffff-ffffffffffff': { name: '쇼핑 반품', location: '뉴욕 백화점' },
+  '12121212-1212-1212-1212-121212121212': { name: '식당 예약', location: '뉴욕 식당 전화 예약' },
 }
 
 const NPC_CARD_THEME: Record<string, { bg: string; border: string; accent: string }> = {
