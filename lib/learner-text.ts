@@ -60,3 +60,16 @@ export function hasNumber(text: string, mapToAsTwo = false) {
 export function numbersIn(text: string, mapToAsTwo = false) {
   return [...canonicalForMatch(text, { mapToAsTwo }).matchAll(/\b\d+\b/g)].map(match => match[0])
 }
+
+const COUNT_NOUN = /\b(bags?|people|person|persons|days?|nights?|weeks?|tickets?|seats?|shirts?|towels?|table|party)\b/i
+
+/** `to`/`for`는 개수를 말하는 짧은 답에서만 숫자로 본다. `I want to check out`의 to는 숫자가 아니다. */
+export function allowsCountHomophone(text: string) {
+  const trimmed = text.trim().toLowerCase().replace(/[.!?]+$/g, '')
+  if (/^(to|too|for)(\s+please)?$/.test(trimmed)) return true
+  return /\b(to|too|for)\b/i.test(text) && COUNT_NOUN.test(text)
+}
+
+export function allowsTimeHomophone(text: string) {
+  return /\b(for|to)\b/i.test(text) && /\b(am|pm|o'?clock)\b/i.test(text)
+}

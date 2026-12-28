@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { compareSpeech } from '@/lib/speak-feedback'
 import { markLocalMistakeMastered } from '@/lib/local-mistakes'
 
@@ -38,6 +38,12 @@ export default function ReviewDrill({ items, onClose, onMastered }: Props) {
   const [text, setText] = useState('')
   const [note, setNote] = useState<string | null>(null)
   const current = queue[index]
+
+  useEffect(() => {
+    // 듣기 기능이 없으면 버튼을 막지 않는다. 서버 HTML과 맞추려고 마운트 뒤에만 연다.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!('speechSynthesis' in window)) setHeard(true)
+  }, [current?.id, phase])
 
   if (!current) {
     return (
