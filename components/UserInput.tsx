@@ -10,6 +10,7 @@ type Props = {
   characterName?: string
   avatarEmoji?: string
   easyKeywords?: string[]
+  modelSentence?: string | null
   difficulty?: string
 }
 
@@ -55,8 +56,8 @@ const IS_MOBILE_UA = /Mobi|Android|iPhone|iPad/i
 // 60초 무음 자동 종료
 const SILENCE_TIMEOUT_MS = 60_000
 
-export default function UserInput({ hintTemplate, onSubmit, loading, disabled, characterName, avatarEmoji, easyKeywords, difficulty }: Props) {
-  const easyAnswer = easyKeywords && easyKeywords.length > 0 ? easyKeywords.join(' ') : ''
+export default function UserInput({ hintTemplate, onSubmit, loading, disabled, characterName, avatarEmoji, easyKeywords, modelSentence, difficulty }: Props) {
+  void easyKeywords
   const [value, setValue] = useState('')
   const [showHint, setShowHint] = useState(false)
   const [focused, setFocused] = useState(false)
@@ -119,8 +120,8 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
     e.preventDefault()
     if (!value.trim() || loading || disabled) return
     onSubmit(value.trim())
-    setValue(easyAnswer)
-    confirmedRef.current = easyAnswer
+    setValue('')
+    confirmedRef.current = ''
     setShowHint(false)
     stopListening()
   }
@@ -286,7 +287,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
         {hintTemplate && !showHint && difficulty !== 'hard' && (
           <button
             onClick={() => setShowHint(true)}
-            className="flex items-center gap-1 text-[11px] text-amber-400/45 hover:text-amber-400/80 transition-colors"
+            className="flex items-center gap-1 text-[12px] text-amber-300/80 hover:text-amber-200 transition-colors"
           >
             <span>💡</span>
             <span>힌트</span>
@@ -295,10 +296,29 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
         )}
       </div>
 
+      {/* 쉬운 모드: 따라 말할 문장 */}
+      {difficulty === 'easy' && modelSentence && (
+        <div className="px-4 py-2 bg-emerald-950/20 border-b border-emerald-800/15">
+          <p className="text-emerald-100/80 text-[11px] tracking-wide mb-1">따라 말할 문장</p>
+          <p className="text-emerald-50 text-[13px] leading-relaxed break-words">{modelSentence}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setValue(modelSentence)
+              confirmedRef.current = modelSentence
+              inputRef.current?.focus()
+            }}
+            className="mt-1.5 text-[11px] font-bold text-emerald-200/80 hover:text-emerald-100"
+          >
+            문장 넣기
+          </button>
+        </div>
+      )}
+
       {/* 힌트 */}
       {showHint && hintTemplate && (
         <div className="px-4 py-2 bg-amber-950/20 border-b border-amber-800/15">
-          <p className="text-amber-300/60 text-[12px] leading-relaxed">💡 {hintTemplate}</p>
+          <p className="text-amber-100 text-[13px] leading-relaxed break-words">💡 {hintTemplate}</p>
         </div>
       )}
 

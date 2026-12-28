@@ -1,3 +1,5 @@
+import { compareSpeech } from '@/lib/speak-feedback'
+
 type LocalEvalInput = {
   userInput: string
   expectedKeywords: string[]
@@ -6,6 +8,228 @@ type LocalEvalInput = {
   attempt: number
   maxAttempts: number
   difficulty: string
+  preferredNatural?: string | null
+  npcLine?: string | null
+}
+
+function samePhrase(a: string, b: string) {
+  const clean = (value: string) => value.toLowerCase().replace(/[^a-z0-9'\s]/g, ' ').replace(/\s+/g, ' ').trim()
+  return Boolean(a && b && clean(a) === clean(b))
+}
+
+const STOPWORDS = new Set([
+  'a', 'an', 'the', 'please', 'i', 'id', 'im', 'ill', 'ive', 'can', 'could', 'would', 'should',
+  'like', 'have', 'has', 'had', 'to', 'for', 'my', 'me', 'you', 'your', 'yours', 'is', 'it', 'its',
+  'this', 'that', 'just', 'thank', 'thanks', 'okay', 'ok', 'sure', 'of', 'and', 'or',
+  'with', 'some', 'get', 'want', 'need', 'do', 'does', 'did', 'be', 'am', 'are', 'was', 'were',
+  'will', 'there', 'too', 'so', 'very', 'really', 'much', 'many', 'any', 'all', 'not',
+])
+
+const CONFLICT_GROUPS = [
+  ['window', 'aisle'],
+  ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+  ['hot', 'iced', 'cold', 'warm'],
+  ['small', 'medium', 'large', 'xl'],
+  ['cash', 'card', 'credit', 'debit'],
+  ['together', 'separately', 'split'],
+  ['black', 'white', 'navy', 'blue', 'red'],
+  ['water', 'coke', 'coffee', 'juice', 'tea', 'latte', 'americano', 'cappuccino'],
+  ['pasta', 'burger'],
+  ['tourism', 'business', 'vacation'],
+  ['jacket', 'shirt', 'pants', 'shoes', 'sneakers', 'dress'],
+  ['oat', 'regular'],
+  ['refund', 'exchange'],
+  ['eggs', 'oatmeal'],
+  ['coffee', 'tea'],
+  ['sleeve', 'lid'],
+  ['straw', 'stirrer'],
+  ['arriving', 'departing', 'arrival', 'departure'],
+  ['sandwich', 'pasta'],
+  ['phone', 'bag', 'wallet'],
+  ['won', 'dollars', 'euros'],
+  ['pasta', 'salad'],
+  ['water', 'snack'],
+  ['data', 'calls'],
+  ['regular', 'express'],
+  ['shirts', 'jacket', 'pants'],
+  ['lost', 'extra'],
+  ['hotel', 'airport', 'station', 'times'],
+  ['headache', 'cold', 'fever', 'cough'],
+  ['subway', 'museum'],
+  ['walk', 'taxi'],
+  ['same', 'else'],
+  ['bus', 'boat', 'flight'],
+  ['wait', 'leave'],
+  ['face', 'body'],
+  ['vegetarian', 'meat'],
+  ['30', '50', 'thirty', 'fifty'],
+  ['shuttle', 'taxi'],
+  ['pasta', 'salad', 'burger'],
+  ['overnight', 'hourly'],
+  ['valet', 'self'],
+  ['inside', 'outside'],
+  ['perfume', 'chocolate'],
+  ['quieter', 'earplugs'],
+]
+
+function tokenize(text: string) {
+  return text.toLowerCase().replace(/[^a-z0-9'\s]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean)
+}
+
+function contentTokens(text: string) {
+  return tokenize(text).filter(token => !STOPWORDS.has(token.replace(/'/g, '')) && token.length > 1)
+}
+
+function hasConflict(userInput: string, candidate: string) {
+  const user = new Set(tokenize(userInput))
+  const cand = new Set(tokenize(candidate))
+  for (const group of CONFLICT_GROUPS) {
+    const userHits = group.filter(item => user.has(item))
+    const candHits = group.filter(item => cand.has(item))
+    if (userHits.length && candHits.length && !userHits.some(item => candHits.includes(item))) {
+      return true
+    }
+  }
+
+  const userYes = user.has('yes')
+  const userNo = user.has('no') || user.has('nothing') || user.has('none')
+  const candYes = cand.has('yes')
+  const candNo = cand.has('no') || cand.has('nothing') || cand.has('none')
+  if ((userYes && candNo && !candYes) || (userNo && candYes && !candNo)) return true
+
+  const userHere = /\bfor here\b/.test(userInput.toLowerCase())
+  const userToGo = /\bto go\b/.test(userInput.toLowerCase())
+  const candHere = /\bfor here\b/.test(candidate.toLowerCase())
+  const candToGo = /\bto go\b/.test(candidate.toLowerCase())
+  if ((userHere && candToGo) || (userToGo && candHere)) return true
+
+  const userNoMilk = /\bno milk\b/.test(userInput.toLowerCase()) || /\bwithout milk\b/.test(userInput.toLowerCase())
+  const candMilkChoice = /\b(oat|regular) milk\b/.test(candidate.toLowerCase())
+  if (userNoMilk && candMilkChoice) return true
+
+  const userCarry = /\bcarry-?on\b/.test(userInput.toLowerCase()) || /\bno bags\b/.test(userInput.toLowerCase())
+  const candChecked = /\bcheck(?:ed|ing)?\b/.test(candidate.toLowerCase()) && /\bbags?\b/.test(candidate.toLowerCase())
+  return userCarry && candChecked
+}
+
+function preservesMeaning(userInput: string, candidate: string) {
+  if (!candidate.trim() || hasConflict(userInput, candidate)) return false
+  const userContent = contentTokens(userInput)
+  const candidateTokens = new Set(contentTokens(candidate))
+  if (!userContent.length) {
+    return contentTokens(candidate).length === 0
+  }
+  return userContent.some(token => candidateTokens.has(token))
+}
+
+function polishLearnerPhrase(userInput: string) {
+  const raw = userInput.trim().replace(/\s+/g, ' ')
+  if (!raw) return raw
+
+  let text = raw.charAt(0).toUpperCase() + raw.slice(1)
+  text = text.replace(/[.!?]+$/, '')
+  const lower = text.toLowerCase().replace(/,/g, ' ').replace(/\s+/g, ' ').trim()
+  const question = /\?$/.test(raw.trim()) || /^(can|could|would|may|do|does|is|are|what|where|how)\b/i.test(raw.trim())
+
+  if (/^table for /.test(lower)) {
+    text = `A table for ${lower.replace(/^table for /, '')}`
+  } else if (/^(window|aisle)( seat)?( please)?$/.test(lower)) {
+    const seat = lower.startsWith('window') ? 'window' : 'aisle'
+    text = `Could I get ${seat === 'aisle' ? 'an' : 'a'} ${seat} seat`
+  } else if (/^just one( thank you)?$/.test(lower)) {
+    text = 'A table for one'
+  } else if (/^(small|medium|large)( please)?$/.test(lower)) {
+    text = `Could I get a ${lower.split(' ')[0]}`
+  } else if (/^(hot|iced)( please)?$/.test(lower)) {
+    text = `Could I get that ${lower.split(' ')[0]}`
+  } else if (/^(card|cash)$/.test(lower)) {
+    text = `${lower.charAt(0).toUpperCase()}${lower.slice(1)}, please`
+  } else if (/^for here( please)?$/.test(lower)) {
+    text = "I'll have it for here"
+  } else if (/^to go( please)?$/.test(lower)) {
+    text = "I'll take it to go"
+  } else if (/^no milk( please)?$/.test(lower)) {
+    text = 'No milk, please'
+  } else if (/^(regular|oat) milk( please)?$/.test(lower)) {
+    text = `${lower.startsWith('oat') ? 'Oat' : 'Regular'} milk is fine`
+  } else if (/^separately( please)?$/.test(lower)) {
+    text = 'Separate checks, please'
+  } else if (/^together( please)?$/.test(lower)) {
+    text = 'One check is fine'
+  } else if (/^i would like to wait( please)?$/.test(lower)) {
+    text = 'I would like to wait'
+  } else if (/^i would like to leave my bags( please)?$/.test(lower)) {
+    text = 'I would like to leave my bags'
+  } else if (/^spf (30|50)( please)?$/.test(lower)) {
+    text = `SPF ${lower.includes('50') ? '50' : '30'}, please`
+  } else if (/^for my (face|body)( please)?$/.test(lower)) {
+    text = `For my ${lower.includes('body') ? 'body' : 'face'}, please`
+  } else if (/^i would like vegetarian food( please)?$/.test(lower)) {
+    text = 'I would like vegetarian food'
+  } else if (/^i eat meat( please)?$/.test(lower)) {
+    text = 'I eat meat'
+  } else if (/^the same drink( please)?$/.test(lower)) {
+    text = 'The same drink, please'
+  } else if (/^something else( please)?$/.test(lower)) {
+    text = 'Something else, please'
+  } else if (/^could i get a refill( please)?$/.test(lower)) {
+    text = 'Could I get a refill, please'
+  } else if (/^(overnight|hourly) parking( please)?$/.test(lower)) {
+    text = `${lower.startsWith('hourly') ? 'Hourly' : 'Overnight'} parking, please`
+  } else if (/^(valet|self) parking( please)?$/.test(lower)) {
+    text = `${lower.startsWith('self') ? 'Self' : 'Valet'} parking, please`
+  } else if (/^(inside|outside)( please)?$/.test(lower)) {
+    text = `${lower.startsWith('outside') ? 'Outside' : 'Inside'}, please`
+  } else if (/^(small|large) bandages( please)?$/.test(lower)) {
+    text = `${lower.startsWith('large') ? 'Large' : 'Small'} bandages, please`
+  } else if (/^a quieter room( please)?$/.test(lower)) {
+    text = 'A quieter room, please'
+  } else if (/^earplugs( please)?$/.test(lower)) {
+    text = 'Earplugs, please'
+  } else if (/^i am looking for (perfume|chocolate)( please)?$/.test(lower)) {
+    text = `I am looking for ${lower.includes('chocolate') ? 'chocolate' : 'perfume'}, please`
+  } else if (/^a (small|large) size( please)?$/.test(lower)) {
+    text = `A ${lower.includes('large') ? 'large' : 'small'} size, please`
+  } else if (/^yes,? the cake( please)?$/.test(lower)) {
+    text = 'Yes, the cake, please'
+  } else if (/^i am arriving\.?$/.test(lower) || /^i'm arriving\.?$/.test(lower)) {
+    text = 'I am arriving today'
+  } else if (/^i am departing\.?$/.test(lower) || /^i'm departing\.?$/.test(lower)) {
+    text = 'I am departing today'
+  } else if (/^i found it\.?$/.test(lower)) {
+    text = 'Yes, I found it'
+  } else if (/^it'?s (.+)$/.test(lower)) {
+    text = `My name is ${lower.replace(/^it'?s /, '')}`
+  } else if (/^no thank you$/.test(lower) || /^no thanks$/.test(lower)) {
+    text = 'No, thank you'
+  } else if (/^thank you$/.test(lower) || /^thanks$/.test(lower)) {
+    text = 'Thank you so much'
+  }
+
+  if (!/\bplease\b/i.test(text) && !/^no,/i.test(text) && !/^thank you/i.test(text)) {
+    text = `${text}, please`
+  }
+  const ask = question || /^(can|could|would|may|do|does|is|are|what|where|how)\b/i.test(text)
+  text += ask ? '?' : (raw.trim().endsWith('!') ? '!' : '.')
+
+  if (!samePhrase(text, userInput)) return text
+  return userInput.trim()
+}
+
+export function pickNaturalExpression(userInput: string, suggested: string, preferred?: string | null) {
+  const options = [preferred, suggested]
+    .map(value => (value || '').trim())
+    .filter(Boolean)
+
+  for (const option of options) {
+    if (!samePhrase(option, userInput) && preservesMeaning(userInput, option)) {
+      return option
+    }
+  }
+
+  const polished = polishLearnerPhrase(userInput)
+  if (polished && !samePhrase(polished, userInput)) return polished
+  return polished || options[0] || suggested
 }
 
 export type LocalEvalResult = {
@@ -19,6 +243,13 @@ export type LocalEvalResult = {
   advanceToNext: boolean
 }
 
+const FILLER_KEYWORDS = new Set([
+  'a', 'an', 'the', 'please', 'thank', 'thanks', 'thank you', 'okay', 'ok', 'sure',
+  'yes', 'no', 'here', 'to', 'at', 'by', 'for', 'on', 'of', 'and', 'or', 'just',
+])
+
+const YES_NO_WORDS = new Set(['yes', 'no', 'yeah', 'yep', 'nope', 'sure', 'okay', 'ok'])
+
 function normalize(str: string) {
   return str
     .toLowerCase()
@@ -28,18 +259,66 @@ function normalize(str: string) {
     .trim()
 }
 
-function keywordUsed(userInput: string, keywords: string[], hintTemplate: string | null) {
-  const inputLower = userInput.toLowerCase()
-  const inputNorm = normalize(inputLower)
+function phraseMatches(input: string, keyword: string) {
+  const hay = ` ${normalize(input)} `
+  const needle = normalize(keyword)
+  if (!needle) {
+    const raw = keyword.toLowerCase().trim()
+    if (!raw) return false
+    return new RegExp(`(?:^|\\s)${raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|\\s)`).test(
+      ` ${input.toLowerCase().replace(/[^a-z0-9'\s]/g, ' ').replace(/\s+/g, ' ').trim()} `,
+    )
+  }
+  return hay.includes(` ${needle} `)
+}
+
+function isFillerKeyword(keyword: string) {
+  const norm = normalize(keyword) || keyword.toLowerCase().trim()
+  return FILLER_KEYWORDS.has(norm) || FILLER_KEYWORDS.has(keyword.toLowerCase().trim())
+}
+
+function looksLikeYesNo(npcLine?: string | null, hintTemplate?: string | null) {
+  const text = `${npcLine ?? ''} ${hintTemplate ?? ''}`.toLowerCase()
+  return /\b(would you|do you|did you|are you|is that|can i|could you|shall i)\b/.test(text)
+    || /여부|필요한지|할지|인지/.test(hintTemplate ?? '')
+}
+
+function looksLikeAck(hintTemplate?: string | null, npcLine?: string | null) {
+  const hint = hintTemplate ?? ''
+  if (/알겠다고|이해했다고|감사|작별|확인했다고|괜찮다고|받으며|기다린다고|서명하겠다고/.test(hint)) return true
+  const line = (npcLine ?? '').toLowerCase()
+  return /^(okay|please|here is|have a|enjoy|thank you|feel better|take care)/.test(line)
+    || /\b(have a|enjoy your|feel better|safe travels)\b/.test(line)
+}
+
+function looksLikeHandoff(userInput: string) {
+  return /\b(here you go|here it is|here they are|here is|here are)\b/i.test(userInput)
+}
+
+export function keywordUsed(
+  userInput: string,
+  keywords: string[],
+  hintTemplate: string | null,
+  npcLine?: string | null,
+) {
   const safeKeywords = keywords.length > 0
     ? keywords
     : (hintTemplate?.match(/\b[a-zA-Z]{4,}\b/g) ?? []).map(w => w.toLowerCase())
 
-  return safeKeywords.some(k => {
-    const kNorm = normalize(k)
-    if (!kNorm) return false
-    return inputNorm.includes(kNorm) || inputLower.includes(k.toLowerCase())
-  })
+  const matched = safeKeywords.filter(keyword => phraseMatches(userInput, keyword))
+  if (!matched.length) return false
+
+  const contentKeywords = safeKeywords.filter(keyword => !isFillerKeyword(keyword))
+  if (contentKeywords.length === 0) return true
+  if (matched.some(keyword => !isFillerKeyword(keyword))) return true
+
+  const saidYesNo = tokenize(userInput).some(token => YES_NO_WORDS.has(token))
+  if (saidYesNo && looksLikeYesNo(npcLine, hintTemplate)) return true
+
+  const saidAck = matched.some(keyword => /^(okay|ok|sure|thank|thanks|thank you|yes|fine|great)$/i.test(keyword.trim()) || keyword.toLowerCase().includes('thank'))
+  if (saidAck && looksLikeAck(hintTemplate, npcLine)) return true
+
+  return looksLikeHandoff(userInput) && /\b(passport|boarding|receipt|ticket|here)\b/i.test(`${npcLine ?? ''} ${hintTemplate ?? ''} ${keywords.join(' ')}`)
 }
 
 function englishWordCount(text: string) {
@@ -67,7 +346,7 @@ const NPC_RETRY: Record<string, string> = {
 }
 
 export function evaluateLocally(input: LocalEvalInput): LocalEvalResult {
-  const used = keywordUsed(input.userInput, input.expectedKeywords, input.hintTemplate)
+  const used = keywordUsed(input.userInput, input.expectedKeywords, input.hintTemplate, input.npcLine)
   const words = englishWordCount(input.userInput)
   const naturalExpression = input.expectedKeywords[0]
     ? `I'd like to say: ${input.hintTemplate?.replace(/👉.*/, '').trim() || input.expectedKeywords.slice(0, 3).join(' ')}`
@@ -79,9 +358,13 @@ export function evaluateLocally(input: LocalEvalInput): LocalEvalResult {
     ?.replace(/["“”]/g, '')
     .split('/')[0]
     ?.trim() || input.expectedKeywords.slice(0, 4).join(' ')
+  const naturalLine = pickNaturalExpression(input.userInput, cleanedNatural, input.preferredNatural)
 
   const generous = input.difficulty === 'easy'
-  const communicative = used || (generous && words >= 1) || words >= 3
+  const hintWords = contentTokens(input.hintTemplate ?? '')
+  const userWords = new Set(contentTokens(input.userInput))
+  const overlapsHint = hintWords.some(token => userWords.has(token))
+  const communicative = used || (generous && words >= 2 && overlapsHint)
   const isLast = input.attempt >= input.maxAttempts
 
   if (communicative) {
@@ -94,20 +377,26 @@ export function evaluateLocally(input: LocalEvalInput): LocalEvalResult {
       feedback: used
         ? '잘 전달됐어요! 이 정도면 현지에서도 대화가 이어집니다.'
         : '의미는 통했어요. 조금 더 구체적인 표현을 쓰면 더 자연스러워요.',
-      correction: score >= 90 ? null : `더 자연스럽게는 "${cleanedNatural}"처럼 말할 수 있어요.`,
-      naturalExpression: cleanedNatural,
+      correction: score >= 90 ? null : `더 자연스럽게는 "${naturalLine}"처럼 말할 수 있어요.`,
+      naturalExpression: naturalLine,
       advanceToNext: true,
     }
   }
+
+  const target = input.preferredNatural || naturalLine || naturalExpression
+  const compared = compareSpeech(input.userInput, target)
+  const missingNote = compared.missing.length
+    ? `빠진 핵심 표현: ${compared.missing.join(', ')}. ${target}처럼 말해 보세요.`
+    : `이렇게 말해 보세요: ${target}`
 
   return {
     goalAchieved: false,
     partialPass: false,
     score: 10,
     npcResponse: NPC_RETRY[input.npcName] ?? "Sorry, I didn't quite catch that.",
-    feedback: '이 상황에 맞는 영어 표현이 필요해요. 힌트를 참고해서 다시 말해 보세요.',
-    correction: input.hintTemplate ? `힌트: ${input.hintTemplate}` : null,
-    naturalExpression: cleanedNatural || naturalExpression,
+    feedback: `이 상황에 맞는 영어 표현이 필요해요. ${missingNote}`,
+    correction: missingNote,
+    naturalExpression: target,
     advanceToNext: isLast,
   }
 }

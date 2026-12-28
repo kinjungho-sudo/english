@@ -7,6 +7,53 @@ export const SCENARIO_SLUG: Record<string, string> = {
   '55555555-5555-5555-5555-555555555555': 'taxi',
   '66666666-6666-6666-6666-666666666666': 'shopping',
   '77777777-7777-7777-7777-777777777777': 'pharmacy',
+  '88888888-8888-8888-8888-888888888888': 'takeout',
+  '99999999-9999-9999-9999-999999999999': 'immigration',
+  'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa': 'boarding',
+  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb': 'checkout',
+  'cccccccc-cccc-cccc-cccc-cccccccccccc': 'baggage',
+  'dddddddd-dddd-dddd-dddd-dddddddddddd': 'roomhelp',
+  'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee': 'security',
+  'ffffffff-ffff-ffff-ffff-ffffffffffff': 'return',
+  '12121212-1212-1212-1212-121212121212': 'reservation',
+  '13131313-1313-1313-1313-131313131313': 'cafepickup',
+  '14141414-1414-1414-1414-141414141414': 'airporttaxi',
+  '15151515-1515-1515-1515-151515151515': 'breakfast',
+  '16161616-1616-1616-1616-161616161616': 'lostfound',
+  '17171717-1717-1717-1717-171717171717': 'airportinfo',
+  '18181818-1818-1818-1818-181818181818': 'roomservice',
+  '19191919-1919-1919-1919-191919191919': 'cafewrong',
+  '20202020-2020-2020-2020-202020202020': 'taxilost',
+  '21212121-2121-2121-2121-212121212121': 'exchange',
+  '23232323-2323-2323-2323-232323232323': 'latecheckout',
+  '24242424-2424-2424-2424-242424242424': 'cstore',
+  '25252525-2525-2525-2525-252525252525': 'allergy',
+  '26262626-2626-2626-2626-262626262626': 'sim',
+  '27272727-2727-2727-2727-272727272727': 'laundry',
+  '28282828-2828-2828-2828-282828282828': 'lostkey',
+  '29292929-2929-2929-2929-292929292929': 'connection',
+  '30303030-3030-3030-3030-303030303030': 'taxichange',
+  '31313131-3131-3131-3131-313131313131': 'bagpickup',
+  '32323232-3232-3232-3232-323232323232': 'complaint',
+  '34343434-3434-3434-3434-343434343434': 'directions',
+  '35353535-3535-3535-3535-353535353535': 'cafewifi',
+  '36363636-3636-3636-3636-363636363636': 'taxiatm',
+  '37373737-3737-3737-3737-373737373737': 'delay',
+  '38383838-3838-3838-3838-383838383838': 'split',
+  '39393939-3939-3939-3939-393939393939': 'motion',
+  '40404040-4040-4040-4040-404040404040': 'wakeup',
+  '41414141-4141-4141-4141-414141414141': 'earlycheck',
+  '42424242-4242-4242-4242-424242424242': 'sunscreen',
+  '43434343-4343-4343-4343-434343434343': 'veg',
+  '45454545-4545-4545-4545-454545454545': 'shuttle',
+  '46464646-4646-4646-4646-464646464646': 'taxrefund',
+  '47474747-4747-4747-4747-474747474747': 'refill',
+  '48484848-4848-4848-4848-484848484848': 'parking',
+  '49494949-4949-4949-4949-494949494949': 'bandage',
+  '50505050-5050-5050-5050-505050505050': 'waitlist',
+  '51515151-5151-5151-5151-515151515151': 'quiet',
+  '52525252-5252-5252-5252-525252525252': 'duty',
+  '53535353-5353-5353-5353-535353535353': 'prescription',
 }
 
 export const NPC_SLUG: Record<string, string> = {
@@ -28,20 +75,18 @@ function getRestaurantScene(stepOrder: number, expression: Expression): string {
   if (expression === 'thinking' || expression === 'sad') return 'order-mistake'
 
   // Neutral — pick by dialogue step context
-  if (stepOrder >= 5) return 'cafe'          // bill / payment
+  if (stepOrder >= 8) return 'bill'          // check / payment / goodbye
+  if (stepOrder >= 5) return 'cafe'          // restroom / dessert / leftovers
   if (stepOrder === 4) return 'order-change' // dietary / modification
   return 'order'                             // greeting + ordering (steps 1-3)
 }
 
 // ─── Airport: combined scene images (character + background) ───────────────
 function getAirportScene(stepOrder: number, expression: Expression): string {
-  // Expression state (after AI feedback) takes priority
-  if (expression === 'okay' || expression === 'happy' || expression === 'surprised') return 'okay'
   if (expression === 'thinking' || expression === 'sad') return 'mistake'
 
-  // Neutral — pick by dialogue step context
-  if (stepOrder === 3) return 'bags'          // baggage
-  if (stepOrder >= 4) return 'boarding'       // seat preference / boarding pass
+  if (stepOrder === 3 || stepOrder === 4) return 'bags'  // baggage / liquids
+  if (stepOrder >= 5) return 'boarding'       // seat preference / boarding pass
   return 'main'                               // greeting / passport (steps 1-2)
 }
 
@@ -74,6 +119,54 @@ export function getSceneUrl(
     const scene = getAirportScene(stepOrder, expression)
     return `/assets/airport/${scene}.png`
   }
+
+  if (slug === 'takeout') return '/assets/restaurant/take-out.png'
+  if (slug === 'immigration') return '/assets/airport/carrier.png'
+  if (slug === 'boarding') return '/assets/airport/boarding.png'
+  if (slug === 'checkout') return '/assets/hotel/main.png'
+  if (slug === 'baggage') return '/assets/airport/bags.png'
+  if (slug === 'roomhelp') return '/assets/hotel/main.png'
+  if (slug === 'security') return '/assets/airport/main.png'
+  if (slug === 'return') return '/assets/shopping/main.png'
+  if (slug === 'reservation') return '/assets/restaurant/order.png'
+  if (slug === 'cafepickup') return '/assets/cafe/main.png'
+  if (slug === 'airporttaxi') return '/assets/taxi/main.png'
+  if (slug === 'breakfast') return '/assets/hotel/main.png'
+  if (slug === 'lostfound') return '/assets/airport/main.png'
+  if (slug === 'airportinfo') return '/assets/airport/main.png'
+  if (slug === 'roomservice') return '/assets/hotel/main.png'
+  if (slug === 'cafewrong') return '/assets/cafe/main.png'
+  if (slug === 'taxilost') return '/assets/taxi/main.png'
+  if (slug === 'exchange') return '/assets/airport/main.png'
+  if (slug === 'latecheckout') return '/assets/hotel/main.png'
+  if (slug === 'cstore') return '/assets/shopping/main.png'
+  if (slug === 'allergy') return '/assets/restaurant/order.png'
+  if (slug === 'sim') return '/assets/airport/main.png'
+  if (slug === 'laundry') return '/assets/hotel/main.png'
+  if (slug === 'lostkey') return '/assets/hotel/main.png'
+  if (slug === 'connection') return '/assets/airport/main.png'
+  if (slug === 'taxichange') return '/assets/taxi/main.png'
+  if (slug === 'bagpickup') return '/assets/hotel/main.png'
+  if (slug === 'complaint') return '/assets/restaurant/order.png'
+  if (slug === 'directions') return '/assets/hotel/main.png'
+  if (slug === 'cafewifi') return '/assets/cafe/main.png'
+  if (slug === 'taxiatm') return '/assets/taxi/main.png'
+  if (slug === 'delay') return '/assets/airport/boarding.png'
+  if (slug === 'split') return '/assets/restaurant/bill.png'
+  if (slug === 'motion') return '/assets/pharmacy/main.png'
+  if (slug === 'wakeup') return '/assets/hotel/main.png'
+  if (slug === 'earlycheck') return '/assets/hotel/main.png'
+  if (slug === 'sunscreen') return '/assets/pharmacy/main.png'
+  if (slug === 'veg') return '/assets/restaurant/order.png'
+  if (slug === 'shuttle') return '/assets/airport/main.png'
+  if (slug === 'taxrefund') return '/assets/shopping/main.png'
+  if (slug === 'refill') return '/assets/cafe/main.png'
+  if (slug === 'parking') return '/assets/hotel/main.png'
+  if (slug === 'bandage') return '/assets/pharmacy/main.png'
+  if (slug === 'waitlist') return '/assets/restaurant/order.png'
+  if (slug === 'quiet') return '/assets/hotel/main.png'
+  if (slug === 'duty') return '/assets/airport/main.png'
+  if (slug === 'prescription') return '/assets/pharmacy/main.png'
 
   if (FLAT_IMAGE_SCENARIOS.has(slug) || ['hotel', 'cafe', 'taxi', 'shopping', 'pharmacy'].includes(slug)) {
     return getFlatSceneUrl(slug, expression)

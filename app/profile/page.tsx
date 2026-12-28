@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import ProfileClient from './ProfileClient'
 import { hasSupabaseConfig, LOCAL_GUEST_ID, LOCAL_GUEST_NAME } from '@/lib/config'
-import { STATIC_SCENARIOS } from '@/lib/scenarios/data'
+import { STATIC_SCENARIOS, mergeScenarioCatalog } from '@/lib/scenarios/data'
 
 export default async function ProfilePage() {
   if (!hasSupabaseConfig()) {
@@ -46,7 +46,7 @@ export default async function ProfilePage() {
       progress={progress ?? []}
       mastered={mastered ?? []}
       unmastered={allMistakes ?? []}
-      scenarios={scenarios?.length ? scenarios : STATIC_SCENARIOS}
+      scenarios={mergeScenarioCatalog(scenarios)}
       activityDates={(profile as { activity_dates?: string[] })?.activity_dates ?? []}
       streak={(profile as { streak_count?: number })?.streak_count ?? 0}
     />

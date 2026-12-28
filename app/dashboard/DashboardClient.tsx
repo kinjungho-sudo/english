@@ -7,11 +7,13 @@ import { useRouter } from 'next/navigation'
 import { getLevelInfo, calculateXP } from '@/lib/levels'
 import OnboardingModal from '@/components/OnboardingModal'
 import ActivityCalendar from '@/components/ActivityCalendar'
-import type { Scenario, UserProgress, UserMistake } from '@/lib/scenarios/data'
+import { getStaticSteps, SCENARIO_KO, type Scenario, type UserProgress, type UserMistake } from '@/lib/scenarios/data'
 import { getSceneUrl } from '@/lib/assets'
 import type { User } from '@supabase/supabase-js'
 import { hasSupabaseConfig } from '@/lib/config'
 import { readLocalProgress } from '@/lib/local-progress'
+import { readLocalMistakes } from '@/lib/local-mistakes'
+import ReviewDrill from '@/components/ReviewDrill'
 
 type Props = {
   user: User
@@ -36,16 +38,6 @@ const DIFFICULTIES = [
 const AVATARS = ['🧑‍💼', '👩‍✈️', '🧑‍🍳', '🧝', '🦸', '🧙', '👨‍🎓', '🧑‍🚀']
 
 // Accent colors match .dialogue-nameplate-* in globals.css
-const SCENARIO_KO: Record<string, { name: string; location: string }> = {
-  '11111111-1111-1111-1111-111111111111': { name: '식당', location: '뉴욕의 붐비는 식당' },
-  '22222222-2222-2222-2222-222222222222': { name: '공항 체크인', location: '공항 체크인 카운터' },
-  '33333333-3333-3333-3333-333333333333': { name: '호텔 체크인', location: '맨해튼 호텔 프런트' },
-  '44444444-4444-4444-4444-444444444444': { name: '카페 주문', location: '시애틀의 아늑한 카페' },
-  '55555555-5555-5555-5555-555555555555': { name: '택시', location: '뉴욕 거리의 택시' },
-  '66666666-6666-6666-6666-666666666666': { name: '쇼핑', location: '뉴욕 백화점' },
-  '77777777-7777-7777-7777-777777777777': { name: '약국', location: '샌프란시스코 약국' },
-}
-
 const NPC_CARD_THEME: Record<string, { bg: string; border: string; accent: string }> = {
   SARAH: { bg: 'rgba(234,88,12,0.08)',   border: 'rgba(234,88,12,0.22)',   accent: '#ea580c' },
   MIKE:  { bg: 'rgba(37,99,235,0.08)',   border: 'rgba(37,99,235,0.22)',   accent: '#2563eb' },
@@ -66,6 +58,8 @@ export default function DashboardClient({ user, characterName: initialCharacterN
   const [streak, setStreak] = useState(0)
   const [activeDates, setActiveDates] = useState<string[]>([])
   const [localProgress, setLocalProgress] = useState<UserProgress[]>(progress)
+  const [localMistakes, setLocalMistakes] = useState<UserMistake[]>([])
+  const [drillOpen, setDrillOpen] = useState(false)
 
   // Settings state (mirrors profile)
   const [characterName, setCharacterName] = useState(initialCharacterName)
@@ -82,7 +76,10 @@ export default function DashboardClient({ user, characterName: initialCharacterN
     // Client-only onboarding flag — must not run during SSR
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!localStorage.getItem('sq_onboarded')) setShowOnboarding(true)
-    if (localPlay) setLocalProgress(readLocalProgress())
+    if (localPlay) {
+      setLocalProgress(readLocalProgress())
+      setLocalMistakes(readLocalMistakes())
+    }
   }, [localPlay])
 
   useEffect(() => {
@@ -144,7 +141,8 @@ export default function DashboardClient({ user, characterName: initialCharacterN
 
   const visibleProgress = localPlay ? localProgress : progress
   const progressMap = Object.fromEntries(visibleProgress.map(p => [p.scenario_id, p]))
-  const mistakeCountByScenario = unmastered.reduce<Record<string, number>>((acc, m) => {
+  const reviewMistakes = localPlay ? localMistakes : unmastered
+  const mistakeCountByScenario = reviewMistakes.reduce<Record<string, number>>((acc, m) => {
     acc[m.scenario_id] = (acc[m.scenario_id] ?? 0) + 1
     return acc
   }, {})
@@ -154,11 +152,11 @@ export default function DashboardClient({ user, characterName: initialCharacterN
   const xp = calculateXP(totalScore, mastered.length, completedCount)
   const levelInfo = getLevelInfo(xp)
 
-  const hasReviewItems = unmastered.length > 0
+  const hasReviewItems = reviewMistakes.length > 0
 
   const thisMonth = new Date().toISOString().slice(0, 7)
   const masteredThisMonth = mastered.filter(m => m.mastered_at?.startsWith(thisMonth)).length
-  const top3Mistakes = [...unmastered]
+  const top3Mistakes = [...reviewMistakes]
     .sort((a, b) => b.mistake_count - a.mistake_count)
     .slice(0, 3)
 
@@ -437,13 +435,21 @@ export default function DashboardClient({ user, characterName: initialCharacterN
             >
               <div className="flex items-center gap-3">
                 <span className="text-xl">🔄</span>
-                <div>
+                <div className="flex-1">
                   <p className="text-sm font-bold" style={{ color: '#fcd34d' }}>복습할 표현이 있어요!</p>
                   <p className="text-xs" style={{ color: 'rgba(245,158,11,0.55)' }}>
-                    이전에 틀렸던 표현 <strong style={{ color: '#fcd34d' }}>{unmastered.length}개</strong>가 우선 출제됩니다
+                    이전에 틀렸던 표현 <strong style={{ color: '#fcd34d' }}>{reviewMistakes.length}개</strong>를 듣고 따라 말한 뒤, 힌트 없이 말해 보세요
                   </p>
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setDrillOpen(true)}
+                className="mt-3 w-full py-2.5 rounded-xl font-black text-[13px]"
+                style={{ background: 'rgba(245,158,11,0.18)', color: '#fbbf24', border: '1px solid rgba(245,158,11,0.3)' }}
+              >
+                복습 시작
+              </button>
             </div>
           )}
 
@@ -474,7 +480,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                 <Link
                   key={scenario.id}
                   href={`/scenario/${scenario.id}`}
-                  className={`block rounded-2xl px-4 py-3 transition-all group relative overflow-hidden ${isCompleted ? 'animate-clear-glow' : ''}`}
+                  className={`block min-h-[72px] rounded-2xl px-4 py-3 transition-all group relative overflow-hidden ${isCompleted ? 'animate-clear-glow' : ''}`}
                   style={{
                     background: `radial-gradient(ellipse at 0% 50%, ${theme.bg} 0%, transparent 65%), rgba(17,24,39,0.9)`,
                     border: `1px solid ${isCompleted ? 'rgba(245,158,11,0.4)' : theme.border}`,
@@ -501,10 +507,10 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                     )}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                        <h2 className="font-bold group-hover:text-amber-300 transition-colors" style={{ color: 'rgba(255,255,255,0.94)' }}>
+                        <h2 className="font-bold leading-snug group-hover:text-amber-300 transition-colors" style={{ color: 'rgba(255,255,255,0.94)' }}>
                           {ko?.name ?? scenario.name}
                         </h2>
-                        <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.48)' }}>{scenario.name}</span>
+                        <span className="text-[11px] leading-snug break-words" style={{ color: 'rgba(255,255,255,0.48)' }}>{scenario.name}</span>
                         {reviewCount > 0 && (
                           <span
                             className="text-xs px-2 py-0.5 rounded-full"
@@ -514,7 +520,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                           </span>
                         )}
                       </div>
-                      <p className="text-xs" style={{ color: 'rgba(255,255,255,0.68)' }}>{ko?.location ?? scenario.location}</p>
+                      <p className="text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.72)' }}>{ko?.location ?? scenario.location}</p>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap" style={statusStyle}>
@@ -531,7 +537,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                       <div className="h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
                         <div
                           className="h-full rounded-full"
-                          style={{ width: `${(stepsCompleted / 5) * 100}%`, background: theme.accent, opacity: 0.75 }}
+                          style={{ width: `${Math.min(100, (stepsCompleted / Math.max(getStaticSteps(scenario.id).length, 1)) * 100)}%`, background: theme.accent, opacity: 0.75 }}
                         />
                       </div>
                     </div>
@@ -609,6 +615,18 @@ export default function DashboardClient({ user, characterName: initialCharacterN
             </div>
           )}
         </main>
+        {drillOpen && (
+          <ReviewDrill
+            items={reviewMistakes}
+            onClose={() => {
+              setDrillOpen(false)
+              if (localPlay) setLocalMistakes(readLocalMistakes())
+            }}
+            onMastered={() => {
+              if (localPlay) setLocalMistakes(readLocalMistakes())
+            }}
+          />
+        )}
       </div>
     </div>
   )

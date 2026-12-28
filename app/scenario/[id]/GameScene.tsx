@@ -7,12 +7,14 @@ import NPCDialogue from '@/components/NPCDialogue'
 import UserInput from '@/components/UserInput'
 import GameTutorial from '@/components/GameTutorial'
 import { getSceneUrl, getCharacterUrl, scoreToExpression } from '@/lib/assets'
-import type { Scenario, DialogueStep } from '@/lib/scenarios/data'
+import { SCENARIO_KO, type Scenario, type DialogueStep } from '@/lib/scenarios/data'
 import type { Expression } from '@/lib/assets'
 import type { ChatMessage } from '@/app/api/chat/route'
 import { sfxForScore, sfxAdvance, sfxWarmup } from '@/lib/sfx'
 import { useMute } from '@/lib/useMute'
 import { writeLocalProgress } from '@/lib/local-progress'
+import { markLocalMistakeMastered, readLocalMistakeStepIds, saveLocalMistake } from '@/lib/local-mistakes'
+import { compareSpeech } from '@/lib/speak-feedback'
 
 /* ─── 대화 히스토리 패널 ─── */
 type HistoryEntry = ChatMessage & { translation?: string; translating?: boolean }
@@ -180,6 +182,21 @@ function HistoryPanel({
                       </p>
                     )}
                   </button>
+                  {!isUser && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!('speechSynthesis' in window)) return
+                        window.speechSynthesis.cancel()
+                        const utter = new SpeechSynthesisUtterance(entry.content)
+                        utter.lang = 'en-US'
+                        window.speechSynthesis.speak(utter)
+                      }}
+                      className="text-[10px] text-white/40 hover:text-white/70 px-1"
+                    >
+                      다시 듣기
+                    </button>
+                  )}
                 </div>
               </div>
             )
@@ -210,6 +227,53 @@ const SCENE_FALLBACK_GRADIENT: Record<string, string> = {
   '55555555-5555-5555-5555-555555555555': 'from-yellow-900 via-zinc-950 to-black',
   '66666666-6666-6666-6666-666666666666': 'from-pink-950 via-rose-950 to-black',
   '77777777-7777-7777-7777-777777777777': 'from-teal-950 via-cyan-950 to-black',
+  '88888888-8888-8888-8888-888888888888': 'from-orange-950 via-amber-950 to-black',
+  '99999999-9999-9999-9999-999999999999': 'from-blue-950 via-sky-950 to-black',
+  'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa': 'from-blue-950 via-sky-950 to-black',
+  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb': 'from-purple-950 via-violet-950 to-black',
+  'cccccccc-cccc-cccc-cccc-cccccccccccc': 'from-blue-950 via-sky-950 to-black',
+  'dddddddd-dddd-dddd-dddd-dddddddddddd': 'from-purple-950 via-violet-950 to-black',
+  'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee': 'from-blue-950 via-sky-950 to-black',
+  'ffffffff-ffff-ffff-ffff-ffffffffffff': 'from-pink-950 via-rose-950 to-black',
+  '12121212-1212-1212-1212-121212121212': 'from-orange-950 via-amber-950 to-black',
+  '13131313-1313-1313-1313-131313131313': 'from-yellow-950 via-amber-950 to-black',
+  '14141414-1414-1414-1414-141414141414': 'from-yellow-900 via-zinc-950 to-black',
+  '15151515-1515-1515-1515-151515151515': 'from-purple-950 via-violet-950 to-black',
+  '16161616-1616-1616-1616-161616161616': 'from-blue-950 via-sky-950 to-black',
+  '17171717-1717-1717-1717-171717171717': 'from-blue-950 via-sky-950 to-black',
+  '18181818-1818-1818-1818-181818181818': 'from-purple-950 via-violet-950 to-black',
+  '19191919-1919-1919-1919-191919191919': 'from-yellow-950 via-amber-950 to-black',
+  '20202020-2020-2020-2020-202020202020': 'from-yellow-900 via-zinc-950 to-black',
+  '21212121-2121-2121-2121-212121212121': 'from-blue-950 via-sky-950 to-black',
+  '23232323-2323-2323-2323-232323232323': 'from-purple-950 via-violet-950 to-black',
+  '24242424-2424-2424-2424-242424242424': 'from-pink-950 via-rose-950 to-black',
+  '25252525-2525-2525-2525-252525252525': 'from-orange-950 via-amber-950 to-black',
+  '26262626-2626-2626-2626-262626262626': 'from-blue-950 via-sky-950 to-black',
+  '27272727-2727-2727-2727-272727272727': 'from-purple-950 via-violet-950 to-black',
+  '28282828-2828-2828-2828-282828282828': 'from-purple-950 via-violet-950 to-black',
+  '29292929-2929-2929-2929-292929292929': 'from-blue-950 via-sky-950 to-black',
+  '30303030-3030-3030-3030-303030303030': 'from-yellow-900 via-zinc-950 to-black',
+  '31313131-3131-3131-3131-313131313131': 'from-purple-950 via-violet-950 to-black',
+  '32323232-3232-3232-3232-323232323232': 'from-orange-950 via-amber-950 to-black',
+  '34343434-3434-3434-3434-343434343434': 'from-purple-950 via-violet-950 to-black',
+  '35353535-3535-3535-3535-353535353535': 'from-yellow-950 via-amber-950 to-black',
+  '36363636-3636-3636-3636-363636363636': 'from-yellow-900 via-zinc-950 to-black',
+  '37373737-3737-3737-3737-373737373737': 'from-blue-950 via-sky-950 to-black',
+  '38383838-3838-3838-3838-383838383838': 'from-orange-950 via-amber-950 to-black',
+  '39393939-3939-3939-3939-393939393939': 'from-teal-950 via-cyan-950 to-black',
+  '40404040-4040-4040-4040-404040404040': 'from-purple-950 via-violet-950 to-black',
+  '41414141-4141-4141-4141-414141414141': 'from-purple-950 via-violet-950 to-black',
+  '42424242-4242-4242-4242-424242424242': 'from-teal-950 via-cyan-950 to-black',
+  '43434343-4343-4343-4343-434343434343': 'from-orange-950 via-amber-950 to-black',
+  '45454545-4545-4545-4545-454545454545': 'from-blue-950 via-sky-950 to-black',
+  '46464646-4646-4646-4646-464646464646': 'from-pink-950 via-rose-950 to-black',
+  '47474747-4747-4747-4747-474747474747': 'from-yellow-950 via-amber-950 to-black',
+  '48484848-4848-4848-4848-484848484848': 'from-purple-950 via-violet-950 to-black',
+  '49494949-4949-4949-4949-494949494949': 'from-teal-950 via-cyan-950 to-black',
+  '50505050-5050-5050-5050-505050505050': 'from-orange-950 via-amber-950 to-black',
+  '51515151-5151-5151-5151-515151515151': 'from-purple-950 via-violet-950 to-black',
+  '52525252-5252-5252-5252-525252525252': 'from-blue-950 via-sky-950 to-black',
+  '53535353-5353-5353-5353-535353535353': 'from-teal-950 via-cyan-950 to-black',
 }
 
 const NPC_EMOJI: Record<string, string> = {
@@ -254,9 +318,18 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const { muted, toggle: toggleMute } = useMute()
   const difficulty = initialDifficulty
 
+  const [reviewIds, setReviewIds] = useState(mistakeStepIds)
+  useEffect(() => {
+    const local = readLocalMistakeStepIds(scenario.id)
+    if (!local.size) return
+    // 로컬 복습 목록은 브라우저에서만 읽는다.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReviewIds(new Set([...mistakeStepIds, ...local]))
+  }, [mistakeStepIds, scenario.id])
+
   const orderedSteps = [
-    ...steps.filter(s => mistakeStepIds.has(s.id)),
-    ...steps.filter(s => !mistakeStepIds.has(s.id)),
+    ...steps.filter(s => reviewIds.has(s.id)),
+    ...steps.filter(s => !reviewIds.has(s.id)),
   ]
 
   const [showIntro, setShowIntro] = useState(true)
@@ -288,6 +361,13 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const [lastUserLine, setLastUserLine] = useState('')
   const [lastPts, setLastPts] = useState(0)
   const [resultAdvances, setResultAdvances] = useState(false)
+  const [shadowOpen, setShadowOpen] = useState(false)
+  const [shadowText, setShadowText] = useState('')
+  const [shadowNote, setShadowNote] = useState<string | null>(null)
+  const [reviewPhase, setReviewPhase] = useState<'listen' | 'shadow' | 'speak'>('speak')
+  const [reviewHeard, setReviewHeard] = useState(false)
+  const [reviewText, setReviewText] = useState('')
+  const [reviewNote, setReviewNote] = useState<string | null>(null)
 
   const pendingScoreRef = useRef(0)
   const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -295,6 +375,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
 
   const currentStep = orderedSteps[currentIndex]
   const isLastStep = currentIndex === orderedSteps.length - 1
+  const isReviewStep = Boolean(currentStep && reviewIds.has(currentStep.id))
+  const reviewTarget = currentStep?.natural_expression ?? currentStep?.hint_template ?? ''
 
   // SSR과 첫 클라이언트 렌더는 기본 대사로 맞추고, 변형은 마운트 뒤에만 고른다.
   const [pickedLine, setPickedLine] = useState<{ stepId: string; line: string } | null>(null)
@@ -304,12 +386,13 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       setPickedLine(null)
       return
     }
-    const variants = currentStep.npc_line_variants ?? []
-    const all = variants.length > 0 ? [currentStep.npc_line, ...variants] : [currentStep.npc_line]
-    const line = all[Math.floor(Math.random() * all.length)] ?? currentStep.npc_line
-    // 대사 변형은 브라우저에서만 고른다. 서버 HTML과 첫 화면을 같게 유지한다.
-    setPickedLine({ stepId: currentStep.id, line })
-  }, [currentStep])
+    // 학습 중에는 힌트와 질문이 맞도록 기본 대사를 쓴다.
+    setPickedLine({ stepId: currentStep.id, line: currentStep.npc_line })
+    setReviewPhase(reviewIds.has(currentStep.id) ? 'listen' : 'speak')
+    setReviewHeard(false)
+    setReviewText('')
+    setReviewNote(null)
+  }, [currentStep, reviewIds])
   const currentNpcLine = pickedLine?.stepId === currentStep?.id
     ? pickedLine.line
     : (currentStep?.npc_line ?? '')
@@ -343,6 +426,12 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
     setLastUserLine('')
     setLastPts(0)
     setResultAdvances(false)
+    setShadowOpen(false)
+    setShadowText('')
+    setShadowNote(null)
+    setReviewHeard(false)
+    setReviewText('')
+    setReviewNote(null)
     setExpression('neutral')
     setSceneError(false)
     setCharError(false)
@@ -401,6 +490,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           scenarioId: scenario.id,
           expectedKeywords: currentStep.expected_keywords,
           hintTemplate: currentStep.hint_template,
+          naturalExpression: currentStep.natural_expression,
           npcName: scenario.npc_name,
           scenarioLocation: scenario.location,
           attempt: nextAttempt,
@@ -455,7 +545,21 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       setLastPts(pts)
       setResultAdvances(Boolean(data.advanceToNext))
       setShowResult(true)
+      setShadowOpen(false)
+      setShadowText('')
+      setShadowNote(null)
       pendingAdvanceRef.current = Boolean(data.advanceToNext)
+      if (data.goalAchieved) {
+        markLocalMistakeMastered(scenario.id, currentStep.id)
+      } else {
+        saveLocalMistake({
+          scenarioId: scenario.id,
+          stepId: currentStep.id,
+          wrongInput: userInput,
+          correctExpression: data.naturalExpression ?? currentStep.natural_expression ?? '',
+          context: currentNpcLine,
+        })
+      }
 
       // Update conversation history
       setConvHistory(prev => [
@@ -514,15 +618,16 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             {/* 인트로 정보 카드 */}
             <div className="relative shrink-0 px-5 pb-8 space-y-4 animate-fade-in-up" style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}>
               {/* 위치 레이블 */}
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: 'rgba(245,158,11,0.6)' }}>
-                {scenario.location}
+              <p className="text-[12px] font-bold tracking-wide" style={{ color: 'rgba(245,158,11,0.78)' }}>
+                {SCENARIO_KO[scenario.id]?.location ?? scenario.location}
               </p>
 
               {/* 시나리오 이름 */}
               <div>
                 <h1 className="text-3xl font-black text-white leading-tight" style={{ letterSpacing: '-0.03em' }}>
-                  {scenario.thumbnail} {scenario.name}
+                  {scenario.thumbnail} {SCENARIO_KO[scenario.id]?.name ?? scenario.name}
                 </h1>
+                <p className="mt-1 text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>{scenario.name}</p>
                 <p className="mt-2 text-sm" style={{ color: 'rgba(255,255,255,0.45)', lineHeight: '1.6' }}>
                   {NPC_PERSONALITY_KO[scenario.npc_name] ?? scenario.npc_personality}
                 </p>
@@ -538,8 +643,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               {/* 스텝 수 */}
               <p className="text-xs" style={{ color: 'rgba(255,255,255,0.25)' }}>
                 총 {orderedSteps.length}단계 대화
-                {mistakeStepIds.size > 0 && (
-                  <span className="ml-2 text-amber-400/60">🔄 복습 {mistakeStepIds.size}개 포함</span>
+                {reviewIds.size > 0 && (
+                  <span className="ml-2 text-amber-400/60">🔄 복습 {reviewIds.size}개 포함</span>
                 )}
               </p>
 
@@ -680,10 +785,12 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             </div>
           </div>
 
-          {mistakeStepIds.has(currentStep?.id) && (
+          {reviewIds.has(currentStep?.id) && (
             <div className="mt-3 inline-flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 rounded-full px-3 py-1">
               <span className="text-amber-400 text-[11px]">🔄</span>
-              <span className="text-amber-300/70 text-[11px] font-medium tracking-wide">복습 — 이전에 틀렸던 표현</span>
+              <span className="text-amber-300/70 text-[11px] font-medium tracking-wide">
+                복습 — {reviewPhase === 'listen' ? '먼저 듣기' : reviewPhase === 'shadow' ? '따라 말하기' : '힌트 없이 말하기'}
+              </span>
             </div>
           )}
         </div>}
@@ -692,7 +799,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
         {!showIntro && <div className="flex-1 min-h-0" />}
 
         {/* ── 하단 대화 영역 ── */}
-        {!showIntro && <div className="relative z-10 shrink-0 px-4 pb-5 space-y-2">
+        {!showIntro && <div className="relative z-10 shrink-0 px-4 pb-5 space-y-2" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
 
           {/* 시도 횟수 도트 — wrong(0~20)이고 아직 retry 가능할 때만 표시 */}
           {attempt > 0 && !npcResponse && !lastGoalAchieved && !showResult && (
@@ -771,13 +878,14 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               muted={muted}
               autoSpeak={npcReady && lineReady}
               difficulty={difficulty}
+              showControls={!showResult}
             />
           )}
 
           {/* 결과 카드 — 질문을 남기고, 다음 대화는 버튼을 눌러야 진행 */}
           {showResult && (
             <div
-              className="rounded-2xl px-4 py-3 space-y-2 animate-fade-in-up"
+              className="rounded-2xl px-4 py-3 space-y-2.5 animate-fade-in-up max-h-[46vh] overflow-y-auto"
               style={{
                 background: 'rgba(12,12,18,0.94)',
                 border: '1px solid rgba(245,158,11,0.28)',
@@ -788,8 +896,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                 <span className="text-[12px] font-black text-amber-300">+{lastPts}점</span>
               </div>
               <div>
-                <p className="text-[10px] tracking-wide text-white/40 mb-0.5">내가 한 말</p>
-                <p className="text-[13px] text-white/90 leading-relaxed">{lastUserLine}</p>
+                <p className="text-[11px] tracking-wide text-white/50 mb-0.5">내가 한 말</p>
+                <p className="text-[14px] text-white/95 leading-relaxed break-words">{lastUserLine}</p>
               </div>
               <span
                 className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold"
@@ -800,10 +908,58 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               >
                 {resultJudgment(lastGoalAchieved, lastScore)}
               </span>
+              {!lastGoalAchieved && lastNaturalExpression && (
+                <p className="text-[12px] text-amber-100/80 leading-relaxed">
+                  {compareSpeech(lastUserLine, lastNaturalExpression).message}
+                </p>
+              )}
               {lastNaturalExpression && (
                 <div>
-                  <p className="text-[10px] tracking-wide text-white/40 mb-0.5">더 자연스러운 문장</p>
-                  <p className="text-[13px] text-white/85 leading-relaxed">{lastNaturalExpression}</p>
+                  <p className="text-[11px] tracking-wide text-white/50 mb-0.5">더 자연스러운 문장</p>
+                  <p className="text-[14px] text-white/90 leading-relaxed break-words">{lastNaturalExpression}</p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (muted || !('speechSynthesis' in window)) return
+                        window.speechSynthesis.cancel()
+                        const utter = new SpeechSynthesisUtterance(lastNaturalExpression)
+                        utter.lang = 'en-US'
+                        window.speechSynthesis.speak(utter)
+                      }}
+                      className="text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/70"
+                    >
+                      이 문장 듣기
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShadowOpen(open => !open)}
+                      className="text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/70"
+                    >
+                      따라 말하기
+                    </button>
+                  </div>
+                  {shadowOpen && (
+                    <div className="mt-2 space-y-1.5">
+                      <input
+                        value={shadowText}
+                        onChange={e => {
+                          setShadowText(e.target.value)
+                          setShadowNote(null)
+                        }}
+                        placeholder="자연스러운 문장을 따라 말해 보세요"
+                        className="game-input w-full px-3 py-2 rounded-lg bg-white/5 text-[13px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShadowNote(compareSpeech(shadowText, lastNaturalExpression).message)}
+                        className="text-[11px] font-bold text-amber-300"
+                      >
+                        {shadowNote && shadowNote !== '잘 따라 말했어요.' ? '한 번 더 확인' : '확인'}
+                      </button>
+                      {shadowNote && <p className="text-[11px] text-white/60 leading-relaxed">{shadowNote}</p>}
+                    </div>
+                  )}
                 </div>
               )}
               <button
@@ -814,7 +970,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                     setExpression('neutral')
                   }
                 }}
-                className="w-full py-2.5 rounded-xl font-black text-[13px] tracking-wide"
+                className="w-full min-h-[44px] py-2.5 rounded-xl font-black text-[14px] tracking-wide"
                 style={{
                   background: 'linear-gradient(135deg, #f59e0b, #d97706)',
                   color: '#000',
@@ -825,18 +981,98 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             </div>
           )}
 
+          {isReviewStep && !npcResponse && !showResult && reviewPhase !== 'speak' && (
+            <div className="rounded-2xl px-4 py-3 space-y-2" style={{ background: 'rgba(12,12,18,0.92)', border: '1px solid rgba(245,158,11,0.22)' }}>
+              {reviewPhase === 'listen' && (
+                <>
+                  <p className="text-[12px] text-white/70">복습 1 · 먼저 들어 보세요</p>
+                  <p className="text-[14px] text-emerald-100 leading-relaxed">{reviewTarget}</p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!('speechSynthesis' in window)) return
+                        window.speechSynthesis.cancel()
+                        const utter = new SpeechSynthesisUtterance(reviewTarget)
+                        utter.lang = 'en-US'
+                        utter.rate = 0.75
+                        window.speechSynthesis.speak(utter)
+                        setReviewHeard(true)
+                      }}
+                      className="text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/70"
+                    >
+                      천천히 듣기
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!('speechSynthesis' in window)) return
+                        window.speechSynthesis.cancel()
+                        const utter = new SpeechSynthesisUtterance(reviewTarget)
+                        utter.lang = 'en-US'
+                        window.speechSynthesis.speak(utter)
+                        setReviewHeard(true)
+                      }}
+                      className="text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/70"
+                    >
+                      이 문장 듣기
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!reviewHeard}
+                    onClick={() => setReviewPhase('shadow')}
+                    className="w-full py-2 rounded-xl font-black text-[13px] disabled:opacity-30"
+                    style={{ background: '#f59e0b', color: '#000' }}
+                  >
+                    따라 말하기
+                  </button>
+                </>
+              )}
+              {reviewPhase === 'shadow' && (
+                <>
+                  <p className="text-[12px] text-white/70">복습 2 · 따라 말해 보세요</p>
+                  <p className="text-[14px] text-emerald-100 leading-relaxed">{reviewTarget}</p>
+                  <input
+                    value={reviewText}
+                    onChange={e => { setReviewText(e.target.value); setReviewNote(null) }}
+                    placeholder="들은 문장을 따라 말해 보세요"
+                    className="game-input w-full px-3 py-2 rounded-lg bg-white/5 text-[13px]"
+                  />
+                  {reviewNote && <p className="text-[11px] text-amber-100/80 leading-relaxed">{reviewNote}</p>}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const result = compareSpeech(reviewText, reviewTarget)
+                      setReviewNote(result.message)
+                      if (result.ok) {
+                        setReviewPhase('speak')
+                        setReviewText('')
+                        setReviewNote(null)
+                      }
+                    }}
+                    className="w-full py-2 rounded-xl font-black text-[13px]"
+                    style={{ background: '#f59e0b', color: '#000' }}
+                  >
+                    {reviewNote && reviewNote !== '잘 따라 말했어요.' ? '한 번 더 확인' : '확인'}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
           {/* 유저 입력 */}
-          {!npcResponse && !showResult && (
+          {!npcResponse && !showResult && (!isReviewStep || reviewPhase === 'speak') && (
             <UserInput
-              key={currentStep.id}
-              hintTemplate={currentStep.hint_template}
+              key={`${currentStep.id}-${reviewPhase}`}
+              hintTemplate={isReviewStep ? null : currentStep.hint_template}
               onSubmit={handleSubmit}
               loading={loading}
               disabled={loading}
               characterName={characterName}
               avatarEmoji={avatarEmoji}
-              easyKeywords={difficulty === 'easy' ? currentStep.expected_keywords : undefined}
-              difficulty={difficulty}
+              modelSentence={!isReviewStep && difficulty === 'easy' ? (currentStep.natural_expression ?? currentStep.hint_template) : null}
+              difficulty={isReviewStep ? 'hard' : difficulty}
             />
           )}
         </div>}

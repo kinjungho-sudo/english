@@ -174,6 +174,16 @@
 .animate-correct-flash { animation: correctFlash 0.8s ease-out forwards; }
 .animate-cursor        { animation: typewriterBlink 0.7s step-end infinite; }
 
+.dialogue-speaking {
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.28), 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+.spoken-word-active {
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.18);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
 @keyframes reactionPop {
   0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
   40%  { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
