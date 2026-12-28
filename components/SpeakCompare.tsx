@@ -45,7 +45,7 @@ export default function SpeakCompare({ said, target, muted = false, compact = fa
               key={phrase}
               type="button"
               onClick={() => { if (!muted) speak(phrase, 0.85) }}
-              className={`text-[11px] rounded-lg border border-white/14 text-white/75 ${compact ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}
+              className={`hit-44 text-[11px] rounded-lg border border-white/14 text-white/85 ${compact ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}
             >
               {phrase} 듣기
             </button>
@@ -53,10 +53,10 @@ export default function SpeakCompare({ said, target, muted = false, compact = fa
         </div>
       )}
       <div className="flex gap-2">
-        <button type="button" onClick={() => { if (!muted) speak(target, 0.75) }} className={`text-[11px] rounded-lg border border-white/14 text-white/70 ${compact ? 'px-2 py-0.5' : 'px-2.5 py-1'}`}>
+        <button type="button" onClick={() => { if (!muted) speak(target, 0.75) }} className={`hit-44 text-[11px] rounded-lg border border-white/14 text-white/85 ${compact ? 'px-2 py-0.5' : 'px-2.5 py-1'}`}>
           천천히 비교
         </button>
-        <button type="button" onClick={() => { if (!muted) speak(target, 1) }} className={`text-[11px] rounded-lg border border-white/14 text-white/70 ${compact ? 'px-2 py-0.5' : 'px-2.5 py-1'}`}>
+        <button type="button" onClick={() => { if (!muted) speak(target, 1) }} className={`hit-44 text-[11px] rounded-lg border border-white/14 text-white/85 ${compact ? 'px-2 py-0.5' : 'px-2.5 py-1'}`}>
           보통 속도 비교
         </button>
       </div>

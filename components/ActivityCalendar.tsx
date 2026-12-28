@@ -55,8 +55,8 @@ export default function ActivityCalendar({ activeDates, streak }: Props) {
     >
       {/* 헤더 */}
       <div className="flex items-center justify-between mb-3">
-        <button type="button" onClick={() => setOpen(v => !v)} className="text-left">
-          <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'rgba(75,85,99,0.9)' }}>
+        <button type="button" onClick={() => setOpen(v => !v)} className="hit-44 text-left">
+          <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'rgba(226,232,240,0.9)' }}>
             📅 출석 달력 {open ? '접기' : '펼치기'}
           </p>
           <div className="flex items-center gap-2 mt-0.5">
@@ -84,16 +84,16 @@ export default function ActivityCalendar({ activeDates, streak }: Props) {
           <button
             onClick={() => canGoPrev && setOffset(o => o - 1)}
             disabled={!canGoPrev}
-            className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors disabled:opacity-25"
-            style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)' }}
+            className="hit-44 w-7 h-7 rounded-lg flex items-center justify-center transition-colors disabled:opacity-25"
+            style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.86)' }}
           >
             ‹
           </button>
           <button
             onClick={() => canGoNext && setOffset(o => o + 1)}
             disabled={!canGoNext}
-            className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors disabled:opacity-25"
-            style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)' }}
+            className="hit-44 w-7 h-7 rounded-lg flex items-center justify-center transition-colors disabled:opacity-25"
+            style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.86)' }}
           >
             ›
           </button>
@@ -108,7 +108,7 @@ export default function ActivityCalendar({ activeDates, streak }: Props) {
           <div
             key={d}
             className="text-center text-[10px] font-bold py-1"
-            style={{ color: i === 0 ? 'rgba(248,113,113,0.5)' : i === 6 ? 'rgba(96,165,250,0.5)' : 'rgba(75,85,99,0.7)' }}
+            style={{ color: i === 0 ? 'rgba(252,165,165,0.95)' : i === 6 ? 'rgba(147,197,253,0.95)' : 'rgba(226,232,240,0.86)' }}
           >
             {d}
           </div>
@@ -179,11 +179,11 @@ export default function ActivityCalendar({ activeDates, streak }: Props) {
       <div className="flex items-center gap-4 mt-3 pl-0.5">
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded-sm" style={{ background: 'rgba(245,158,11,0.18)', border: '1px solid rgba(245,158,11,0.3)' }} />
-          <span className="text-[10px]" style={{ color: 'rgba(75,85,99,0.8)' }}>출석</span>
+          <span className="text-[10px]" style={{ color: 'rgba(226,232,240,0.88)' }}>출석</span>
         </div>
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded-sm" style={{ background: 'rgba(255,255,255,0.06)', border: '1.5px solid rgba(255,255,255,0.2)' }} />
-          <span className="text-[10px]" style={{ color: 'rgba(75,85,99,0.8)' }}>오늘</span>
+          <span className="text-[10px]" style={{ color: 'rgba(226,232,240,0.88)' }}>오늘</span>
         </div>
       </div>
       </>

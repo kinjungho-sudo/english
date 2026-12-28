@@ -60,6 +60,10 @@
   border-radius: 16px;
   overflow: hidden;
 }
+/* 힌트 버튼의 44px 터치 영역이 상자 밖으로 잘리지 않게 한다. */
+.dialogue-box-player {
+  overflow: visible;
+}
 
 /* NPC별 테마 */
 .dialogue-box-SARAH {
@@ -118,7 +122,26 @@
   font-size: 15px;
   transition: none;
 }
-.game-input::placeholder { color: rgba(255, 255, 255, 0.2); }
+.game-input::placeholder { color: rgba(255, 255, 255, 0.62); }
+
+/* 보이는 크기는 그대로 두고 터치 영역만 44px로 넓힌다. */
+.hit-44 {
+  position: relative;
+}
+.hit-44::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  min-width: 100%;
+  min-height: 100%;
+  transform: translate(-50%, -50%);
+}
+.hit-44-down::after {
+  top: calc(50% + 5px);
+}
 .game-input:focus { outline: none; }
 .game-input:focus ~ .game-input-glow { opacity: 1; }
 

@@ -109,11 +109,11 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
 
         {/* Header */}
         <header className="shrink-0 border-b border-gray-800/50 px-5 py-4 flex items-center justify-between bg-gray-950 z-10">
-          <Link href="/dashboard" className="text-gray-600 hover:text-gray-400 text-sm transition-colors">
+          <Link href="/dashboard" className="hit-44 text-slate-200 hover:text-white text-sm transition-colors">
             ← 홈으로
           </Link>
-          <span className="text-[11px] text-gray-600 tracking-widest uppercase">마이 페이지</span>
-          <button onClick={signOut} className="text-gray-600 hover:text-red-400 text-xs transition-colors">
+          <span className="text-[11px] text-slate-200 tracking-widest uppercase">마이 페이지</span>
+          <button onClick={signOut} className="hit-44 text-slate-200 hover:text-red-400 text-xs transition-colors">
             로그아웃
           </button>
         </header>
@@ -153,12 +153,12 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
                       className="bg-white/8 border border-white/15 rounded-lg px-3 py-1.5 text-white text-base font-bold focus:outline-none w-36"
                     />
                     <button onClick={handleNameSave} className="text-purple-400 text-xs font-bold hover:text-purple-300">저장</button>
-                    <button onClick={() => setEditingName(false)} className="text-gray-600 text-xs hover:text-gray-400">취소</button>
+                    <button onClick={() => setEditingName(false)} className="hit-44 text-slate-200 text-xs hover:text-white">취소</button>
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
                     <h2 className="text-xl font-black text-white">{characterName}</h2>
-                    <button onClick={() => { setNameInput(characterName); setEditingName(true) }} className="text-gray-600 hover:text-purple-400 transition-colors text-xs">✎</button>
+                    <button onClick={() => { setNameInput(characterName); setEditingName(true) }} className="hit-44 text-slate-200 hover:text-purple-400 transition-colors text-xs">✎</button>
                   </div>
                 )}
                 <p className="text-[11px] text-purple-400/60 font-bold tracking-widest uppercase mt-0.5">
@@ -191,9 +191,9 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
             {/* XP 바 */}
             <div className="mt-4">
               <div className="flex justify-between text-xs mb-1.5">
-                <span className="text-gray-500">{xp.toLocaleString()} XP</span>
+                <span className="text-slate-300">{xp.toLocaleString()} XP</span>
                 {levelInfo.nextLevel
-                  ? <span className="text-gray-600">다음 레벨까지 {(levelInfo.nextLevel.minXP - xp).toLocaleString()} XP</span>
+                  ? <span className="text-slate-200">다음 레벨까지 {(levelInfo.nextLevel.minXP - xp).toLocaleString()} XP</span>
                   : <span className="text-purple-400 font-bold">최고 레벨 달성!</span>
                 }
               </div>
@@ -220,14 +220,14 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
               <div key={stat.label} className="bg-gray-900 border border-gray-800 rounded-2xl p-3.5 text-center">
                 <div className="text-lg mb-1">{stat.icon}</div>
                 <div className="text-white font-black text-base">{stat.value}</div>
-                <div className="text-gray-600 text-[10px] tracking-wider mt-0.5">{stat.label}</div>
+                <div className="text-slate-200 text-[10px] tracking-wider mt-0.5">{stat.label}</div>
               </div>
             ))}
           </div>
 
           {/* ── 게임 난이도 ── */}
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5">
-            <h3 className="text-[11px] text-gray-500 uppercase tracking-widest font-bold mb-3">게임 난이도</h3>
+            <h3 className="text-[11px] text-slate-300 uppercase tracking-widest font-bold mb-3">게임 난이도</h3>
             <div className="space-y-2">
               {DIFFICULTIES.map(d => (
                 <button
@@ -242,10 +242,10 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
                 >
                   <div className={`w-2 h-2 rounded-full ${difficulty === d.key ? d.color.replace('text-', 'bg-') : 'bg-gray-700'}`} />
                   <div className="flex-1">
-                    <p className={`text-xs font-black tracking-widest ${difficulty === d.key ? d.color : 'text-gray-500'}`}>
+                    <p className={`text-xs font-black tracking-widest ${difficulty === d.key ? d.color : 'text-slate-300'}`}>
                       {d.label}
                     </p>
-                    <p className="text-gray-600 text-[11px] mt-0.5">{d.desc}</p>
+                    <p className="text-slate-200 text-[11px] mt-0.5">{d.desc}</p>
                   </div>
                   {difficulty === d.key && <span className={`text-xs ${d.color}`}>✓</span>}
                 </button>
@@ -255,7 +255,7 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
 
           {/* ── 게임 설정 ── */}
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5">
-            <h3 className="text-[11px] text-gray-500 uppercase tracking-widest font-bold mb-3">게임 설정</h3>
+            <h3 className="text-[11px] text-slate-300 uppercase tracking-widest font-bold mb-3">게임 설정</h3>
             <div className="space-y-0 divide-y divide-gray-800/60">
 
               {/* 음소거 — localStorage 기반, 즉각 반영 */}
@@ -264,7 +264,7 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
                   <p className="text-white/80 text-sm font-medium flex items-center gap-2">
                     {muted ? '🔇' : '🔊'} 음소거
                   </p>
-                  <p className="text-gray-600 text-xs mt-0.5">NPC 음성 및 효과음 전체 음소거</p>
+                  <p className="text-slate-200 text-xs mt-0.5">NPC 음성 및 효과음 전체 음소거</p>
                 </div>
                 <button
                   onClick={() => setMuted(!muted)}
@@ -295,7 +295,7 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
                 <div key={setting.key} className="flex items-center justify-between py-3.5">
                   <div>
                     <p className="text-white/80 text-sm font-medium">{setting.label}</p>
-                    <p className="text-gray-600 text-xs mt-0.5">{setting.desc}</p>
+                    <p className="text-slate-200 text-xs mt-0.5">{setting.desc}</p>
                   </div>
                   <button
                     onClick={() => handleToggle(setting.key, !setting.value)}
@@ -315,7 +315,7 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
 
           {/* ── 레벨 로드맵 ── */}
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5">
-            <h3 className="text-[11px] text-gray-500 uppercase tracking-widest font-bold mb-4">레벨 로드맵</h3>
+            <h3 className="text-[11px] text-slate-300 uppercase tracking-widest font-bold mb-4">레벨 로드맵</h3>
             <div className="space-y-2">
               {LEVELS.map(l => {
                 const isUnlocked = xp >= l.minXP
@@ -327,15 +327,15 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
                     <div className={`text-xl ${isUnlocked ? '' : 'grayscale opacity-30'}`}>{l.emoji}</div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
-                        <span className={`text-xs font-bold ${isCurrent ? 'text-amber-400' : isUnlocked ? 'text-white' : 'text-gray-700'}`}>
+                        <span className={`text-xs font-bold ${isCurrent ? 'text-amber-400' : isUnlocked ? 'text-white' : 'text-slate-300'}`}>
                           Lv.{l.level} {l.title}
                         </span>
                         {isCurrent && <span className="text-[10px] bg-amber-900/50 text-amber-400 border border-amber-700/40 rounded px-1.5 py-0.5">현재</span>}
                       </div>
-                      <div className="text-xs text-gray-600">{l.minXP.toLocaleString()} XP~</div>
+                      <div className="text-xs text-slate-200">{l.minXP.toLocaleString()} XP~</div>
                     </div>
                     {isUnlocked && !isCurrent && <span className="text-green-500 text-sm">✓</span>}
-                    {!isUnlocked && <span className="text-gray-700 text-sm">🔒</span>}
+                    {!isUnlocked && <span className="text-slate-300 text-sm">🔒</span>}
                   </div>
                 )
               })}
@@ -345,7 +345,7 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
           {/* ── 마스터된 표현 ── */}
           {mastered.length > 0 && (
             <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5">
-              <h3 className="text-[11px] text-gray-500 uppercase tracking-widest font-bold mb-4">
+              <h3 className="text-[11px] text-slate-300 uppercase tracking-widest font-bold mb-4">
                 완벽하게 익힌 표현 ({mastered.length})
               </h3>
               <div className="space-y-2">
@@ -354,12 +354,12 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
                     <span className="text-green-500 text-xs mt-0.5">✓</span>
                     <div>
                       <p className="text-green-300 text-sm font-medium">{`"${m.correct_expression}"`}</p>
-                      {m.context && <p className="text-gray-600 text-xs mt-0.5">{m.context.slice(0, 60)}…</p>}
+                      {m.context && <p className="text-slate-200 text-xs mt-0.5">{m.context.slice(0, 60)}…</p>}
                     </div>
                   </div>
                 ))}
                 {mastered.length > 10 && (
-                  <p className="text-gray-600 text-xs text-center pt-2">+{mastered.length - 10}개 더</p>
+                  <p className="text-slate-200 text-xs text-center pt-2">+{mastered.length - 10}개 더</p>
                 )}
               </div>
             </div>
@@ -368,10 +368,10 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
           {/* ── 복습 필요 ── */}
           {unmastered.length > 0 && (
             <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5">
-              <h3 className="text-[11px] text-gray-500 uppercase tracking-widest font-bold mb-1">
+              <h3 className="text-[11px] text-slate-300 uppercase tracking-widest font-bold mb-1">
                 다시 연습할 표현 ({unmastered.length})
               </h3>
-              <p className="text-gray-600 text-[11px] mb-4">탭하면 해당 시나리오로 바로 이동해요</p>
+              <p className="text-slate-200 text-[11px] mb-4">탭하면 해당 시나리오로 바로 이동해요</p>
               <div className="space-y-2">
                 {unmastered.slice(0, 5).map(m => {
                   const sc = scenarioMap[m.scenario_id]
@@ -384,14 +384,14 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
                       <span className="text-amber-500 text-xs shrink-0">△</span>
                       <div className="flex-1 min-w-0">
                         <p className="text-amber-200 text-sm truncate">{`"${m.correct_expression}"`}</p>
-                        <p className="text-gray-600 text-xs mt-0.5">{sc?.thumbnail} {sc?.name} · {m.mistake_count}회 틀림</p>
+                        <p className="text-slate-200 text-xs mt-0.5">{sc?.thumbnail} {sc?.name} · {m.mistake_count}회 틀림</p>
                       </div>
-                      <span className="text-gray-700 group-hover:text-amber-600 text-xs transition-colors shrink-0">→</span>
+                      <span className="text-slate-300 group-hover:text-amber-600 text-xs transition-colors shrink-0">→</span>
                     </Link>
                   )
                 })}
                 {unmastered.length > 5 && (
-                  <p className="text-gray-600 text-xs text-center pt-2">+{unmastered.length - 5}개 더</p>
+                  <p className="text-slate-200 text-xs text-center pt-2">+{unmastered.length - 5}개 더</p>
                 )}
               </div>
             </div>

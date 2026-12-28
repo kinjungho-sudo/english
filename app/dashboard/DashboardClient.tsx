@@ -194,7 +194,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
             {/* Character card with level badge */}
             <Link
               href="/profile"
-              className="flex items-center gap-2 rounded-xl pl-2 pr-3 py-1.5 transition-all hover:scale-[1.02]"
+              className="hit-44 flex items-center gap-2 rounded-xl pl-2 pr-3 py-1.5 transition-all hover:scale-[1.02]"
               style={{
                 background: 'linear-gradient(135deg, rgba(245,158,11,0.1), rgba(245,158,11,0.03))',
                 border: '1px solid rgba(245,158,11,0.2)',
@@ -211,18 +211,18 @@ export default function DashboardClient({ user, characterName: initialCharacterN
               </div>
               <div>
                 <p className="text-xs font-bold leading-none" style={{ color: 'rgba(255,255,255,0.82)' }}>{characterName}</p>
-                <p className="text-[10px] leading-none mt-0.5" style={{ color: 'rgba(245,158,11,0.55)' }}>{levelInfo.title}</p>
+                <p className="text-[10px] leading-none mt-0.5" style={{ color: 'rgba(251,191,36,0.95)' }}>{levelInfo.title}</p>
               </div>
             </Link>
 
             {/* 설정 버튼 */}
             <button
               onClick={() => setShowSettings(true)}
-              className="w-8 h-8 flex items-center justify-center rounded-xl transition-all hover:scale-105"
+              className="hit-44 w-8 h-8 flex items-center justify-center rounded-xl transition-all hover:scale-105"
               style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
               title="설정"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.86)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="3"/>
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
               </svg>
@@ -261,8 +261,8 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                   {saveMsg && <span className="text-[11px] font-bold" style={{ color: '#4ade80' }}>{saveMsg}</span>}
                   <button
                     onClick={() => setShowSettings(false)}
-                    className="w-7 h-7 flex items-center justify-center rounded-lg transition-colors hover:bg-white/10"
-                    style={{ color: 'rgba(255,255,255,0.4)' }}
+                    className="hit-44 w-7 h-7 flex items-center justify-center rounded-lg transition-colors hover:bg-white/10"
+                    style={{ color: 'rgba(255,255,255,0.82)' }}
                   >
                     ✕
                   </button>
@@ -274,7 +274,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
 
                 {/* ── 캐릭터 ── */}
                 <section>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] mb-3" style={{ color: 'rgba(255,255,255,0.25)' }}>캐릭터</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] mb-3" style={{ color: 'rgba(255,255,255,0.78)' }}>캐릭터</p>
 
                   {/* 아바타 + 이름 */}
                   <div className="flex items-center gap-3 mb-3">
@@ -301,7 +301,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                     ) : (
                       <div className="flex items-center gap-2 flex-1">
                         <span className="font-bold text-white text-sm">{characterName}</span>
-                        <button onClick={() => { setNameInput(characterName); setEditingName(true) }} className="text-gray-600 hover:text-amber-400 transition-colors text-xs">✎</button>
+                        <button onClick={() => { setNameInput(characterName); setEditingName(true) }} className="hit-44 text-slate-200 hover:text-amber-400 transition-colors text-xs">✎</button>
                       </div>
                     )}
                   </div>
@@ -313,7 +313,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                         key={emoji}
                         onClick={() => handleAvatarChange(emoji)}
                         disabled={saving}
-                        className="aspect-square rounded-xl text-xl flex items-center justify-center transition-all"
+                        className="hit-44 aspect-square rounded-xl text-xl flex items-center justify-center transition-all"
                         style={{
                           background: avatarEmoji === emoji ? 'rgba(245,158,11,0.15)' : 'rgba(255,255,255,0.04)',
                           border: `1px solid ${avatarEmoji === emoji ? 'rgba(245,158,11,0.4)' : 'rgba(255,255,255,0.06)'}`,
@@ -328,7 +328,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
 
                 {/* ── 난이도 ── */}
                 <section>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] mb-3" style={{ color: 'rgba(255,255,255,0.25)' }}>게임 난이도</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] mb-3" style={{ color: 'rgba(255,255,255,0.78)' }}>게임 난이도</p>
                   <div className="flex gap-2">
                     {DIFFICULTIES.map(d => (
                       <button
@@ -341,10 +341,10 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                           border: `1px solid ${difficulty === d.key ? d.border : 'rgba(255,255,255,0.07)'}`,
                         }}
                       >
-                        <p className="text-xs font-black" style={{ color: difficulty === d.key ? d.color : 'rgba(255,255,255,0.3)' }}>
+                        <p className="text-xs font-black" style={{ color: difficulty === d.key ? d.color : 'rgba(255,255,255,0.78)' }}>
                           {d.label}
                         </p>
-                        <p className="text-[9px] mt-0.5" style={{ color: difficulty === d.key ? d.color + '88' : 'rgba(255,255,255,0.12)' }}>
+                        <p className="text-[9px] mt-0.5" style={{ color: difficulty === d.key ? d.color : 'rgba(255,255,255,0.72)' }}>
                           {d.desc}
                         </p>
                       </button>
@@ -354,7 +354,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
 
                 {/* ── 게임 설정 ── */}
                 <section>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] mb-1" style={{ color: 'rgba(255,255,255,0.25)' }}>게임 설정</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] mb-1" style={{ color: 'rgba(255,255,255,0.78)' }}>게임 설정</p>
                   <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.06)' }}>
                     {[
                       {
@@ -380,12 +380,12 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                       >
                         <div>
                           <p className="text-sm font-medium" style={{ color: 'rgba(255,255,255,0.8)' }}>{s.label}</p>
-                          <p className="text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,0.25)' }}>{s.desc}</p>
+                          <p className="text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,0.78)' }}>{s.desc}</p>
                         </div>
                         <button
                           onClick={() => handleToggle(s.key, !s.value)}
                           disabled={saving}
-                          className="relative shrink-0 ml-4 transition-all"
+                          className="hit-44 relative shrink-0 ml-4 transition-all"
                           style={{
                             width: '44px', height: '24px',
                             borderRadius: '12px',
@@ -404,27 +404,27 @@ export default function DashboardClient({ user, characterName: initialCharacterN
 
                 {/* ── 계정 ── */}
                 <section className="pb-2">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] mb-3" style={{ color: 'rgba(255,255,255,0.25)' }}>계정</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] mb-3" style={{ color: 'rgba(255,255,255,0.78)' }}>계정</p>
                   <div className="flex gap-2">
                     <Link
                       href="/profile"
                       onClick={() => setShowSettings(false)}
                       className="flex-1 py-3 rounded-2xl text-center text-xs font-bold transition-all"
-                      style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.5)' }}
+                      style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.86)' }}
                     >
                       마이페이지 →
                     </Link>
                     <button
                       onClick={signOut}
                       className="flex-1 py-3 rounded-2xl text-center text-xs font-bold transition-all"
-                      style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.15)', color: 'rgba(248,113,113,0.6)' }}
+                      style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.15)', color: 'rgba(252,165,165,0.95)' }}
                     >
                       로그아웃
                     </button>
                   </div>
                   <div className="flex gap-3 mt-3 justify-center">
-                    <Link href="/privacy" className="text-[11px]" style={{ color: 'rgba(255,255,255,0.4)' }}>개인정보처리방침</Link>
-                    <Link href="/terms" className="text-[11px]" style={{ color: 'rgba(255,255,255,0.4)' }}>이용약관</Link>
+                    <Link href="/privacy" className="hit-44 text-[11px]" style={{ color: 'rgba(255,255,255,0.82)' }}>개인정보처리방침</Link>
+                    <Link href="/terms" className="hit-44 text-[11px]" style={{ color: 'rgba(255,255,255,0.82)' }}>이용약관</Link>
                   </div>
                 </section>
 
@@ -450,7 +450,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                 if (!today) return null
                 const ko = SCENARIO_KO[today.id]
                 return (
-                  <Link href={`/scenario/${today.id}`} className="mt-2 inline-flex text-[13px] font-bold" style={{ color: '#fbbf24' }}>
+                  <Link href={`/scenario/${today.id}`} className="hit-44 mt-2 inline-flex text-[13px] font-bold" style={{ color: '#fbbf24' }}>
                     오늘의 추천: {ko?.name ?? today.name} →
                   </Link>
                 )
@@ -468,7 +468,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                 <span className="text-xl">🔄</span>
                 <div className="flex-1">
                   <p className="text-sm font-bold" style={{ color: '#fcd34d' }}>복습할 표현이 있어요!</p>
-                  <p className="text-xs" style={{ color: 'rgba(245,158,11,0.55)' }}>
+                  <p className="text-xs" style={{ color: 'rgba(253,230,138,0.95)' }}>
                     이전에 틀렸던 표현 <strong style={{ color: '#fcd34d' }}>{reviewMistakes.length}개</strong>를 듣고 따라 말한 뒤, 힌트 없이 말해 보세요
                   </p>
                 </div>
@@ -476,7 +476,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
               <button
                 type="button"
                 onClick={() => setDrillOpen(true)}
-                className="mt-3 w-full py-2.5 rounded-xl font-black text-[13px]"
+                className="hit-44 mt-3 w-full py-2.5 rounded-xl font-black text-[13px]"
                 style={{ background: 'rgba(245,158,11,0.18)', color: '#fbbf24', border: '1px solid rgba(245,158,11,0.3)' }}
               >
                 복습 시작
@@ -541,7 +541,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                         <h2 className="font-bold leading-snug group-hover:text-amber-300 transition-colors" style={{ color: 'rgba(255,255,255,0.94)' }}>
                           {ko?.name ?? scenario.name}
                         </h2>
-                        <span className="text-[11px] leading-snug break-words" style={{ color: 'rgba(255,255,255,0.48)' }}>{scenario.name}</span>
+                        <span className="text-[11px] leading-snug break-words" style={{ color: 'rgba(255,255,255,0.78)' }}>{scenario.name}</span>
                         {reviewCount > 0 && (
                           <span
                             className="text-xs px-2 py-0.5 rounded-full"
@@ -599,8 +599,8 @@ export default function DashboardClient({ user, characterName: initialCharacterN
               />
             </div>
             <div className="flex justify-between mt-1.5">
-              <span className="text-xs" style={{ color: 'rgba(75,85,99,0.9)' }}>{xp.toLocaleString()} XP</span>
-              <span className="text-xs font-bold" style={{ color: 'rgba(245,158,11,0.5)' }}>{levelInfo.progress}% · 마이페이지 →</span>
+              <span className="text-xs" style={{ color: 'rgba(226,232,240,0.9)' }}>{xp.toLocaleString()} XP</span>
+              <span className="text-xs font-bold" style={{ color: 'rgba(251,191,36,0.95)' }}>{levelInfo.progress}% · 마이페이지 →</span>
             </div>
           </Link>
 
@@ -611,19 +611,19 @@ export default function DashboardClient({ user, characterName: initialCharacterN
           <div className="grid grid-cols-2 gap-2.5 mb-5">
             <div className="rounded-2xl px-4 py-3.5"
               style={{ background: 'rgba(17,24,39,0.6)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <p className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'rgba(75,85,99,0.9)' }}>이번 달 마스터</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'rgba(226,232,240,0.9)' }}>이번 달 마스터</p>
               <p className="text-2xl font-black text-white leading-none">
-                {masteredThisMonth}<span className="text-sm font-normal ml-1" style={{ color: 'rgba(75,85,99,0.9)' }}>개</span>
+                {masteredThisMonth}<span className="text-sm font-normal ml-1" style={{ color: 'rgba(226,232,240,0.9)' }}>개</span>
               </p>
-              <p className="text-[10px] mt-1" style={{ color: 'rgba(55,65,81,0.9)' }}>표현 습득 완료</p>
+              <p className="text-[10px] mt-1" style={{ color: 'rgba(226,232,240,0.82)' }}>표현 습득 완료</p>
             </div>
             <div className="rounded-2xl px-4 py-3.5"
               style={{ background: 'rgba(17,24,39,0.6)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <p className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'rgba(75,85,99,0.9)' }}>전체 마스터</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'rgba(226,232,240,0.9)' }}>전체 마스터</p>
               <p className="text-2xl font-black text-white leading-none">
-                {mastered.length}<span className="text-sm font-normal ml-1" style={{ color: 'rgba(75,85,99,0.9)' }}>개</span>
+                {mastered.length}<span className="text-sm font-normal ml-1" style={{ color: 'rgba(226,232,240,0.9)' }}>개</span>
               </p>
-              <p className="text-[10px] mt-1" style={{ color: 'rgba(55,65,81,0.9)' }}>누적 표현 수</p>
+              <p className="text-[10px] mt-1" style={{ color: 'rgba(226,232,240,0.82)' }}>누적 표현 수</p>
             </div>
           </div>
 
@@ -631,15 +631,15 @@ export default function DashboardClient({ user, characterName: initialCharacterN
           {top3Mistakes.length > 0 && (
             <div className="rounded-2xl p-4 mb-5"
               style={{ background: 'rgba(17,24,39,0.4)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <p className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: 'rgba(75,85,99,0.9)' }}>
+              <p className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: 'rgba(226,232,240,0.9)' }}>
                 📊 많이 틀린 표현 TOP {top3Mistakes.length}
               </p>
               <div className="space-y-2">
                 {top3Mistakes.map((m, i) => (
                   <div key={m.id} className="flex items-center gap-3">
-                    <span className="text-[10px] font-black w-4 shrink-0" style={{ color: 'rgba(75,85,99,0.8)' }}>{i + 1}</span>
-                    <p className="text-xs flex-1 min-w-0 break-words leading-relaxed" style={{ color: 'rgba(255,255,255,0.5)' }}>{m.correct_expression || m.wrong_input}</p>
-                    <span className="text-[10px] font-bold shrink-0" style={{ color: 'rgba(248,113,113,0.6)' }}>{m.mistake_count}회</span>
+                    <span className="text-[10px] font-black w-4 shrink-0" style={{ color: 'rgba(226,232,240,0.88)' }}>{i + 1}</span>
+                    <p className="text-xs flex-1 min-w-0 break-words leading-relaxed" style={{ color: 'rgba(255,255,255,0.82)' }}>{m.correct_expression || m.wrong_input}</p>
+                    <span className="text-[10px] font-bold shrink-0" style={{ color: 'rgba(252,165,165,0.95)' }}>{m.mistake_count}회</span>
                   </div>
                 ))}
               </div>
