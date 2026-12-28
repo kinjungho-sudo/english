@@ -5,8 +5,11 @@ import { pickKeyExpressions } from './key-expressions'
 import { reviewIntervalDays } from './local-mistakes'
 import { compareSpeech, keyPhrasesIn, markWords } from './speak-feedback'
 import { pickTodayScenario } from './local-daily'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { getPortraitUrl, getSceneUrl, PORTRAIT_GESTURES, SCENARIO_SLUG } from './assets'
 import { reactionForAnswer, reactionForLine } from './npc-reaction'
-import { getStaticSteps } from './scenarios/data'
+import { STATIC_SCENARIOS, STATIC_STEPS, getStaticSteps } from './scenarios/data'
 
 const passport = getStaticSteps('22222222-2222-2222-2222-222222222222').find(step => step.step_order === 2)!
 
@@ -331,4 +334,26 @@ test('npc reactions follow greeting, guidance, praise, and confusion', () => {
     feedback: '뜻은 통해요. 단어만 말하면 짧고 예의가 빠져요.',
     userInput: 'Check in',
   }).gesture, 'smile')
+})
+
+test('all 54 scenarios keep 680 steps and a portrait for every gesture', () => {
+  assert.equal(STATIC_SCENARIOS.length, 54)
+  assert.equal(STATIC_STEPS.length, 680)
+
+  for (const scenario of STATIC_SCENARIOS) {
+    assert.ok(SCENARIO_SLUG[scenario.id], scenario.id)
+    assert.ok(getSceneUrl(scenario.id, 1, 'neutral'), scenario.name)
+    for (const gesture of PORTRAIT_GESTURES) {
+      const url = getPortraitUrl(scenario.npc_name, gesture)
+      assert.ok(url, `${scenario.npc_name} ${gesture}`)
+      assert.equal(existsSync(join(process.cwd(), 'public', url!)), true, url)
+    }
+  }
+
+  assert.equal(getSceneUrl('11111111-1111-1111-1111-111111111111', 1, 'thinking'), '/assets/restaurant/order-mistake.png')
+  assert.equal(getSceneUrl('11111111-1111-1111-1111-111111111111', 1, 'happy'), '/assets/restaurant/order-done.png')
+  assert.equal(getSceneUrl('22222222-2222-2222-2222-222222222222', 1, 'thinking'), '/assets/airport/mistake.png')
+  assert.equal(getSceneUrl('33333333-3333-3333-3333-333333333333', 1, 'thinking'), '/assets/hotel/main.png')
+  assert.equal(getSceneUrl('44444444-4444-4444-4444-444444444444', 1, 'happy'), '/assets/cafe/main.png')
+  assert.equal(getSceneUrl('77777777-7777-7777-7777-777777777777', 1, 'thinking'), '/assets/pharmacy/main.png')
 })

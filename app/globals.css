@@ -177,40 +177,87 @@
 .animate-correct-flash { animation: correctFlash 0.8s ease-out forwards; }
 .animate-cursor        { animation: typewriterBlink 0.7s step-end infinite; }
 
+.npc-presence {
+  top: 3.5rem;
+  bottom: 17.2rem;
+  height: auto;
+}
+.npc-presence-compact {
+  bottom: 22.5rem;
+}
+.npc-presence::before {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 6%;
+  bottom: 0;
+  background: radial-gradient(ellipse at 50% 42%, rgba(0, 0, 0, 0.42), transparent 72%);
+  pointer-events: none;
+}
+.npc-figure {
+  position: relative;
+  flex: 0 0 auto;
+  height: 100%;
+  width: auto;
+  max-width: min(86vw, 312px);
+  aspect-ratio: 560 / 813;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #1a1716;
+  transform-origin: 50% 80%;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+.npc-figure-image {
+  object-fit: contain;
+  object-position: top center;
+}
+@media (max-height: 680px) {
+  .npc-result-gap {
+    min-height: 10.5rem;
+  }
+  .npc-presence-compact {
+    bottom: auto;
+    height: 10.5rem;
+  }
+  .result-card.result-card-shadow {
+    max-height: calc(100dvh - 22.75rem);
+  }
+}
+
 @keyframes npcNod {
-  0% { transform: translateY(0); }
-  40% { transform: translateY(6px); }
-  100% { transform: translateY(2px); }
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  38% { transform: translateY(12px) rotate(3deg); }
+  68% { transform: translateY(2px) rotate(0deg); }
 }
 @keyframes npcPuzzle {
-  0% { transform: rotate(0deg); }
-  35% { transform: rotate(-4deg); }
-  70% { transform: rotate(2deg); }
-  100% { transform: rotate(-3deg); }
-}
-@keyframes npcSmile {
-  0% { transform: translateY(0) scale(1); }
-  45% { transform: translateY(-5px) scale(1.02); }
-  100% { transform: translateY(-2px) scale(1.01); }
+  0%, 100% { transform: rotate(0deg) translateX(0); }
+  40% { transform: rotate(-9deg) translateX(-6px); }
+  75% { transform: rotate(4deg) translateX(2px); }
 }
 @keyframes npcGuide {
-  0% { transform: translateX(0); }
-  40% { transform: translateX(10px); }
-  100% { transform: translateX(4px); }
+  0%, 100% { transform: translateX(0); }
+  45% { transform: translateX(12px); }
+}
+@keyframes npcSmile {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-8px); }
 }
 @keyframes npcListen {
-  0% { transform: translateY(0); }
-  50% { transform: translateY(4px); }
-  100% { transform: translateY(2px); }
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(4px) scale(1.025); }
 }
-.npc-gesture-nod { animation: npcNod 0.7s ease-in-out forwards; }
-.npc-gesture-praise { animation: npcSmile 0.8s ease-in-out forwards; }
-.npc-gesture-puzzled { animation: npcPuzzle 0.8s ease-in-out forwards; }
-.npc-gesture-smile { animation: npcSmile 0.8s ease-in-out forwards; }
-.npc-gesture-guide { animation: npcGuide 0.8s ease-in-out forwards; }
-.npc-gesture-listen { animation: npcListen 0.9s ease-in-out forwards; }
-.npc-expression-thinking { filter: saturate(0.85) brightness(0.96); }
-.npc-expression-happy, .npc-expression-okay { filter: saturate(1.08) brightness(1.03); }
+@keyframes npcPraise {
+  0%, 100% { transform: scale(1) translateY(0); }
+  40% { transform: scale(1.06) translateY(-6px); }
+}
+.npc-gesture-nod { animation: npcNod 0.85s ease-in-out; }
+.npc-gesture-puzzled { animation: npcPuzzle 0.9s ease-in-out; }
+.npc-gesture-guide { animation: npcGuide 0.8s ease-in-out; }
+.npc-gesture-smile { animation: npcSmile 0.7s ease-in-out; }
+.npc-gesture-listen { animation: npcListen 0.8s ease-in-out; }
+.npc-gesture-praise { animation: npcPraise 0.75s ease-in-out; }
 
 .dialogue-speaking {
   box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.28), 0 8px 32px rgba(0, 0, 0, 0.5);
