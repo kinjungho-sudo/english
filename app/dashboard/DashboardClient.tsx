@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { getLevelInfo, calculateXP } from '@/lib/levels'
 import OnboardingModal from '@/components/OnboardingModal'
 import ActivityCalendar from '@/components/ActivityCalendar'
-import { getStaticSteps, type Scenario, type UserProgress, type UserMistake } from '@/lib/scenarios/data'
+import { getStaticSteps, SCENARIO_KO, type Scenario, type UserProgress, type UserMistake } from '@/lib/scenarios/data'
 import { getSceneUrl } from '@/lib/assets'
 import type { User } from '@supabase/supabase-js'
 import { hasSupabaseConfig } from '@/lib/config'
@@ -36,29 +36,6 @@ const DIFFICULTIES = [
 const AVATARS = ['🧑‍💼', '👩‍✈️', '🧑‍🍳', '🧝', '🦸', '🧙', '👨‍🎓', '🧑‍🚀']
 
 // Accent colors match .dialogue-nameplate-* in globals.css
-const SCENARIO_KO: Record<string, { name: string; location: string }> = {
-  '11111111-1111-1111-1111-111111111111': { name: '식당', location: '뉴욕의 붐비는 식당' },
-  '22222222-2222-2222-2222-222222222222': { name: '공항 체크인', location: '공항 체크인 카운터' },
-  '33333333-3333-3333-3333-333333333333': { name: '호텔 체크인', location: '맨해튼 호텔 프런트' },
-  '44444444-4444-4444-4444-444444444444': { name: '카페 주문', location: '시애틀의 아늑한 카페' },
-  '55555555-5555-5555-5555-555555555555': { name: '택시', location: '뉴욕 거리의 택시' },
-  '66666666-6666-6666-6666-666666666666': { name: '쇼핑', location: '뉴욕 백화점' },
-  '77777777-7777-7777-7777-777777777777': { name: '약국', location: '샌프란시스코 약국' },
-  '88888888-8888-8888-8888-888888888888': { name: '포장 픽업', location: '뉴욕 식당 픽업 카운터' },
-  '99999999-9999-9999-9999-999999999999': { name: '입국 심사', location: '공항 입국·세관 안내' },
-  'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa': { name: '탑승 게이트', location: '공항 출발 게이트' },
-  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb': { name: '호텔 체크아웃', location: '맨해튼 호텔 프런트' },
-  'cccccccc-cccc-cccc-cccc-cccccccccccc': { name: '수하물 찾기', location: '공항 수하물 찾는 곳' },
-  'dddddddd-dddd-dddd-dddd-dddddddddddd': { name: '호텔 객실 요청', location: '맨해튼 호텔 프런트' },
-  'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee': { name: '공항 보안 검색', location: '공항 보안 검색대' },
-  'ffffffff-ffff-ffff-ffff-ffffffffffff': { name: '쇼핑 반품', location: '뉴욕 백화점' },
-  '12121212-1212-1212-1212-121212121212': { name: '식당 예약', location: '뉴욕 식당 전화 예약' },
-  '13131313-1313-1313-1313-131313131313': { name: '카페 픽업', location: '시애틀 카페 픽업대' },
-  '14141414-1414-1414-1414-141414141414': { name: '공항 가는 택시', location: '뉴욕에서 공항으로 가는 택시' },
-  '15151515-1515-1515-1515-151515151515': { name: '호텔 조식', location: '맨해튼 호텔 조식당' },
-  '16161616-1616-1616-1616-161616161616': { name: '분실물 찾기', location: '공항 분실물 센터' },
-}
-
 const NPC_CARD_THEME: Record<string, { bg: string; border: string; accent: string }> = {
   SARAH: { bg: 'rgba(234,88,12,0.08)',   border: 'rgba(234,88,12,0.22)',   accent: '#ea580c' },
   MIKE:  { bg: 'rgba(37,99,235,0.08)',   border: 'rgba(37,99,235,0.22)',   accent: '#2563eb' },

@@ -286,7 +286,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
         {hintTemplate && !showHint && difficulty !== 'hard' && (
           <button
             onClick={() => setShowHint(true)}
-            className="flex items-center gap-1 text-[11px] text-amber-400/45 hover:text-amber-400/80 transition-colors"
+            className="flex items-center gap-1 text-[12px] text-amber-300/80 hover:text-amber-200 transition-colors"
           >
             <span>💡</span>
             <span>힌트</span>
@@ -298,7 +298,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
       {/* 힌트 */}
       {showHint && hintTemplate && (
         <div className="px-4 py-2 bg-amber-950/20 border-b border-amber-800/15">
-          <p className="text-amber-300/60 text-[12px] leading-relaxed">💡 {hintTemplate}</p>
+          <p className="text-amber-100 text-[13px] leading-relaxed break-words">💡 {hintTemplate}</p>
         </div>
       )}
 

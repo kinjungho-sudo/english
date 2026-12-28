@@ -7,7 +7,7 @@ import NPCDialogue from '@/components/NPCDialogue'
 import UserInput from '@/components/UserInput'
 import GameTutorial from '@/components/GameTutorial'
 import { getSceneUrl, getCharacterUrl, scoreToExpression } from '@/lib/assets'
-import type { Scenario, DialogueStep } from '@/lib/scenarios/data'
+import { SCENARIO_KO, type Scenario, type DialogueStep } from '@/lib/scenarios/data'
 import type { Expression } from '@/lib/assets'
 import type { ChatMessage } from '@/app/api/chat/route'
 import { sfxForScore, sfxAdvance, sfxWarmup } from '@/lib/sfx'
@@ -223,6 +223,8 @@ const SCENE_FALLBACK_GRADIENT: Record<string, string> = {
   '14141414-1414-1414-1414-141414141414': 'from-yellow-900 via-zinc-950 to-black',
   '15151515-1515-1515-1515-151515151515': 'from-purple-950 via-violet-950 to-black',
   '16161616-1616-1616-1616-161616161616': 'from-blue-950 via-sky-950 to-black',
+  '17171717-1717-1717-1717-171717171717': 'from-blue-950 via-sky-950 to-black',
+  '18181818-1818-1818-1818-181818181818': 'from-purple-950 via-violet-950 to-black',
 }
 
 const NPC_EMOJI: Record<string, string> = {
@@ -528,15 +530,16 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             {/* 인트로 정보 카드 */}
             <div className="relative shrink-0 px-5 pb-8 space-y-4 animate-fade-in-up" style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}>
               {/* 위치 레이블 */}
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: 'rgba(245,158,11,0.6)' }}>
-                {scenario.location}
+              <p className="text-[12px] font-bold tracking-wide" style={{ color: 'rgba(245,158,11,0.78)' }}>
+                {SCENARIO_KO[scenario.id]?.location ?? scenario.location}
               </p>
 
               {/* 시나리오 이름 */}
               <div>
                 <h1 className="text-3xl font-black text-white leading-tight" style={{ letterSpacing: '-0.03em' }}>
-                  {scenario.thumbnail} {scenario.name}
+                  {scenario.thumbnail} {SCENARIO_KO[scenario.id]?.name ?? scenario.name}
                 </h1>
+                <p className="mt-1 text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>{scenario.name}</p>
                 <p className="mt-2 text-sm" style={{ color: 'rgba(255,255,255,0.45)', lineHeight: '1.6' }}>
                   {NPC_PERSONALITY_KO[scenario.npc_name] ?? scenario.npc_personality}
                 </p>
