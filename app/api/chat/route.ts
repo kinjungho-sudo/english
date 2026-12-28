@@ -6,6 +6,7 @@ import { saveMistake, markMastered } from '@/lib/db/mistakes'
 import { hasAnthropicKey, hasServiceRoleKey, hasSupabaseConfig } from '@/lib/config'
 import { evaluateLocally, keywordUsed as matchKeywords, pickNaturalExpression } from '@/lib/local-eval'
 import { checkEntities, politenessNote } from '@/lib/entity-check'
+import { compareSpeech } from '@/lib/speak-feedback'
 import { getStaticStep } from '@/lib/scenarios/data'
 
 const anthropic = hasAnthropicKey()
@@ -269,6 +270,7 @@ export async function POST(request: NextRequest) {
       attempt,
       maxAttempts = 3,
       difficulty = 'normal',
+      reviewTarget = null,
     } = await request.json() as {
       userInput: string
       conversationHistory: ChatMessage[]
@@ -282,6 +284,7 @@ export async function POST(request: NextRequest) {
       attempt: number
       maxAttempts: number
       difficulty: string
+      reviewTarget?: string | null
     }
 
     if (!userInput) {
@@ -384,6 +387,12 @@ Evaluate and respond with JSON only.`
         preferredNatural: naturalExpression || getStaticStep(stepId)?.natural_expression || null,
         npcLine: getStaticStep(stepId)?.npc_line ?? null,
       })
+      if (reviewTarget && local.goalAchieved && !compareSpeech(userInput, reviewTarget).ok) {
+        local.goalAchieved = false
+        local.score = 20
+        local.feedback = compareSpeech(userInput, reviewTarget).message
+        local.advanceToNext = false
+      }
       if (!local.goalAchieved && supabase && stepId && scenarioId) {
         await saveMistake(supabase, user.id, stepId, scenarioId, userInput,
           local.naturalExpression ?? '', conversationHistory[0]?.content ?? '')
@@ -461,7 +470,14 @@ Evaluate and respond with JSON only.`
     // Advance rules:
     // - goalAchieved (score 70+): always advance
     // - wrong (score 0–20): retry until last attempt, then advance
-    const advanceToNext = result.goalAchieved || isLastAttempt
+    if (reviewTarget && result.goalAchieved && !compareSpeech(userInput, reviewTarget).ok) {
+      result.goalAchieved = false
+      result.score = 20
+      result.feedback = compareSpeech(userInput, reviewTarget).message
+    }
+    const advanceToNext = reviewTarget
+      ? Boolean(result.goalAchieved)
+      : (result.goalAchieved || isLastAttempt)
 
     if (!result.goalAchieved && supabase && stepId && scenarioId) {
       await saveMistake(supabase, user.id, stepId, scenarioId, userInput,

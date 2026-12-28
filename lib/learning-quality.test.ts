@@ -259,6 +259,49 @@ test('natural answers pass and unrelated today answers fail', () => {
   assert.equal(checkoutYes.goalAchieved, true)
 })
 
+function evalStatic(scenarioId: string, stepOrder: number, userInput: string, npcName: string) {
+  const step = getStaticSteps(scenarioId).find(item => item.step_order === stepOrder)!
+  return evaluateLocally({
+    userInput,
+    expectedKeywords: step.expected_keywords,
+    hintTemplate: step.hint_template,
+    npcName,
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: step.natural_expression,
+    npcLine: step.npc_line,
+  })
+}
+
+test('generic request frames and to-as-two do not pass the wrong step', () => {
+  assert.equal(evalStatic('11111111-1111-1111-1111-111111111111', 1, 'I want to check out, please.', 'SARAH').goalAchieved, false)
+  assert.equal(evalStatic('11111111-1111-1111-1111-111111111111', 3, 'I want a room please', 'SARAH').goalAchieved, false)
+  assert.equal(evalStatic('44444444-4444-4444-4444-444444444444', 1, 'I would like this please', 'LUCY').goalAchieved, false)
+  assert.equal(evalStatic('55555555-5555-5555-5555-555555555555', 1, 'Can you help me please', 'JAMES').goalAchieved, false)
+  assert.equal(evalStatic('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 2, 'I need to go to my room.', 'EMMA').goalAchieved, false)
+  assert.equal(evalStatic('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 2, 'Room 1204, please.', 'EMMA').goalAchieved, true)
+  assert.equal(evalStatic('11111111-1111-1111-1111-111111111111', 1, 'A table for two, please.', 'SARAH').goalAchieved, true)
+  assert.equal(evalStatic('31313131-3131-3131-3131-313131313131', 4, 'to bags please', 'EMMA').goalAchieved, true)
+})
+
+test('a week answers a stay-length question and thank-you does not fail shadowing', () => {
+  assert.equal(evalStatic('26262626-2626-2626-2626-262626262626', 3, 'A week, please.', 'MIKE').goalAchieved, true)
+  assert.equal(evalStatic('26262626-2626-2626-2626-262626262626', 3, 'I will stay for a week.', 'MIKE').goalAchieved, true)
+  assert.equal(compareSpeech("I'll have the pasta, please. Thank you.", "I'll have the pasta, please.").ok, true)
+  assert.equal(compareSpeech('I like pizza today', "I'll have the pasta, please.").ok, false)
+})
+
+test('room numbers, acknowledgments, and count words stay fair', () => {
+  assert.equal(evalStatic('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 2, 'Room 305, please.', 'EMMA').goalAchieved, true)
+  assert.equal(evalStatic('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 2, 'I need to go to my room.', 'EMMA').goalAchieved, false)
+  assert.equal(evalStatic('33333333-3333-3333-3333-333333333333', 6, 'Got it.', 'EMMA').goalAchieved, true)
+  assert.equal(evalStatic('33333333-3333-3333-3333-333333333333', 6, 'Great.', 'EMMA').goalAchieved, true)
+  assert.equal(evalStatic('22222222-2222-2222-2222-222222222222', 9, "I'll keep the stub.", 'MIKE').goalAchieved, true)
+  assert.equal(evalStatic('31313131-3131-3131-3131-313131313131', 4, 'I have bags for you.', 'EMMA').goalAchieved, false)
+  assert.equal(evalStatic('31313131-3131-3131-3131-313131313131', 4, 'to bags please', 'EMMA').goalAchieved, true)
+})
+
 test('npc reactions follow greeting, guidance, praise, and confusion', () => {
   assert.equal(reactionForLine('Good morning! How can I help you today?').gesture, 'smile')
   assert.equal(reactionForLine('Security is on the left, after the check-in counters.').gesture, 'guide')

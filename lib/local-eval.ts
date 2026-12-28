@@ -1,6 +1,6 @@
 import { compareSpeech } from '@/lib/speak-feedback'
 import { checkEntities, politenessNote } from '@/lib/entity-check'
-import { canonicalForMatch, keywordExpectsTwo } from '@/lib/learner-text'
+import { allowsCountHomophone, allowsTimeHomophone, canonicalForMatch, keywordExpectsTwo } from '@/lib/learner-text'
 
 type LocalEvalInput = {
   userInput: string
@@ -262,14 +262,20 @@ function normalize(str: string) {
 }
 
 function phraseMatches(input: string, keyword: string) {
-  const mapToAsTwo = keywordExpectsTwo(keyword)
+  const countHomophone = allowsCountHomophone(input)
+  const mapToAsTwo = keywordExpectsTwo(keyword) && countHomophone
   const hay = ` ${canonicalForMatch(input, { mapToAsTwo })} `
-  const needle = canonicalForMatch(keyword, { mapToAsTwo })
+  const needle = canonicalForMatch(keyword, { mapToAsTwo: keywordExpectsTwo(keyword) })
   if (!needle) return false
+  if (needle === 'to go') {
+    const plain = ` ${canonicalForMatch(input)} `
+    return plain.includes(' to go ') && !plain.includes(' to go to ')
+  }
   if (hay.includes(` ${needle} `)) return true
-  // 음성 인식이 two를 to로 적어도, 개수를 묻는 답에서는 같은 말로 본다.
-  if (needle === '2' && (hay.includes(' to ') || hay.includes(' too '))) return true
-  if (needle === '4' && hay.includes(' for ')) return true
+  // 음성 인식이 two를 to로 적어도, 개수를 말하는 답에서만 같은 말로 본다.
+  const plain = ` ${canonicalForMatch(input)} `
+  if (needle === '2' && countHomophone && (plain.includes(' to ') || plain.includes(' too '))) return true
+  if (needle === '4' && (countHomophone || allowsTimeHomophone(input)) && plain.includes(' for ')) return true
   return false
 }
 
@@ -315,14 +321,38 @@ export function keywordUsed(
     return saidAck && (looksLikeYesNo(npcLine, hintTemplate) || looksLikeAck(hintTemplate, npcLine))
   }
   const weakOnly = new Set(['today', 'tomorrow', 'yesterday', 'morning', 'what', 'when'])
+  const genericOnly = new Set([
+    'help', 'want', 'need', 'where', 'how', 'name', 'have', 'check', 'order', 'stay', 'time', 'people',
+    'okay', 'i want', 'i need', "i'd like", 'i would like', 'can i have',
+    'can i get', 'can you', 'could i', "i'll have", 'looking for', "i'm looking", 'do you have',
+    'take me', 'something for', 'i have', 'would like', 'room',
+  ])
   const matchedContent = matched.filter(keyword => !isFillerKeyword(keyword))
-  if (matchedContent.length && matchedContent.every(keyword => weakOnly.has(keyword.toLowerCase().trim()))) {
+  const onlyLoose = matchedContent.length > 0 && matchedContent.every(keyword => {
+    const norm = keyword.toLowerCase().trim()
+    return weakOnly.has(norm) || genericOnly.has(norm)
+  })
+  if (onlyLoose) {
     const hintEnglish = (hintTemplate ?? '').split('👉').pop() ?? ''
-    const strong = contentTokens(`${hintEnglish} ${npcLine ?? ''}`).filter(token => !weakOnly.has(token))
+    // NPC 문장의 go, room 같은 말이 엉뚱한 답을 통과시키지 않게 힌트 영어만 본다.
+    const strong = contentTokens(hintEnglish).filter(token => (
+      !weakOnly.has(token) && !genericOnly.has(token)
+    ))
     const said = new Set(contentTokens(userInput))
-    return strong.some(token => said.has(token))
+    if (strong.some(token => said.has(token))) return true
+    // 방 번호·시간처럼 숫자가 바뀌는 답은 힌트의 예시 숫자와 달라도 통과시킨다.
+    const asksNumber = /room number|what is your room|what time|how many/i.test(npcLine ?? '')
+    if (asksNumber && /\d/.test(canonicalForMatch(userInput))) return true
+  } else if (matchedContent.length) {
+    const needsLate = safeKeywords.some(keyword => /^late$/i.test(keyword.trim()))
+    const saidLate = /\blate\b/i.test(userInput)
+    const saidYesNo = tokenize(userInput).some(token => YES_NO_WORDS.has(token))
+    const onlyCheckout = matchedContent.every(keyword => /check\s*out|checkout/i.test(keyword))
+    const saidAckWord = /\b(okay|ok|sure|yes|thank|thanks|will|understand|too|great|fine|got)\b/i.test(canonicalForMatch(userInput))
+    const hintIsAck = /알겠다고|이해했다고|감사|작별|확인했다고|괜찮다고/.test(hintTemplate ?? '')
+    if (hintIsAck && !saidAckWord) return false
+    if (!(needsLate && onlyCheckout && !saidLate && !saidYesNo)) return true
   }
-  if (matchedContent.length) return true
 
   const saidYesNo = tokenize(userInput).some(token => YES_NO_WORDS.has(token))
   if (saidYesNo && looksLikeYesNo(npcLine, hintTemplate)) return true

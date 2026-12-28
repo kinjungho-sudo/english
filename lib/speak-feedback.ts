@@ -88,9 +88,10 @@ export function compareSpeech(said: string, target: string): SpeechCompare {
   const missingRequired = required.filter(token => !saidSet.has(token))
   const missingOptional = content.filter(token => OPTIONAL_OPENERS.has(token) && !saidSet.has(token))
   const missing = required.length > 0 && missingRequired.length === 0 ? [] : [...missingRequired, ...missingOptional]
+  const optionalExtra = new Set(['thank', 'thanks', 'you', 'okay', 'ok', 'sure'])
   const extra = speechTokensAgainst(said, target)
     .filter(token => !FILLER.has(token.replace(/'/g, '')) && token.length > 1)
-    .filter(token => !targetSet.has(token))
+    .filter(token => !targetSet.has(token) && !optionalExtra.has(token))
   const ok = saidTokens.join(' ') === targetTokens.join(' ')
     || (missing.length === 0 && extra.length === 0 && saidTokens.length > 0)
 

@@ -1,4 +1,4 @@
-import { hasNumber, numbersIn } from '@/lib/learner-text'
+import { allowsCountHomophone, allowsTimeHomophone, hasNumber, numbersIn } from '@/lib/learner-text'
 
 export type EntityIssue = {
   kind: 'missing' | 'mismatch'
@@ -48,19 +48,34 @@ function hasFloorWord(userInput: string) {
   return /\b(first|second|third|fourth|ground|upstairs)\b/i.test(userInput)
 }
 
+function answeredTime(userInput: string) {
+  return hasNumber(userInput, false) || allowsTimeHomophone(userInput)
+    || /\b(noon|midnight|morning|evening|tonight|now)\b/i.test(userInput)
+}
+
+function answeredRoom(userInput: string) {
+  return hasNumber(userInput, false)
+}
+
+function answeredCount(userInput: string) {
+  return hasNumber(userInput, false) || allowsCountHomophone(userInput)
+    || /\b(week|weeks|month|months|alone|myself)\b/i.test(userInput)
+    || /\bjust me\b/i.test(userInput)
+}
+
 export function checkEntities(input: {
   userInput: string
   npcLine?: string | null
   hintTemplate?: string | null
 }): EntityIssue | null {
   const user = input.userInput
-  if (asksForTime(input.npcLine, input.hintTemplate) && !hasNumber(user, true) && !/\b(noon|midnight|morning|evening|tonight|now)\b/i.test(user)) {
+  if (asksForTime(input.npcLine, input.hintTemplate) && !answeredTime(user)) {
     return { kind: 'missing', message: '시간을 말하지 않았어요. 몇 시인지 숫자로 말해 보세요.' }
   }
-  if (asksForRoom(input.npcLine, input.hintTemplate) && !hasNumber(user, true)) {
+  if (asksForRoom(input.npcLine, input.hintTemplate) && !answeredRoom(user)) {
     return { kind: 'missing', message: '방 번호를 말하지 않았어요. Room 1204처럼 숫자를 넣어 보세요.' }
   }
-  if (asksForCount(input.npcLine, input.hintTemplate) && !hasNumber(user, true)) {
+  if (asksForCount(input.npcLine, input.hintTemplate) && !answeredCount(user)) {
     return { kind: 'missing', message: '인원이나 개수를 말하지 않았어요. 숫자를 넣어 보세요.' }
   }
   if (asksForFloor(input.npcLine, input.hintTemplate) && !hasNumber(user, true) && !hasFloorWord(user)) {

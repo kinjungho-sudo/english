@@ -382,6 +382,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const [shadowOpen, setShadowOpen] = useState(false)
   const [shadowText, setShadowText] = useState('')
   const [shadowNote, setShadowNote] = useState<string | null>(null)
+  const [shadowDone, setShadowDone] = useState(false)
+  const resultScrollRef = useRef<HTMLDivElement>(null)
   const [reviewPhase, setReviewPhase] = useState<'listen' | 'shadow' | 'speak'>('speak')
   const [reviewHeard, setReviewHeard] = useState(false)
   const [reviewText, setReviewText] = useState('')
@@ -416,6 +418,11 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
     setReviewText('')
     setReviewNote(null)
   }, [currentStep, reviewIds])
+  useEffect(() => {
+    if (!showResult) return
+    // 결과 카드는 맨 위(결과, 내가 한 말)부터 보여 준다. 따라 말하기 칸으로 끌어내리지 않는다.
+    if (resultScrollRef.current) resultScrollRef.current.scrollTop = 0
+  }, [showResult, lastUserLine])
   useEffect(() => {
     if (!currentStep || showResult) return
     const lineReaction = reactionForLine(currentStep.npc_line)
@@ -479,6 +486,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
     setShadowOpen(false)
     setShadowText('')
     setShadowNote(null)
+    setShadowDone(false)
     setReviewHeard(false)
     setReviewText('')
     setReviewNote(null)
@@ -550,6 +558,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           attempt: nextAttempt,
           maxAttempts: MAX_ATTEMPTS,
           difficulty,
+          reviewTarget: isReviewStep && reviewPhase === 'speak' ? reviewTarget : null,
         }),
       })
 
@@ -559,8 +568,12 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
         setLoading(false)
         return
       }
-      const aiScore = data.score ?? 0
-      const pts = aiScoreToGamePts(aiScore, data.goalAchieved ?? false)
+      const reviewSpeak = isReviewStep && reviewPhase === 'speak'
+      const recall = reviewSpeak && reviewTarget ? compareSpeech(userInput, reviewTarget) : null
+      const recalled = !recall || recall.ok
+      const achieved = Boolean(data.goalAchieved) && recalled
+      const aiScore = achieved ? (data.score ?? 0) : Math.min(data.score ?? 0, 20)
+      const pts = aiScoreToGamePts(aiScore, achieved)
 
       // Korean input: don't count as attempt, don't add to score
       if (data.isKoreanInput) {
@@ -590,36 +603,38 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       setScore(newScore)
       pendingScoreRef.current = newScore
       const nextReaction = reactionForAnswer({
-        goalAchieved: data.goalAchieved ?? false,
+        goalAchieved: achieved,
         score: aiScore,
-        feedback: data.feedback ?? null,
+        feedback: recalled ? (data.feedback ?? null) : (recall?.message ?? data.feedback ?? null),
         userInput,
       })
       setReaction(nextReaction)
       setExpression(nextReaction.expression)
-      setLastFeedback(data.feedback ?? null)
-      setLastCorrection(data.correction ?? null)
-      setLastGoalAchieved(data.goalAchieved ?? false)
+      setLastFeedback(recalled ? (data.feedback ?? null) : (recall?.message ?? data.feedback ?? null))
+      setLastCorrection(recalled ? (data.correction ?? null) : (recall?.message ?? data.correction ?? null))
+      setLastGoalAchieved(achieved)
       setLastPartialPass(data.partialPass ?? false)
       setLastScore(aiScore)
-      setLastNaturalExpression(data.naturalExpression ?? null)
+      setLastNaturalExpression(reviewSpeak && reviewTarget ? reviewTarget : (data.naturalExpression ?? null))
       setAttempt(nextAttempt)
       setLastUserLine(userInput)
       setLastPts(pts)
-      setResultAdvances(Boolean(data.advanceToNext))
+      const advances = achieved || (Boolean(data.advanceToNext) && !reviewSpeak)
+      setResultAdvances(advances)
       setShowResult(true)
-      setShadowOpen(!(data.goalAchieved ?? false))
+      setShadowOpen(!achieved)
       setShadowText('')
       setShadowNote(null)
-      pendingAdvanceRef.current = Boolean(data.advanceToNext)
-      if (data.goalAchieved) {
+      setShadowDone(achieved)
+      pendingAdvanceRef.current = advances
+      if (achieved) {
         markLocalMistakeMastered(scenario.id, currentStep.id)
       } else {
         saveLocalMistake({
           scenarioId: scenario.id,
           stepId: currentStep.id,
           wrongInput: userInput,
-          correctExpression: data.naturalExpression ?? currentStep.natural_expression ?? '',
+          correctExpression: (reviewSpeak && reviewTarget) ? reviewTarget : (data.naturalExpression ?? currentStep.natural_expression ?? ''),
           context: currentNpcLine,
         })
       }
@@ -981,13 +996,17 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           {/* 결과 카드 — 질문을 남기고, 다음 대화는 버튼을 눌러야 진행 */}
           {showResult && (
             <div
-              className="rounded-2xl px-4 py-3 animate-fade-in-up max-h-[min(46vh,calc(100dvh-16rem))] flex flex-col"
+              className={`rounded-2xl px-4 animate-fade-in-up flex flex-col ${
+                !lastGoalAchieved && shadowOpen
+                  ? 'py-2 max-h-[min(70vh,calc(100dvh-8.5rem))]'
+                  : 'py-3 max-h-[min(46vh,calc(100dvh-16rem))]'
+              }`}
               style={{
                 background: 'rgba(12,12,18,0.94)',
                 border: '1px solid rgba(245,158,11,0.28)',
               }}
             >
-              <div className="min-h-0 overflow-y-auto space-y-2.5">
+              <div ref={resultScrollRef} className={`min-h-0 overflow-y-auto ${!lastGoalAchieved && shadowOpen ? 'space-y-1.5' : 'space-y-2.5'}`}>
               <div className="flex items-center justify-between">
                 <span className="text-[12px] font-bold text-white/70">결과</span>
                 <span className="text-[12px] font-black text-amber-300">+{lastPts}점</span>
@@ -1009,13 +1028,13 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                 <p className="text-[12px] text-amber-100/85 leading-relaxed">{lastFeedback}</p>
               )}
               {lastNaturalExpression && (
-                <SpeakCompare said={lastUserLine} target={lastNaturalExpression} muted={muted} />
+                <SpeakCompare said={lastUserLine} target={lastNaturalExpression} muted={muted} compact={!lastGoalAchieved && shadowOpen} />
               )}
               {lastNaturalExpression && (
                 <div>
                   <p className="text-[11px] tracking-wide text-white/50 mb-0.5">더 자연스러운 문장</p>
                   <p className="text-[14px] text-white/90 leading-relaxed break-words">{lastNaturalExpression}</p>
-                  <div className="flex items-center gap-2 mt-2">
+                  <div className={`flex items-center gap-2 ${!lastGoalAchieved && shadowOpen ? 'mt-1' : 'mt-2'}`}>
                     <button
                       type="button"
                       onClick={() => {
@@ -1038,30 +1057,40 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                     </button>
                   </div>
                   {shadowOpen && (
-                    <div className="mt-2 space-y-1.5">
+                    <div className={`${!lastGoalAchieved ? 'mt-1' : 'mt-2'} space-y-1`}>
                       <input
                         value={shadowText}
                         onChange={e => {
                           setShadowText(e.target.value)
                           setShadowNote(null)
+                          setShadowDone(false)
                         }}
-                        placeholder="자연스러운 문장을 따라 말해 보세요"
-                        className="game-input w-full px-3 py-2 rounded-lg bg-white/5 text-[13px]"
+                        placeholder="모범 문장을 글자로 따라 적어 보세요"
+                        className="game-input w-full px-3 py-1.5 rounded-lg bg-white/5 text-[13px]"
                       />
                       <button
                         type="button"
-                        onClick={() => setShadowNote(compareSpeech(shadowText, lastNaturalExpression).message)}
+                        onClick={() => {
+                          const result = compareSpeech(shadowText, lastNaturalExpression)
+                          setShadowNote(result.message)
+                          setShadowDone(result.ok)
+                        }}
                         className="text-[11px] font-bold text-amber-300"
                       >
                         {shadowNote && shadowNote !== '잘 따라 말했어요.' ? '한 번 더 확인' : '확인'}
                       </button>
                       {shadowNote && <p className="text-[11px] text-white/60 leading-relaxed">{shadowNote}</p>}
+                      {!lastGoalAchieved && !shadowDone && (
+                        <p className="text-[11px] text-amber-100/80 leading-relaxed">먼저 모범 문장을 따라 말한 뒤 다시 말해 보세요.</p>
+                      )}
                     </div>
                   )}
                 </div>
               )}
               </div>
               <button
+                type="button"
+                disabled={!lastGoalAchieved && Boolean(lastNaturalExpression) && !shadowDone}
                 onClick={() => {
                   if (resultAdvances) goNext(pendingScoreRef.current)
                   else {
@@ -1070,7 +1099,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                     if (currentStep) setReaction(reactionForLine(currentStep.npc_line))
                   }
                 }}
-                className="mt-2.5 w-full min-h-[44px] shrink-0 py-2.5 rounded-xl font-black text-[14px] tracking-wide"
+                className="mt-2.5 w-full min-h-[44px] shrink-0 py-2.5 rounded-xl font-black text-[14px] tracking-wide disabled:opacity-40"
                 style={{
                   background: 'linear-gradient(135deg, #f59e0b, #d97706)',
                   color: '#000',
