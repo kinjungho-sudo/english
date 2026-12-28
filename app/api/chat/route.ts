@@ -262,6 +262,7 @@ export async function POST(request: NextRequest) {
       scenarioId,
       expectedKeywords,
       hintTemplate,
+      naturalExpression,
       npcName = 'NPC',
       scenarioLocation = '',
       attempt,
@@ -274,6 +275,7 @@ export async function POST(request: NextRequest) {
       scenarioId: string
       expectedKeywords: string[]
       hintTemplate: string | null
+      naturalExpression?: string | null
       npcName: string
       scenarioLocation: string
       attempt: number
@@ -403,7 +405,7 @@ Evaluate and respond with JSON only.`
         attempt,
         maxAttempts,
         difficulty,
-        preferredNatural: getStaticStep(stepId)?.natural_expression ?? null,
+        preferredNatural: naturalExpression || getStaticStep(stepId)?.natural_expression || null,
       })
       if (!local.goalAchieved && supabase && stepId && scenarioId) {
         await saveMistake(supabase, user.id, stepId, scenarioId, userInput,
@@ -456,7 +458,7 @@ Evaluate and respond with JSON only.`
     result.naturalExpression = pickNaturalExpression(
       userInput,
       result.naturalExpression ?? '',
-      getStaticStep(stepId)?.natural_expression ?? null,
+      naturalExpression || getStaticStep(stepId)?.natural_expression || null,
     )
     void (result.score ?? 0)
 

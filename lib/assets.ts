@@ -38,11 +38,8 @@ function getRestaurantScene(stepOrder: number, expression: Expression): string {
 
 // ─── Airport: combined scene images (character + background) ───────────────
 function getAirportScene(stepOrder: number, expression: Expression): string {
-  // Expression state (after AI feedback) takes priority
-  if (expression === 'okay' || expression === 'happy' || expression === 'surprised') return 'okay'
   if (expression === 'thinking' || expression === 'sad') return 'mistake'
 
-  // Neutral — pick by dialogue step context
   if (stepOrder === 3) return 'bags'          // baggage
   if (stepOrder >= 4) return 'boarding'       // seat preference / boarding pass
   return 'main'                               // greeting / passport (steps 1-2)

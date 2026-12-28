@@ -278,3 +278,45 @@ export function getStaticSteps(scenarioId: string) {
 export function getStaticStep(stepId: string) {
   return STATIC_STEPS.find(s => s.id === stepId) ?? null
 }
+
+export function mergeScenarioCatalog(dbScenarios: Scenario[] | null | undefined) {
+  const byId = new Map((dbScenarios ?? []).map(scenario => [scenario.id, scenario]))
+  const merged = STATIC_SCENARIOS.map(scenario => ({
+    ...(byId.get(scenario.id) ?? {}),
+    ...scenario,
+  }))
+  const extras = (dbScenarios ?? []).filter(scenario => !STATIC_SCENARIOS.some(item => item.id === scenario.id))
+  return [...merged, ...extras].sort((a, b) => a.order_index - b.order_index)
+}
+
+function stableDialogueStepId(scenarioId: string, stepOrder: number) {
+  const prefix = scenarioId.slice(0, 8)
+  return `${prefix}-1111-4111-a111-${String(stepOrder).padStart(12, '0')}`
+}
+
+export function resolveDialogueSteps(
+  scenarioId: string,
+  dbSteps: Array<Partial<DialogueStep> & Pick<DialogueStep, 'id' | 'scenario_id' | 'step_order' | 'npc_line'>> | null | undefined,
+) {
+  const staticSteps = getStaticSteps(scenarioId)
+  if (!dbSteps?.length) return staticSteps
+  if (!staticSteps.length) {
+    return dbSteps.map(step => ({
+      npc_line_variants: [],
+      hint_template: null,
+      expected_keywords: [],
+      tts_text: step.npc_line,
+      natural_expression: null,
+      ...step,
+    })) as DialogueStep[]
+  }
+
+  const dbByOrder = new Map(dbSteps.map(step => [step.step_order, step]))
+  return staticSteps.map(staticStep => {
+    const dbStep = dbByOrder.get(staticStep.step_order)
+    return {
+      ...staticStep,
+      id: dbStep?.id ?? stableDialogueStepId(scenarioId, staticStep.step_order),
+    }
+  })
+}

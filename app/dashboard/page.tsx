@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import DashboardClient from './DashboardClient'
 import { hasSupabaseConfig, LOCAL_GUEST_ID, LOCAL_GUEST_NAME } from '@/lib/config'
-import { STATIC_SCENARIOS } from '@/lib/scenarios/data'
+import { STATIC_SCENARIOS, mergeScenarioCatalog } from '@/lib/scenarios/data'
 
 export default async function DashboardPage() {
   if (!hasSupabaseConfig()) {
@@ -46,7 +46,7 @@ export default async function DashboardPage() {
       difficulty={profile.difficulty ?? 'normal'}
       ttsAutoplay={profile.tts_autoplay ?? true}
       hintEnabled={profile.hint_enabled ?? true}
-      scenarios={scenarios?.length ? scenarios : STATIC_SCENARIOS}
+      scenarios={mergeScenarioCatalog(scenarios)}
       progress={progress ?? []}
       unmastered={unmastered ?? []}
       mastered={mastered ?? []}

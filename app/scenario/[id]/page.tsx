@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import GameScene from './GameScene'
 import { hasSupabaseConfig, LOCAL_GUEST_ID, LOCAL_GUEST_NAME } from '@/lib/config'
-import { getStaticScenario, getStaticSteps } from '@/lib/scenarios/data'
+import { getStaticScenario, getStaticSteps, resolveDialogueSteps } from '@/lib/scenarios/data'
 
 export default async function ScenarioPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -40,8 +40,8 @@ export default async function ScenarioPage({ params }: { params: Promise<{ id: s
     supabase.from('profiles').select('character_name, avatar_emoji, difficulty').eq('id', user.id).single(),
   ])
 
-  const resolvedScenario = scenario ?? getStaticScenario(id)
-  const resolvedSteps = steps?.length ? steps : getStaticSteps(id)
+  const resolvedScenario = getStaticScenario(id) ?? scenario
+  const resolvedSteps = resolveDialogueSteps(id, steps)
   if (!resolvedScenario || !resolvedSteps.length) redirect('/dashboard')
 
   const mistakeStepIds = new Set((mistakes ?? []).map(m => m.step_id))

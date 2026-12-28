@@ -14,12 +14,119 @@ function samePhrase(a: string, b: string) {
   return Boolean(a && b && clean(a) === clean(b))
 }
 
+const STOPWORDS = new Set([
+  'a', 'an', 'the', 'please', 'i', 'id', 'im', 'ill', 'ive', 'can', 'could', 'would', 'should',
+  'like', 'have', 'has', 'had', 'to', 'for', 'my', 'me', 'you', 'your', 'yours', 'is', 'it', 'its',
+  'this', 'that', 'just', 'thank', 'thanks', 'yes', 'no', 'okay', 'ok', 'sure', 'of', 'and', 'or',
+  'with', 'some', 'get', 'want', 'need', 'do', 'does', 'did', 'be', 'am', 'are', 'was', 'were',
+  'will', 'here', 'there', 'too', 'so', 'very', 'really', 'much', 'many', 'any', 'all', 'not',
+])
+
+const CONFLICT_GROUPS = [
+  ['window', 'aisle'],
+  ['one', 'two', 'three', 'four', 'five', '1', '2', '3', '4', '5'],
+  ['hot', 'iced', 'cold', 'warm'],
+  ['small', 'medium', 'large', 'xl'],
+  ['cash', 'card', 'credit', 'debit'],
+  ['together', 'separately', 'split'],
+  ['black', 'white', 'navy', 'blue', 'red'],
+  ['water', 'coke', 'coffee', 'juice', 'tea', 'latte', 'americano', 'cappuccino'],
+  ['pasta', 'burger'],
+  ['tourism', 'business', 'vacation'],
+  ['jacket', 'shirt', 'pants', 'shoes', 'sneakers', 'dress'],
+]
+
+function tokenize(text: string) {
+  return text.toLowerCase().replace(/[^a-z0-9'\s]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean)
+}
+
+function contentTokens(text: string) {
+  return tokenize(text).filter(token => !STOPWORDS.has(token.replace(/'/g, '')) && token.length > 1)
+}
+
+function hasConflict(userInput: string, candidate: string) {
+  const user = new Set(tokenize(userInput))
+  const cand = new Set(tokenize(candidate))
+  for (const group of CONFLICT_GROUPS) {
+    const userHits = group.filter(item => user.has(item))
+    const candHits = group.filter(item => cand.has(item))
+    if (userHits.length && candHits.length && !userHits.some(item => candHits.includes(item))) {
+      return true
+    }
+  }
+
+  const userYes = user.has('yes')
+  const userNo = user.has('no') || user.has('nothing') || user.has('none')
+  const candYes = cand.has('yes')
+  const candNo = cand.has('no') || cand.has('nothing') || cand.has('none')
+  return (userYes && candNo && !candYes) || (userNo && candYes && !candNo)
+}
+
+function preservesMeaning(userInput: string, candidate: string) {
+  if (!candidate.trim() || hasConflict(userInput, candidate)) return false
+  const userContent = contentTokens(userInput)
+  if (!userContent.length) return true
+  const candidateTokens = new Set(contentTokens(candidate))
+  return userContent.some(token => candidateTokens.has(token))
+}
+
+function polishLearnerPhrase(userInput: string) {
+  const raw = userInput.trim().replace(/\s+/g, ' ')
+  if (!raw) return raw
+
+  let text = raw.charAt(0).toUpperCase() + raw.slice(1)
+  text = text.replace(/[.!?]+$/, '')
+  const lower = text.toLowerCase().replace(/,/g, ' ').replace(/\s+/g, ' ').trim()
+  const question = /\?$/.test(raw.trim()) || /^(can|could|would|may|do|does|is|are|what|where|how)\b/i.test(raw.trim())
+
+  if (/^table for /.test(lower)) {
+    text = `A table for ${lower.replace(/^table for /, '')}`
+  } else if (/^(window|aisle)( seat)?( please)?$/.test(lower)) {
+    const seat = lower.startsWith('window') ? 'window' : 'aisle'
+    text = `Could I get ${seat === 'aisle' ? 'an' : 'a'} ${seat} seat`
+  } else if (/^just one( thank you)?$/.test(lower)) {
+    text = 'A table for one'
+  } else if (/^(small|medium|large)( please)?$/.test(lower)) {
+    text = `Could I get a ${lower.split(' ')[0]}`
+  } else if (/^(hot|iced)( please)?$/.test(lower)) {
+    text = `Could I get that ${lower.split(' ')[0]}`
+  } else if (/^(card|cash)( please)?$/.test(lower)) {
+    text = `I'll pay by ${lower.split(' ')[0]}`
+  } else if (/^it'?s (.+)$/.test(lower)) {
+    text = `My name is ${lower.replace(/^it'?s /, '')}`
+  } else if (/^no thank you$/.test(lower) || /^no thanks$/.test(lower)) {
+    text = 'No, thank you. That is all'
+  } else if (/^thank you$/.test(lower) || /^thanks$/.test(lower)) {
+    text = 'Thank you so much'
+  }
+
+  if (!/\bplease\b/i.test(text) && !/^no,/i.test(text) && !/^thank you/i.test(text)) {
+    text = `${text}, please`
+  }
+  const ask = question || /^(can|could|would|may|do|does|is|are|what|where|how)\b/i.test(text)
+  text += ask ? '?' : (raw.trim().endsWith('!') ? '!' : '.')
+
+  if (!samePhrase(text, userInput)) return text
+  if (/\bplease\b/i.test(userInput)) {
+    return `${text.replace(/,?\s*please[.!?]$/i, '')}, thank you.`
+  }
+  return `${text.replace(/[.!?]$/, '')}, please.`
+}
+
 export function pickNaturalExpression(userInput: string, suggested: string, preferred?: string | null) {
-  const candidate = (preferred || suggested || '').trim()
-  if (candidate && !samePhrase(candidate, userInput)) return candidate
-  if (preferred && !samePhrase(preferred, userInput)) return preferred
-  if (suggested && !samePhrase(suggested, userInput)) return suggested
-  return candidate || suggested
+  const options = [preferred, suggested]
+    .map(value => (value || '').trim())
+    .filter(Boolean)
+
+  for (const option of options) {
+    if (!samePhrase(option, userInput) && preservesMeaning(userInput, option)) {
+      return option
+    }
+  }
+
+  const polished = polishLearnerPhrase(userInput)
+  if (polished && !samePhrase(polished, userInput)) return polished
+  return polished || options[0] || suggested
 }
 
 export type LocalEvalResult = {
