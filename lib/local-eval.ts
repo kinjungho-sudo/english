@@ -24,7 +24,7 @@ const STOPWORDS = new Set([
 
 const CONFLICT_GROUPS = [
   ['window', 'aisle'],
-  ['one', 'two', 'three', 'four', 'five', '1', '2', '3', '4', '5'],
+  ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
   ['hot', 'iced', 'cold', 'warm'],
   ['small', 'medium', 'large', 'xl'],
   ['cash', 'card', 'credit', 'debit'],
@@ -55,6 +55,7 @@ const CONFLICT_GROUPS = [
   ['subway', 'museum'],
   ['walk', 'taxi'],
   ['same', 'else'],
+  ['bus', 'boat', 'flight'],
 ]
 
 function tokenize(text: string) {
