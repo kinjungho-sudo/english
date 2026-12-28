@@ -1,5 +1,6 @@
 -- Sync expanded Travel Quest dialogue with lib/scenarios/data.ts
 -- Safe to re-run. Existing step rows keep their ids; missing steps get stable ids.
+-- Do not apply this file unless Jungho approves a database update.
 
 ALTER TABLE dialogue_steps ADD COLUMN IF NOT EXISTS npc_line_variants JSONB DEFAULT '[]';
 
@@ -85,6 +86,36 @@ ON CONFLICT (id) DO UPDATE SET
 
 INSERT INTO scenarios (id, name, location, npc_name, npc_personality, thumbnail, order_index)
 VALUES ('99999999-9999-9999-9999-999999999999', 'Immigration', 'Airport immigration and customs', 'MIKE', 'Professional and efficient airline staff', '🛂', 9)
+ON CONFLICT (id) DO UPDATE SET
+  name = EXCLUDED.name,
+  location = EXCLUDED.location,
+  npc_name = EXCLUDED.npc_name,
+  npc_personality = EXCLUDED.npc_personality,
+  thumbnail = EXCLUDED.thumbnail,
+  order_index = EXCLUDED.order_index;
+
+INSERT INTO scenarios (id, name, location, npc_name, npc_personality, thumbnail, order_index)
+VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Boarding Gate', 'JFK departure gate', 'MIKE', 'Professional and efficient airline staff', '🛫', 10)
+ON CONFLICT (id) DO UPDATE SET
+  name = EXCLUDED.name,
+  location = EXCLUDED.location,
+  npc_name = EXCLUDED.npc_name,
+  npc_personality = EXCLUDED.npc_personality,
+  thumbnail = EXCLUDED.thumbnail,
+  order_index = EXCLUDED.order_index;
+
+INSERT INTO scenarios (id, name, location, npc_name, npc_personality, thumbnail, order_index)
+VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Hotel Checkout', 'Manhattan luxury hotel front desk', 'EMMA', 'Elegant and attentive hotel concierge', '🧳', 11)
+ON CONFLICT (id) DO UPDATE SET
+  name = EXCLUDED.name,
+  location = EXCLUDED.location,
+  npc_name = EXCLUDED.npc_name,
+  npc_personality = EXCLUDED.npc_personality,
+  thumbnail = EXCLUDED.thumbnail,
+  order_index = EXCLUDED.order_index;
+
+INSERT INTO scenarios (id, name, location, npc_name, npc_personality, thumbnail, order_index)
+VALUES ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'Baggage Claim', 'Airport baggage claim area', 'MIKE', 'Professional and efficient airline staff', '🛄', 12)
 ON CONFLICT (id) DO UPDATE SET
   name = EXCLUDED.name,
   location = EXCLUDED.location,
@@ -220,17 +251,45 @@ WHERE NOT EXISTS (
 );
 
 UPDATE dialogue_steps SET
+  npc_line = 'Would you like a box for any leftovers?',
+  hint_template = '남은 음식을 포장할지 말해요 👉 "Yes, please." / "No, thank you."',
+  expected_keywords = ARRAY['yes', 'please', 'box', 'leftover', 'no', 'thank'],
+  tts_text = 'Would you like a box for any leftovers?',
+  npc_line_variants = '["Any leftovers to pack?","Should I box that up?"]'::jsonb
+WHERE scenario_id = '11111111-1111-1111-1111-111111111111' AND step_order = 10;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '11111111-1111-4111-a111-000000000010', '11111111-1111-1111-1111-111111111111', 10, 'Would you like a box for any leftovers?', '남은 음식을 포장할지 말해요 👉 "Yes, please." / "No, thank you."', ARRAY['yes', 'please', 'box', 'leftover', 'no', 'thank'], 'Would you like a box for any leftovers?', '["Any leftovers to pack?","Should I box that up?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '11111111-1111-1111-1111-111111111111' AND step_order = 10
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Do you need directions or a taxi after dinner?',
+  hint_template = '필요한 도움을 말해요 👉 "A taxi, please." / "No, thank you."',
+  expected_keywords = ARRAY['taxi', 'please', 'directions', 'no', 'thank', 'hotel'],
+  tts_text = 'Do you need directions or a taxi after dinner?',
+  npc_line_variants = '["Can I call a cab for you?","Do you need help getting back?"]'::jsonb
+WHERE scenario_id = '11111111-1111-1111-1111-111111111111' AND step_order = 11;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '11111111-1111-4111-a111-000000000011', '11111111-1111-1111-1111-111111111111', 11, 'Do you need directions or a taxi after dinner?', '필요한 도움을 말해요 👉 "A taxi, please." / "No, thank you."', ARRAY['taxi', 'please', 'directions', 'no', 'thank', 'hotel'], 'Do you need directions or a taxi after dinner?', '["Can I call a cab for you?","Do you need help getting back?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '11111111-1111-1111-1111-111111111111' AND step_order = 11
+);
+
+UPDATE dialogue_steps SET
   npc_line = 'Here''s your receipt. Have a wonderful evening!',
   hint_template = '작별 인사를 해요 👉 "Thank you, you too!"',
   expected_keywords = ARRAY['thank you', 'thanks', 'you too', 'great', 'wonderful'],
   tts_text = 'Here''s your receipt. Have a wonderful evening!',
   npc_line_variants = '["Thanks for coming in. Have a good night!","Enjoy the rest of your evening!"]'::jsonb
-WHERE scenario_id = '11111111-1111-1111-1111-111111111111' AND step_order = 10;
+WHERE scenario_id = '11111111-1111-1111-1111-111111111111' AND step_order = 12;
 
 INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
-SELECT '11111111-1111-4111-a111-000000000010', '11111111-1111-1111-1111-111111111111', 10, 'Here''s your receipt. Have a wonderful evening!', '작별 인사를 해요 👉 "Thank you, you too!"', ARRAY['thank you', 'thanks', 'you too', 'great', 'wonderful'], 'Here''s your receipt. Have a wonderful evening!', '["Thanks for coming in. Have a good night!","Enjoy the rest of your evening!"]'::jsonb
+SELECT '11111111-1111-4111-a111-000000000012', '11111111-1111-1111-1111-111111111111', 12, 'Here''s your receipt. Have a wonderful evening!', '작별 인사를 해요 👉 "Thank you, you too!"', ARRAY['thank you', 'thanks', 'you too', 'great', 'wonderful'], 'Here''s your receipt. Have a wonderful evening!', '["Thanks for coming in. Have a good night!","Enjoy the rest of your evening!"]'::jsonb
 WHERE NOT EXISTS (
-  SELECT 1 FROM dialogue_steps WHERE scenario_id = '11111111-1111-1111-1111-111111111111' AND step_order = 10
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '11111111-1111-1111-1111-111111111111' AND step_order = 12
 );
 
 UPDATE dialogue_steps SET
@@ -360,17 +419,45 @@ WHERE NOT EXISTS (
 );
 
 UPDATE dialogue_steps SET
+  npc_line = 'Baggage claim will be on the arrival screens.',
+  hint_template = '알겠다고 말해요 👉 "Okay, thank you."',
+  expected_keywords = ARRAY['okay', 'thank', 'baggage', 'claim', 'understand'],
+  tts_text = 'Baggage claim will be on the arrival screens.',
+  npc_line_variants = '["Watch the screens for your carousel.","Baggage claim is downstairs after arrival."]'::jsonb
+WHERE scenario_id = '22222222-2222-2222-2222-222222222222' AND step_order = 10;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '22222222-1111-4111-a111-000000000010', '22222222-2222-2222-2222-222222222222', 10, 'Baggage claim will be on the arrival screens.', '알겠다고 말해요 👉 "Okay, thank you."', ARRAY['okay', 'thank', 'baggage', 'claim', 'understand'], 'Baggage claim will be on the arrival screens.', '["Watch the screens for your carousel.","Baggage claim is downstairs after arrival."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '22222222-2222-2222-2222-222222222222' AND step_order = 10
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Please keep your passport with you until boarding.',
+  hint_template = '알겠다고 말해요 👉 "Okay, I will keep it with me."',
+  expected_keywords = ARRAY['okay', 'will', 'passport', 'keep', 'thank'],
+  tts_text = 'Please keep your passport with you until boarding.',
+  npc_line_variants = '["Keep your passport handy.","You will need your passport at the gate."]'::jsonb
+WHERE scenario_id = '22222222-2222-2222-2222-222222222222' AND step_order = 11;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '22222222-1111-4111-a111-000000000011', '22222222-2222-2222-2222-222222222222', 11, 'Please keep your passport with you until boarding.', '알겠다고 말해요 👉 "Okay, I will keep it with me."', ARRAY['okay', 'will', 'passport', 'keep', 'thank'], 'Please keep your passport with you until boarding.', '["Keep your passport handy.","You will need your passport at the gate."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '22222222-2222-2222-2222-222222222222' AND step_order = 11
+);
+
+UPDATE dialogue_steps SET
   npc_line = 'Have a good flight!',
   hint_template = '작별 인사를 해요 👉 "Thank you, you too!"',
   expected_keywords = ARRAY['thank you', 'thanks', 'you too', 'great'],
   tts_text = 'Have a good flight!',
   npc_line_variants = '["Enjoy your flight!","Safe travels!"]'::jsonb
-WHERE scenario_id = '22222222-2222-2222-2222-222222222222' AND step_order = 10;
+WHERE scenario_id = '22222222-2222-2222-2222-222222222222' AND step_order = 12;
 
 INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
-SELECT '22222222-1111-4111-a111-000000000010', '22222222-2222-2222-2222-222222222222', 10, 'Have a good flight!', '작별 인사를 해요 👉 "Thank you, you too!"', ARRAY['thank you', 'thanks', 'you too', 'great'], 'Have a good flight!', '["Enjoy your flight!","Safe travels!"]'::jsonb
+SELECT '22222222-1111-4111-a111-000000000012', '22222222-2222-2222-2222-222222222222', 12, 'Have a good flight!', '작별 인사를 해요 👉 "Thank you, you too!"', ARRAY['thank you', 'thanks', 'you too', 'great'], 'Have a good flight!', '["Enjoy your flight!","Safe travels!"]'::jsonb
 WHERE NOT EXISTS (
-  SELECT 1 FROM dialogue_steps WHERE scenario_id = '22222222-2222-2222-2222-222222222222' AND step_order = 10
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '22222222-2222-2222-2222-222222222222' AND step_order = 12
 );
 
 UPDATE dialogue_steps SET
@@ -500,17 +587,45 @@ WHERE NOT EXISTS (
 );
 
 UPDATE dialogue_steps SET
+  npc_line = 'Breakfast is served on the second floor.',
+  hint_template = '위치를 확인해요 👉 "Thank you. Where is the elevator?"',
+  expected_keywords = ARRAY['thank', 'where', 'elevator', 'breakfast', 'floor'],
+  tts_text = 'Breakfast is served on the second floor.',
+  npc_line_variants = '["Breakfast is upstairs on the second floor.","The breakfast room is on level two."]'::jsonb
+WHERE scenario_id = '33333333-3333-3333-3333-333333333333' AND step_order = 10;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '33333333-1111-4111-a111-000000000010', '33333333-3333-3333-3333-333333333333', 10, 'Breakfast is served on the second floor.', '위치를 확인해요 👉 "Thank you. Where is the elevator?"', ARRAY['thank', 'where', 'elevator', 'breakfast', 'floor'], 'Breakfast is served on the second floor.', '["Breakfast is upstairs on the second floor.","The breakfast room is on level two."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '33333333-3333-3333-3333-333333333333' AND step_order = 10
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Would you like a late checkout tomorrow?',
+  hint_template = '늦은 체크아웃 여부를 말해요 👉 "Yes, please." / "No, thank you."',
+  expected_keywords = ARRAY['yes', 'please', 'late', 'checkout', 'no', 'thank'],
+  tts_text = 'Would you like a late checkout tomorrow?',
+  npc_line_variants = '["Late checkout is available until 1 PM.","Would you like to leave later tomorrow?"]'::jsonb
+WHERE scenario_id = '33333333-3333-3333-3333-333333333333' AND step_order = 11;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '33333333-1111-4111-a111-000000000011', '33333333-3333-3333-3333-333333333333', 11, 'Would you like a late checkout tomorrow?', '늦은 체크아웃 여부를 말해요 👉 "Yes, please." / "No, thank you."', ARRAY['yes', 'please', 'late', 'checkout', 'no', 'thank'], 'Would you like a late checkout tomorrow?', '["Late checkout is available until 1 PM.","Would you like to leave later tomorrow?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '33333333-3333-3333-3333-333333333333' AND step_order = 11
+);
+
+UPDATE dialogue_steps SET
   npc_line = 'Enjoy your stay with us!',
   hint_template = '작별 인사를 해요 👉 "Thank you, I will!"',
   expected_keywords = ARRAY['thank you', 'thanks', 'will', 'great'],
   tts_text = 'Enjoy your stay with us!',
   npc_line_variants = '["Have a wonderful stay!","Please let us know if you need anything."]'::jsonb
-WHERE scenario_id = '33333333-3333-3333-3333-333333333333' AND step_order = 10;
+WHERE scenario_id = '33333333-3333-3333-3333-333333333333' AND step_order = 12;
 
 INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
-SELECT '33333333-1111-4111-a111-000000000010', '33333333-3333-3333-3333-333333333333', 10, 'Enjoy your stay with us!', '작별 인사를 해요 👉 "Thank you, I will!"', ARRAY['thank you', 'thanks', 'will', 'great'], 'Enjoy your stay with us!', '["Have a wonderful stay!","Please let us know if you need anything."]'::jsonb
+SELECT '33333333-1111-4111-a111-000000000012', '33333333-3333-3333-3333-333333333333', 12, 'Enjoy your stay with us!', '작별 인사를 해요 👉 "Thank you, I will!"', ARRAY['thank you', 'thanks', 'will', 'great'], 'Enjoy your stay with us!', '["Have a wonderful stay!","Please let us know if you need anything."]'::jsonb
 WHERE NOT EXISTS (
-  SELECT 1 FROM dialogue_steps WHERE scenario_id = '33333333-3333-3333-3333-333333333333' AND step_order = 10
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '33333333-3333-3333-3333-333333333333' AND step_order = 12
 );
 
 UPDATE dialogue_steps SET
@@ -640,17 +755,45 @@ WHERE NOT EXISTS (
 );
 
 UPDATE dialogue_steps SET
+  npc_line = 'Would you like a pastry with your drink?',
+  hint_template = '디저트 여부를 말해요 👉 "Yes, a croissant, please." / "No, thank you."',
+  expected_keywords = ARRAY['yes', 'please', 'croissant', 'pastry', 'no', 'thank'],
+  tts_text = 'Would you like a pastry with your drink?',
+  npc_line_variants = '["Any pastry today?","We have croissants and muffins."]'::jsonb
+WHERE scenario_id = '44444444-4444-4444-4444-444444444444' AND step_order = 10;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '44444444-1111-4111-a111-000000000010', '44444444-4444-4444-4444-444444444444', 10, 'Would you like a pastry with your drink?', '디저트 여부를 말해요 👉 "Yes, a croissant, please." / "No, thank you."', ARRAY['yes', 'please', 'croissant', 'pastry', 'no', 'thank'], 'Would you like a pastry with your drink?', '["Any pastry today?","We have croissants and muffins."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '44444444-4444-4444-4444-444444444444' AND step_order = 10
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'The restroom is in the back, and the wifi password is on the board.',
+  hint_template = '알겠다고 말해요 👉 "Okay, thank you."',
+  expected_keywords = ARRAY['okay', 'thank', 'wifi', 'restroom', 'thanks'],
+  tts_text = 'The restroom is in the back, and the wifi password is on the board.',
+  npc_line_variants = '["Wifi details are on the board.","Restrooms are just past the counter."]'::jsonb
+WHERE scenario_id = '44444444-4444-4444-4444-444444444444' AND step_order = 11;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '44444444-1111-4111-a111-000000000011', '44444444-4444-4444-4444-444444444444', 11, 'The restroom is in the back, and the wifi password is on the board.', '알겠다고 말해요 👉 "Okay, thank you."', ARRAY['okay', 'thank', 'wifi', 'restroom', 'thanks'], 'The restroom is in the back, and the wifi password is on the board.', '["Wifi details are on the board.","Restrooms are just past the counter."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '44444444-4444-4444-4444-444444444444' AND step_order = 11
+);
+
+UPDATE dialogue_steps SET
   npc_line = 'Have a nice day!',
   hint_template = '작별 인사를 해요 👉 "You too!"',
   expected_keywords = ARRAY['you too', 'thank you', 'thanks', 'bye'],
   tts_text = 'Have a nice day!',
   npc_line_variants = '["See you next time!","Have a good one!"]'::jsonb
-WHERE scenario_id = '44444444-4444-4444-4444-444444444444' AND step_order = 10;
+WHERE scenario_id = '44444444-4444-4444-4444-444444444444' AND step_order = 12;
 
 INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
-SELECT '44444444-1111-4111-a111-000000000010', '44444444-4444-4444-4444-444444444444', 10, 'Have a nice day!', '작별 인사를 해요 👉 "You too!"', ARRAY['you too', 'thank you', 'thanks', 'bye'], 'Have a nice day!', '["See you next time!","Have a good one!"]'::jsonb
+SELECT '44444444-1111-4111-a111-000000000012', '44444444-4444-4444-4444-444444444444', 12, 'Have a nice day!', '작별 인사를 해요 👉 "You too!"', ARRAY['you too', 'thank you', 'thanks', 'bye'], 'Have a nice day!', '["See you next time!","Have a good one!"]'::jsonb
 WHERE NOT EXISTS (
-  SELECT 1 FROM dialogue_steps WHERE scenario_id = '44444444-4444-4444-4444-444444444444' AND step_order = 10
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '44444444-4444-4444-4444-444444444444' AND step_order = 12
 );
 
 UPDATE dialogue_steps SET
@@ -780,17 +923,45 @@ WHERE NOT EXISTS (
 );
 
 UPDATE dialogue_steps SET
+  npc_line = 'Would you like help with your bags?',
+  hint_template = '짐 도움 여부를 말해요 👉 "Yes, please." / "No, thank you."',
+  expected_keywords = ARRAY['yes', 'please', 'bags', 'help', 'no', 'thank'],
+  tts_text = 'Would you like help with your bags?',
+  npc_line_variants = '["Want a hand with the trunk?","I can help with your luggage."]'::jsonb
+WHERE scenario_id = '55555555-5555-5555-5555-555555555555' AND step_order = 10;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '55555555-1111-4111-a111-000000000010', '55555555-5555-5555-5555-555555555555', 10, 'Would you like help with your bags?', '짐 도움 여부를 말해요 👉 "Yes, please." / "No, thank you."', ARRAY['yes', 'please', 'bags', 'help', 'no', 'thank'], 'Would you like help with your bags?', '["Want a hand with the trunk?","I can help with your luggage."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '55555555-5555-5555-5555-555555555555' AND step_order = 10
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Your card payment went through.',
+  hint_template = '확인했다고 말해요 👉 "Great, thank you."',
+  expected_keywords = ARRAY['great', 'thank', 'okay', 'card', 'thanks'],
+  tts_text = 'Your card payment went through.',
+  npc_line_variants = '["Payment is complete.","The card charge went through."]'::jsonb
+WHERE scenario_id = '55555555-5555-5555-5555-555555555555' AND step_order = 11;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '55555555-1111-4111-a111-000000000011', '55555555-5555-5555-5555-555555555555', 11, 'Your card payment went through.', '확인했다고 말해요 👉 "Great, thank you."', ARRAY['great', 'thank', 'okay', 'card', 'thanks'], 'Your card payment went through.', '["Payment is complete.","The card charge went through."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '55555555-5555-5555-5555-555555555555' AND step_order = 11
+);
+
+UPDATE dialogue_steps SET
   npc_line = 'Have a good one!',
   hint_template = '작별 인사를 해요 👉 "Thanks, you too!"',
   expected_keywords = ARRAY['thanks', 'thank you', 'you too'],
   tts_text = 'Have a good one!',
   npc_line_variants = '["Take care!","Have a good day!"]'::jsonb
-WHERE scenario_id = '55555555-5555-5555-5555-555555555555' AND step_order = 10;
+WHERE scenario_id = '55555555-5555-5555-5555-555555555555' AND step_order = 12;
 
 INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
-SELECT '55555555-1111-4111-a111-000000000010', '55555555-5555-5555-5555-555555555555', 10, 'Have a good one!', '작별 인사를 해요 👉 "Thanks, you too!"', ARRAY['thanks', 'thank you', 'you too'], 'Have a good one!', '["Take care!","Have a good day!"]'::jsonb
+SELECT '55555555-1111-4111-a111-000000000012', '55555555-5555-5555-5555-555555555555', 12, 'Have a good one!', '작별 인사를 해요 👉 "Thanks, you too!"', ARRAY['thanks', 'thank you', 'you too'], 'Have a good one!', '["Take care!","Have a good day!"]'::jsonb
 WHERE NOT EXISTS (
-  SELECT 1 FROM dialogue_steps WHERE scenario_id = '55555555-5555-5555-5555-555555555555' AND step_order = 10
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '55555555-5555-5555-5555-555555555555' AND step_order = 12
 );
 
 UPDATE dialogue_steps SET
@@ -920,17 +1091,45 @@ WHERE NOT EXISTS (
 );
 
 UPDATE dialogue_steps SET
+  npc_line = 'If the size is wrong, you can exchange it within 14 days.',
+  hint_template = '알겠다고 말해요 👉 "Okay, thank you. I will keep the receipt."',
+  expected_keywords = ARRAY['okay', 'thank', 'exchange', 'receipt', 'size'],
+  tts_text = 'If the size is wrong, you can exchange it within 14 days.',
+  npc_line_variants = '["Exchanges are accepted with the receipt.","Bring it back within two weeks for a different size."]'::jsonb
+WHERE scenario_id = '66666666-6666-6666-6666-666666666666' AND step_order = 10;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '66666666-1111-4111-a111-000000000010', '66666666-6666-6666-6666-666666666666', 10, 'If the size is wrong, you can exchange it within 14 days.', '알겠다고 말해요 👉 "Okay, thank you. I will keep the receipt."', ARRAY['okay', 'thank', 'exchange', 'receipt', 'size'], 'If the size is wrong, you can exchange it within 14 days.', '["Exchanges are accepted with the receipt.","Bring it back within two weeks for a different size."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '66666666-6666-6666-6666-666666666666' AND step_order = 10
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Would you like me to hold a different size at the counter?',
+  hint_template = '다른 사이즈가 필요한지 말해요 👉 "No, thank you. This size is fine."',
+  expected_keywords = ARRAY['no', 'thank', 'size', 'fine', 'yes', 'please'],
+  tts_text = 'Would you like me to hold a different size at the counter?',
+  npc_line_variants = '["I can hold another size if you want.","Should I keep a different size for you?"]'::jsonb
+WHERE scenario_id = '66666666-6666-6666-6666-666666666666' AND step_order = 11;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '66666666-1111-4111-a111-000000000011', '66666666-6666-6666-6666-666666666666', 11, 'Would you like me to hold a different size at the counter?', '다른 사이즈가 필요한지 말해요 👉 "No, thank you. This size is fine."', ARRAY['no', 'thank', 'size', 'fine', 'yes', 'please'], 'Would you like me to hold a different size at the counter?', '["I can hold another size if you want.","Should I keep a different size for you?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '66666666-6666-6666-6666-666666666666' AND step_order = 11
+);
+
+UPDATE dialogue_steps SET
   npc_line = 'Here''s your bag. Have a nice day!',
   hint_template = '작별 인사를 해요 👉 "Thank you!"',
   expected_keywords = ARRAY['thank you', 'thanks', 'you too'],
   tts_text = 'Here''s your bag. Have a nice day!',
   npc_line_variants = '["Enjoy it!","Have a good day!"]'::jsonb
-WHERE scenario_id = '66666666-6666-6666-6666-666666666666' AND step_order = 10;
+WHERE scenario_id = '66666666-6666-6666-6666-666666666666' AND step_order = 12;
 
 INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
-SELECT '66666666-1111-4111-a111-000000000010', '66666666-6666-6666-6666-666666666666', 10, 'Here''s your bag. Have a nice day!', '작별 인사를 해요 👉 "Thank you!"', ARRAY['thank you', 'thanks', 'you too'], 'Here''s your bag. Have a nice day!', '["Enjoy it!","Have a good day!"]'::jsonb
+SELECT '66666666-1111-4111-a111-000000000012', '66666666-6666-6666-6666-666666666666', 12, 'Here''s your bag. Have a nice day!', '작별 인사를 해요 👉 "Thank you!"', ARRAY['thank you', 'thanks', 'you too'], 'Here''s your bag. Have a nice day!', '["Enjoy it!","Have a good day!"]'::jsonb
 WHERE NOT EXISTS (
-  SELECT 1 FROM dialogue_steps WHERE scenario_id = '66666666-6666-6666-6666-666666666666' AND step_order = 10
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '66666666-6666-6666-6666-666666666666' AND step_order = 12
 );
 
 UPDATE dialogue_steps SET
@@ -1060,17 +1259,45 @@ WHERE NOT EXISTS (
 );
 
 UPDATE dialogue_steps SET
+  npc_line = 'Are you allergic to any medicine?',
+  hint_template = '알레르기 여부를 말해요 👉 "No, I am not allergic."',
+  expected_keywords = ARRAY['no', 'not', 'allergic', 'allergy', 'yes'],
+  tts_text = 'Are you allergic to any medicine?',
+  npc_line_variants = '["Any medicine allergies?","Are you allergic to ibuprofen or aspirin?"]'::jsonb
+WHERE scenario_id = '77777777-7777-7777-7777-777777777777' AND step_order = 10;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '77777777-1111-4111-a111-000000000010', '77777777-7777-7777-7777-777777777777', 10, 'Are you allergic to any medicine?', '알레르기 여부를 말해요 👉 "No, I am not allergic."', ARRAY['no', 'not', 'allergic', 'allergy', 'yes'], 'Are you allergic to any medicine?', '["Any medicine allergies?","Are you allergic to ibuprofen or aspirin?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '77777777-7777-7777-7777-777777777777' AND step_order = 10
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Take this after meals, in the morning and at night.',
+  hint_template = '이해했다고 말해요 👉 "Okay, after meals. Thank you."',
+  expected_keywords = ARRAY['okay', 'after', 'meals', 'morning', 'night', 'thank'],
+  tts_text = 'Take this after meals, in the morning and at night.',
+  npc_line_variants = '["Morning and night, after food.","Take it twice a day after eating."]'::jsonb
+WHERE scenario_id = '77777777-7777-7777-7777-777777777777' AND step_order = 11;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '77777777-1111-4111-a111-000000000011', '77777777-7777-7777-7777-777777777777', 11, 'Take this after meals, in the morning and at night.', '이해했다고 말해요 👉 "Okay, after meals. Thank you."', ARRAY['okay', 'after', 'meals', 'morning', 'night', 'thank'], 'Take this after meals, in the morning and at night.', '["Morning and night, after food.","Take it twice a day after eating."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '77777777-7777-7777-7777-777777777777' AND step_order = 11
+);
+
+UPDATE dialogue_steps SET
   npc_line = 'Feel better soon!',
   hint_template = '작별 인사를 해요 👉 "Thank you, I will."',
   expected_keywords = ARRAY['thank you', 'thanks', 'will'],
   tts_text = 'Feel better soon!',
   npc_line_variants = '["Take care!","I hope you feel better soon."]'::jsonb
-WHERE scenario_id = '77777777-7777-7777-7777-777777777777' AND step_order = 10;
+WHERE scenario_id = '77777777-7777-7777-7777-777777777777' AND step_order = 12;
 
 INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
-SELECT '77777777-1111-4111-a111-000000000010', '77777777-7777-7777-7777-777777777777', 10, 'Feel better soon!', '작별 인사를 해요 👉 "Thank you, I will."', ARRAY['thank you', 'thanks', 'will'], 'Feel better soon!', '["Take care!","I hope you feel better soon."]'::jsonb
+SELECT '77777777-1111-4111-a111-000000000012', '77777777-7777-7777-7777-777777777777', 12, 'Feel better soon!', '작별 인사를 해요 👉 "Thank you, I will."', ARRAY['thank you', 'thanks', 'will'], 'Feel better soon!', '["Take care!","I hope you feel better soon."]'::jsonb
 WHERE NOT EXISTS (
-  SELECT 1 FROM dialogue_steps WHERE scenario_id = '77777777-7777-7777-7777-777777777777' AND step_order = 10
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '77777777-7777-7777-7777-777777777777' AND step_order = 12
 );
 
 UPDATE dialogue_steps SET
@@ -1172,17 +1399,45 @@ WHERE NOT EXISTS (
 );
 
 UPDATE dialogue_steps SET
+  npc_line = 'Do you need utensils or extra napkins?',
+  hint_template = '필요한 것을 말해요 👉 "Yes, utensils, please."',
+  expected_keywords = ARRAY['yes', 'please', 'utensils', 'napkins', 'no'],
+  tts_text = 'Do you need utensils or extra napkins?',
+  npc_line_variants = '["Forks or napkins?","Anything else for the meal?"]'::jsonb
+WHERE scenario_id = '88888888-8888-8888-8888-888888888888' AND step_order = 8;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '88888888-1111-4111-a111-000000000008', '88888888-8888-8888-8888-888888888888', 8, 'Do you need utensils or extra napkins?', '필요한 것을 말해요 👉 "Yes, utensils, please."', ARRAY['yes', 'please', 'utensils', 'napkins', 'no'], 'Do you need utensils or extra napkins?', '["Forks or napkins?","Anything else for the meal?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '88888888-8888-8888-8888-888888888888' AND step_order = 8
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Please come back to this counter if anything is missing.',
+  hint_template = '알겠다고 말해요 👉 "Okay, thank you. I will check."',
+  expected_keywords = ARRAY['okay', 'thank', 'check', 'missing', 'will'],
+  tts_text = 'Please come back to this counter if anything is missing.',
+  npc_line_variants = '["Come back if something is missing.","Let me know if the order is incomplete."]'::jsonb
+WHERE scenario_id = '88888888-8888-8888-8888-888888888888' AND step_order = 9;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '88888888-1111-4111-a111-000000000009', '88888888-8888-8888-8888-888888888888', 9, 'Please come back to this counter if anything is missing.', '알겠다고 말해요 👉 "Okay, thank you. I will check."', ARRAY['okay', 'thank', 'check', 'missing', 'will'], 'Please come back to this counter if anything is missing.', '["Come back if something is missing.","Let me know if the order is incomplete."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '88888888-8888-8888-8888-888888888888' AND step_order = 9
+);
+
+UPDATE dialogue_steps SET
   npc_line = 'Enjoy your meal! Have a nice day!',
   hint_template = '작별 인사를 해요 👉 "Thank you, you too!"',
   expected_keywords = ARRAY['thank you', 'thanks', 'you too'],
   tts_text = 'Enjoy your meal! Have a nice day!',
   npc_line_variants = '["Enjoy!","Have a good one!"]'::jsonb
-WHERE scenario_id = '88888888-8888-8888-8888-888888888888' AND step_order = 8;
+WHERE scenario_id = '88888888-8888-8888-8888-888888888888' AND step_order = 10;
 
 INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
-SELECT '88888888-1111-4111-a111-000000000008', '88888888-8888-8888-8888-888888888888', 8, 'Enjoy your meal! Have a nice day!', '작별 인사를 해요 👉 "Thank you, you too!"', ARRAY['thank you', 'thanks', 'you too'], 'Enjoy your meal! Have a nice day!', '["Enjoy!","Have a good one!"]'::jsonb
+SELECT '88888888-1111-4111-a111-000000000010', '88888888-8888-8888-8888-888888888888', 10, 'Enjoy your meal! Have a nice day!', '작별 인사를 해요 👉 "Thank you, you too!"', ARRAY['thank you', 'thanks', 'you too'], 'Enjoy your meal! Have a nice day!', '["Enjoy!","Have a good one!"]'::jsonb
 WHERE NOT EXISTS (
-  SELECT 1 FROM dialogue_steps WHERE scenario_id = '88888888-8888-8888-8888-888888888888' AND step_order = 8
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '88888888-8888-8888-8888-888888888888' AND step_order = 10
 );
 
 UPDATE dialogue_steps SET
@@ -1284,15 +1539,379 @@ WHERE NOT EXISTS (
 );
 
 UPDATE dialogue_steps SET
+  npc_line = 'Do you have a return ticket?',
+  hint_template = '왕복표를 보여 주며 말해요 👉 "Yes, here is my return ticket."',
+  expected_keywords = ARRAY['yes', 'return', 'ticket', 'here', 'flight'],
+  tts_text = 'Do you have a return ticket?',
+  npc_line_variants = '["May I see your return flight?","Do you have a ticket home?"]'::jsonb
+WHERE scenario_id = '99999999-9999-9999-9999-999999999999' AND step_order = 8;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '99999999-1111-4111-a111-000000000008', '99999999-9999-9999-9999-999999999999', 8, 'Do you have a return ticket?', '왕복표를 보여 주며 말해요 👉 "Yes, here is my return ticket."', ARRAY['yes', 'return', 'ticket', 'here', 'flight'], 'Do you have a return ticket?', '["May I see your return flight?","Do you have a ticket home?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '99999999-9999-9999-9999-999999999999' AND step_order = 8
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Please keep this arrival form with your passport.',
+  hint_template = '알겠다고 말해요 👉 "Okay, I will keep it."',
+  expected_keywords = ARRAY['okay', 'will', 'keep', 'form', 'passport'],
+  tts_text = 'Please keep this arrival form with your passport.',
+  npc_line_variants = '["Hold on to this form.","Keep the arrival form with you."]'::jsonb
+WHERE scenario_id = '99999999-9999-9999-9999-999999999999' AND step_order = 9;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT '99999999-1111-4111-a111-000000000009', '99999999-9999-9999-9999-999999999999', 9, 'Please keep this arrival form with your passport.', '알겠다고 말해요 👉 "Okay, I will keep it."', ARRAY['okay', 'will', 'keep', 'form', 'passport'], 'Please keep this arrival form with your passport.', '["Hold on to this form.","Keep the arrival form with you."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '99999999-9999-9999-9999-999999999999' AND step_order = 9
+);
+
+UPDATE dialogue_steps SET
   npc_line = 'Baggage claim is downstairs. Enjoy your trip!',
   hint_template = '작별 인사를 해요 👉 "Thank you, I will."',
   expected_keywords = ARRAY['thank you', 'thanks', 'will'],
   tts_text = 'Baggage claim is downstairs. Enjoy your trip!',
   npc_line_variants = '["Have a good trip!","Enjoy your stay!"]'::jsonb
-WHERE scenario_id = '99999999-9999-9999-9999-999999999999' AND step_order = 8;
+WHERE scenario_id = '99999999-9999-9999-9999-999999999999' AND step_order = 10;
 
 INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
-SELECT '99999999-1111-4111-a111-000000000008', '99999999-9999-9999-9999-999999999999', 8, 'Baggage claim is downstairs. Enjoy your trip!', '작별 인사를 해요 👉 "Thank you, I will."', ARRAY['thank you', 'thanks', 'will'], 'Baggage claim is downstairs. Enjoy your trip!', '["Have a good trip!","Enjoy your stay!"]'::jsonb
+SELECT '99999999-1111-4111-a111-000000000010', '99999999-9999-9999-9999-999999999999', 10, 'Baggage claim is downstairs. Enjoy your trip!', '작별 인사를 해요 👉 "Thank you, I will."', ARRAY['thank you', 'thanks', 'will'], 'Baggage claim is downstairs. Enjoy your trip!', '["Have a good trip!","Enjoy your stay!"]'::jsonb
 WHERE NOT EXISTS (
-  SELECT 1 FROM dialogue_steps WHERE scenario_id = '99999999-9999-9999-9999-999999999999' AND step_order = 8
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = '99999999-9999-9999-9999-999999999999' AND step_order = 10
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Good morning. Boarding pass, please.',
+  hint_template = '탑승권을 건네며 말해요 👉 "Here is my boarding pass."',
+  expected_keywords = ARRAY['here', 'boarding', 'pass', 'please'],
+  tts_text = 'Good morning. Boarding pass, please.',
+  npc_line_variants = '["May I see your boarding pass?","Boarding pass, please."]'::jsonb
+WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 1;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'aaaaaaaa-1111-4111-a111-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 1, 'Good morning. Boarding pass, please.', '탑승권을 건네며 말해요 👉 "Here is my boarding pass."', ARRAY['here', 'boarding', 'pass', 'please'], 'Good morning. Boarding pass, please.', '["May I see your boarding pass?","Boarding pass, please."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 1
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'You are in seat 14A. Is that correct?',
+  hint_template = '좌석을 확인해요 👉 "Yes, 14A is correct."',
+  expected_keywords = ARRAY['yes', '14a', 'correct', 'seat', 'right'],
+  tts_text = 'You are in seat 14A. Is that correct?',
+  npc_line_variants = '["Seat 14A, right?","Does 14A look right?"]'::jsonb
+WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 2;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'aaaaaaaa-1111-4111-a111-000000000002', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 2, 'You are in seat 14A. Is that correct?', '좌석을 확인해요 👉 "Yes, 14A is correct."', ARRAY['yes', '14a', 'correct', 'seat', 'right'], 'You are in seat 14A. Is that correct?', '["Seat 14A, right?","Does 14A look right?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 2
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'You are in boarding group 3.',
+  hint_template = '알겠다고 말해요 👉 "Okay, group 3. Thank you."',
+  expected_keywords = ARRAY['okay', 'group', 'thank', 'three', '3'],
+  tts_text = 'You are in boarding group 3.',
+  npc_line_variants = '["Group 3 will board soon.","Please wait for group 3."]'::jsonb
+WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 3;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'aaaaaaaa-1111-4111-a111-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 3, 'You are in boarding group 3.', '알겠다고 말해요 👉 "Okay, group 3. Thank you."', ARRAY['okay', 'group', 'thank', 'three', '3'], 'You are in boarding group 3.', '["Group 3 will board soon.","Please wait for group 3."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 3
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Is that bag small enough for the overhead bin?',
+  hint_template = '기내 가방이라고 말해요 👉 "Yes, it is a carry-on."',
+  expected_keywords = ARRAY['yes', 'carry-on', 'bag', 'small', 'overhead'],
+  tts_text = 'Is that bag small enough for the overhead bin?',
+  npc_line_variants = '["Will that bag fit overhead?","Is this your carry-on?"]'::jsonb
+WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 4;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'aaaaaaaa-1111-4111-a111-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 4, 'Is that bag small enough for the overhead bin?', '기내 가방이라고 말해요 👉 "Yes, it is a carry-on."', ARRAY['yes', 'carry-on', 'bag', 'small', 'overhead'], 'Is that bag small enough for the overhead bin?', '["Will that bag fit overhead?","Is this your carry-on?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 4
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'This is the correct gate. Please stay nearby.',
+  hint_template = '알겠다고 말해요 👉 "Okay, I will stay near the gate."',
+  expected_keywords = ARRAY['okay', 'stay', 'gate', 'near', 'thank'],
+  tts_text = 'This is the correct gate. Please stay nearby.',
+  npc_line_variants = '["Please remain near this gate.","Do not leave the gate area."]'::jsonb
+WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 5;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'aaaaaaaa-1111-4111-a111-000000000005', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 5, 'This is the correct gate. Please stay nearby.', '알겠다고 말해요 👉 "Okay, I will stay near the gate."', ARRAY['okay', 'stay', 'gate', 'near', 'thank'], 'This is the correct gate. Please stay nearby.', '["Please remain near this gate.","Do not leave the gate area."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 5
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Boarding will start in about fifteen minutes.',
+  hint_template = '알겠다고 말해요 👉 "Okay, thank you. I will wait."',
+  expected_keywords = ARRAY['okay', 'thank', 'wait', 'fifteen', 'boarding'],
+  tts_text = 'Boarding will start in about fifteen minutes.',
+  npc_line_variants = '["We will board shortly.","Boarding begins in fifteen minutes."]'::jsonb
+WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 6;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'aaaaaaaa-1111-4111-a111-000000000006', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 6, 'Boarding will start in about fifteen minutes.', '알겠다고 말해요 👉 "Okay, thank you. I will wait."', ARRAY['okay', 'thank', 'wait', 'fifteen', 'boarding'], 'Boarding will start in about fifteen minutes.', '["We will board shortly.","Boarding begins in fifteen minutes."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 6
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Please have your passport ready when you board.',
+  hint_template = '알겠다고 말해요 👉 "Okay, my passport is ready."',
+  expected_keywords = ARRAY['okay', 'passport', 'ready', 'will'],
+  tts_text = 'Please have your passport ready when you board.',
+  npc_line_variants = '["Passport out, please.","Have your passport ready."]'::jsonb
+WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 7;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'aaaaaaaa-1111-4111-a111-000000000007', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 7, 'Please have your passport ready when you board.', '알겠다고 말해요 👉 "Okay, my passport is ready."', ARRAY['okay', 'passport', 'ready', 'will'], 'Please have your passport ready when you board.', '["Passport out, please.","Have your passport ready."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 7
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Enjoy your flight!',
+  hint_template = '작별 인사를 해요 👉 "Thank you, you too!"',
+  expected_keywords = ARRAY['thank you', 'thanks', 'you too'],
+  tts_text = 'Enjoy your flight!',
+  npc_line_variants = '["Have a good flight!","Safe travels!"]'::jsonb
+WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 8;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'aaaaaaaa-1111-4111-a111-000000000008', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 8, 'Enjoy your flight!', '작별 인사를 해요 👉 "Thank you, you too!"', ARRAY['thank you', 'thanks', 'you too'], 'Enjoy your flight!', '["Have a good flight!","Safe travels!"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND step_order = 8
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Good morning. Are you checking out today?',
+  hint_template = '체크아웃한다고 말해요 👉 "Yes, I am checking out."',
+  expected_keywords = ARRAY['yes', 'checking out', 'checkout', 'today'],
+  tts_text = 'Good morning. Are you checking out today?',
+  npc_line_variants = '["Checking out?","Are you leaving today?"]'::jsonb
+WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 1;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'bbbbbbbb-1111-4111-a111-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 1, 'Good morning. Are you checking out today?', '체크아웃한다고 말해요 👉 "Yes, I am checking out."', ARRAY['yes', 'checking out', 'checkout', 'today'], 'Good morning. Are you checking out today?', '["Checking out?","Are you leaving today?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 1
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'What is your room number?',
+  hint_template = '방 번호를 말해요 👉 "Room 1204, please."',
+  expected_keywords = ARRAY['room', '1204', 'number'],
+  tts_text = 'What is your room number?',
+  npc_line_variants = '["Room number, please.","Which room were you in?"]'::jsonb
+WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 2;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'bbbbbbbb-1111-4111-a111-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 2, 'What is your room number?', '방 번호를 말해요 👉 "Room 1204, please."', ARRAY['room', '1204', 'number'], 'What is your room number?', '["Room number, please.","Which room were you in?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 2
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Did you use anything from the minibar?',
+  hint_template = '미니바 이용 여부를 말해요 👉 "No, I did not use the minibar."',
+  expected_keywords = ARRAY['no', 'minibar', 'nothing', 'did not', 'yes'],
+  tts_text = 'Did you use anything from the minibar?',
+  npc_line_variants = '["Any minibar charges?","Did you take anything from the minibar?"]'::jsonb
+WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 3;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'bbbbbbbb-1111-4111-a111-000000000003', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 3, 'Did you use anything from the minibar?', '미니바 이용 여부를 말해요 👉 "No, I did not use the minibar."', ARRAY['no', 'minibar', 'nothing', 'did not', 'yes'], 'Did you use anything from the minibar?', '["Any minibar charges?","Did you take anything from the minibar?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 3
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Would you like a printed receipt?',
+  hint_template = '영수증이 필요한지 말해요 👉 "Yes, please."',
+  expected_keywords = ARRAY['yes', 'please', 'receipt', 'printed'],
+  tts_text = 'Would you like a printed receipt?',
+  npc_line_variants = '["Receipt?","Do you need a copy of the bill?"]'::jsonb
+WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 4;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'bbbbbbbb-1111-4111-a111-000000000004', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 4, 'Would you like a printed receipt?', '영수증이 필요한지 말해요 👉 "Yes, please."', ARRAY['yes', 'please', 'receipt', 'printed'], 'Would you like a printed receipt?', '["Receipt?","Do you need a copy of the bill?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 4
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Can we help with your luggage?',
+  hint_template = '짐 도움 여부를 말해요 👉 "No, thank you. I can manage."',
+  expected_keywords = ARRAY['no', 'thank', 'luggage', 'manage', 'help'],
+  tts_text = 'Can we help with your luggage?',
+  npc_line_variants = '["Shall I call a bellhop?","Do you need help with your bags?"]'::jsonb
+WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 5;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'bbbbbbbb-1111-4111-a111-000000000005', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 5, 'Can we help with your luggage?', '짐 도움 여부를 말해요 👉 "No, thank you. I can manage."', ARRAY['no', 'thank', 'luggage', 'manage', 'help'], 'Can we help with your luggage?', '["Shall I call a bellhop?","Do you need help with your bags?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 5
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'How was your stay with us?',
+  hint_template = '숙박 소감을 말해요 👉 "It was great, thank you."',
+  expected_keywords = ARRAY['great', 'good', 'wonderful', 'thank', 'stay'],
+  tts_text = 'How was your stay with us?',
+  npc_line_variants = '["Did you enjoy your stay?","Was everything comfortable?"]'::jsonb
+WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 6;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'bbbbbbbb-1111-4111-a111-000000000006', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 6, 'How was your stay with us?', '숙박 소감을 말해요 👉 "It was great, thank you."', ARRAY['great', 'good', 'wonderful', 'thank', 'stay'], 'How was your stay with us?', '["Did you enjoy your stay?","Was everything comfortable?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 6
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Would you like us to call a taxi?',
+  hint_template = '택시가 필요한지 말해요 👉 "Yes, please." / "No, thank you."',
+  expected_keywords = ARRAY['yes', 'please', 'taxi', 'no', 'thank'],
+  tts_text = 'Would you like us to call a taxi?',
+  npc_line_variants = '["Taxi to the airport?","Shall I arrange a cab?"]'::jsonb
+WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 7;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'bbbbbbbb-1111-4111-a111-000000000007', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 7, 'Would you like us to call a taxi?', '택시가 필요한지 말해요 👉 "Yes, please." / "No, thank you."', ARRAY['yes', 'please', 'taxi', 'no', 'thank'], 'Would you like us to call a taxi?', '["Taxi to the airport?","Shall I arrange a cab?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 7
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Thank you for staying with us. Safe travels!',
+  hint_template = '작별 인사를 해요 👉 "Thank you, you too!"',
+  expected_keywords = ARRAY['thank you', 'thanks', 'you too'],
+  tts_text = 'Thank you for staying with us. Safe travels!',
+  npc_line_variants = '["We hope to see you again.","Have a safe trip home!"]'::jsonb
+WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 8;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'bbbbbbbb-1111-4111-a111-000000000008', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 8, 'Thank you for staying with us. Safe travels!', '작별 인사를 해요 👉 "Thank you, you too!"', ARRAY['thank you', 'thanks', 'you too'], 'Thank you for staying with us. Safe travels!', '["We hope to see you again.","Have a safe trip home!"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' AND step_order = 8
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Hi. Which flight were you on?',
+  hint_template = '항공편을 말해요 👉 "I was on flight SL204."',
+  expected_keywords = ARRAY['flight', 'sl204', 'was', 'on'],
+  tts_text = 'Hi. Which flight were you on?',
+  npc_line_variants = '["What flight did you arrive on?","Flight number, please."]'::jsonb
+WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 1;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'cccccccc-1111-4111-a111-000000000001', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 1, 'Hi. Which flight were you on?', '항공편을 말해요 👉 "I was on flight SL204."', ARRAY['flight', 'sl204', 'was', 'on'], 'Hi. Which flight were you on?', '["What flight did you arrive on?","Flight number, please."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 1
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Can you describe your bag?',
+  hint_template = '가방을 설명해요 👉 "It is a large blue suitcase."',
+  expected_keywords = ARRAY['blue', 'suitcase', 'large', 'bag', 'black'],
+  tts_text = 'Can you describe your bag?',
+  npc_line_variants = '["What does the bag look like?","Color and size, please."]'::jsonb
+WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 2;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'cccccccc-1111-4111-a111-000000000002', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 2, 'Can you describe your bag?', '가방을 설명해요 👉 "It is a large blue suitcase."', ARRAY['blue', 'suitcase', 'large', 'bag', 'black'], 'Can you describe your bag?', '["What does the bag look like?","Color and size, please."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 2
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Do you have your baggage claim tag?',
+  hint_template = '태그를 보여 주며 말해요 👉 "Yes, here is my claim tag."',
+  expected_keywords = ARRAY['yes', 'here', 'tag', 'claim'],
+  tts_text = 'Do you have your baggage claim tag?',
+  npc_line_variants = '["May I see the claim tag?","Do you still have the tag?"]'::jsonb
+WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 3;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'cccccccc-1111-4111-a111-000000000003', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 3, 'Do you have your baggage claim tag?', '태그를 보여 주며 말해요 👉 "Yes, here is my claim tag."', ARRAY['yes', 'here', 'tag', 'claim'], 'Do you have your baggage claim tag?', '["May I see the claim tag?","Do you still have the tag?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 3
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Your carousel is number 4.',
+  hint_template = '알겠다고 말해요 👉 "Okay, carousel 4. Thank you."',
+  expected_keywords = ARRAY['okay', 'carousel', '4', 'thank', 'four'],
+  tts_text = 'Your carousel is number 4.',
+  npc_line_variants = '["Bags for your flight are on carousel 4.","Please go to carousel 4."]'::jsonb
+WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 4;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'cccccccc-1111-4111-a111-000000000004', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 4, 'Your carousel is number 4.', '알겠다고 말해요 👉 "Okay, carousel 4. Thank you."', ARRAY['okay', 'carousel', '4', 'thank', 'four'], 'Your carousel is number 4.', '["Bags for your flight are on carousel 4.","Please go to carousel 4."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 4
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Has your bag arrived yet?',
+  hint_template = '가방을 찾았는지 말해요 👉 "No, not yet." / "Yes, I found it."',
+  expected_keywords = ARRAY['no', 'not yet', 'yes', 'found', 'bag'],
+  tts_text = 'Has your bag arrived yet?',
+  npc_line_variants = '["Any luck finding it?","Is your suitcase here?"]'::jsonb
+WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 5;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'cccccccc-1111-4111-a111-000000000005', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 5, 'Has your bag arrived yet?', '가방을 찾았는지 말해요 👉 "No, not yet." / "Yes, I found it."', ARRAY['no', 'not yet', 'yes', 'found', 'bag'], 'Has your bag arrived yet?', '["Any luck finding it?","Is your suitcase here?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 5
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'If it is missing, we can file a report.',
+  hint_template = '신고가 필요한지 말해요 👉 "Yes, please. I want to file a report."',
+  expected_keywords = ARRAY['yes', 'please', 'report', 'missing', 'file'],
+  tts_text = 'If it is missing, we can file a report.',
+  npc_line_variants = '["Would you like to report a missing bag?","We can start a missing-bag report."]'::jsonb
+WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 6;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'cccccccc-1111-4111-a111-000000000006', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 6, 'If it is missing, we can file a report.', '신고가 필요한지 말해요 👉 "Yes, please. I want to file a report."', ARRAY['yes', 'please', 'report', 'missing', 'file'], 'If it is missing, we can file a report.', '["Would you like to report a missing bag?","We can start a missing-bag report."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 6
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'Please write your hotel address on this form.',
+  hint_template = '주소를 적겠다고 말해요 👉 "Okay, I will write my hotel address."',
+  expected_keywords = ARRAY['okay', 'will', 'hotel', 'address', 'write'],
+  tts_text = 'Please write your hotel address on this form.',
+  npc_line_variants = '["Hotel address, please.","Where should we deliver the bag?"]'::jsonb
+WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 7;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'cccccccc-1111-4111-a111-000000000007', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 7, 'Please write your hotel address on this form.', '주소를 적겠다고 말해요 👉 "Okay, I will write my hotel address."', ARRAY['okay', 'will', 'hotel', 'address', 'write'], 'Please write your hotel address on this form.', '["Hotel address, please.","Where should we deliver the bag?"]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 7
+);
+
+UPDATE dialogue_steps SET
+  npc_line = 'We will call you when the bag arrives.',
+  hint_template = '감사 인사를 해요 👉 "Thank you for your help."',
+  expected_keywords = ARRAY['thank you', 'thanks', 'help', 'call'],
+  tts_text = 'We will call you when the bag arrives.',
+  npc_line_variants = '["We will contact you soon.","Please keep your phone on."]'::jsonb
+WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 8;
+
+INSERT INTO dialogue_steps (id, scenario_id, step_order, npc_line, hint_template, expected_keywords, tts_text, npc_line_variants)
+SELECT 'cccccccc-1111-4111-a111-000000000008', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 8, 'We will call you when the bag arrives.', '감사 인사를 해요 👉 "Thank you for your help."', ARRAY['thank you', 'thanks', 'help', 'call'], 'We will call you when the bag arrives.', '["We will contact you soon.","Please keep your phone on."]'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM dialogue_steps WHERE scenario_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' AND step_order = 8
 );

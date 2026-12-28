@@ -46,6 +46,9 @@ const SCENARIO_KO: Record<string, { name: string; location: string }> = {
   '77777777-7777-7777-7777-777777777777': { name: '약국', location: '샌프란시스코 약국' },
   '88888888-8888-8888-8888-888888888888': { name: '포장 픽업', location: '뉴욕 식당 픽업 카운터' },
   '99999999-9999-9999-9999-999999999999': { name: '입국 심사', location: '공항 입국·세관 안내' },
+  'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa': { name: '탑승 게이트', location: '공항 출발 게이트' },
+  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb': { name: '호텔 체크아웃', location: '맨해튼 호텔 프런트' },
+  'cccccccc-cccc-cccc-cccc-cccccccccccc': { name: '수하물 찾기', location: '공항 수하물 찾는 곳' },
 }
 
 const NPC_CARD_THEME: Record<string, { bg: string; border: string; accent: string }> = {
