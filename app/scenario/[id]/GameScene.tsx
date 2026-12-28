@@ -792,7 +792,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           {/* 결과 카드 — 질문을 남기고, 다음 대화는 버튼을 눌러야 진행 */}
           {showResult && (
             <div
-              className="rounded-2xl px-4 py-3 space-y-2 animate-fade-in-up"
+              className="rounded-2xl px-4 py-3 space-y-2.5 animate-fade-in-up max-h-[46vh] overflow-y-auto"
               style={{
                 background: 'rgba(12,12,18,0.94)',
                 border: '1px solid rgba(245,158,11,0.28)',
@@ -803,8 +803,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                 <span className="text-[12px] font-black text-amber-300">+{lastPts}점</span>
               </div>
               <div>
-                <p className="text-[10px] tracking-wide text-white/40 mb-0.5">내가 한 말</p>
-                <p className="text-[13px] text-white/90 leading-relaxed">{lastUserLine}</p>
+                <p className="text-[11px] tracking-wide text-white/50 mb-0.5">내가 한 말</p>
+                <p className="text-[14px] text-white/95 leading-relaxed break-words">{lastUserLine}</p>
               </div>
               <span
                 className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold"
@@ -817,8 +817,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               </span>
               {lastNaturalExpression && (
                 <div>
-                  <p className="text-[10px] tracking-wide text-white/40 mb-0.5">더 자연스러운 문장</p>
-                  <p className="text-[13px] text-white/85 leading-relaxed">{lastNaturalExpression}</p>
+                  <p className="text-[11px] tracking-wide text-white/50 mb-0.5">더 자연스러운 문장</p>
+                  <p className="text-[14px] text-white/90 leading-relaxed break-words">{lastNaturalExpression}</p>
                 </div>
               )}
               <button
@@ -829,7 +829,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                     setExpression('neutral')
                   }
                 }}
-                className="w-full py-2.5 rounded-xl font-black text-[13px] tracking-wide"
+                className="w-full min-h-[44px] py-2.5 rounded-xl font-black text-[14px] tracking-wide"
                 style={{
                   background: 'linear-gradient(135deg, #f59e0b, #d97706)',
                   color: '#000',

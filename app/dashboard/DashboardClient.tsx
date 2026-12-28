@@ -487,7 +487,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                 <Link
                   key={scenario.id}
                   href={`/scenario/${scenario.id}`}
-                  className={`block rounded-2xl px-4 py-3 transition-all group relative overflow-hidden ${isCompleted ? 'animate-clear-glow' : ''}`}
+                  className={`block min-h-[72px] rounded-2xl px-4 py-3 transition-all group relative overflow-hidden ${isCompleted ? 'animate-clear-glow' : ''}`}
                   style={{
                     background: `radial-gradient(ellipse at 0% 50%, ${theme.bg} 0%, transparent 65%), rgba(17,24,39,0.9)`,
                     border: `1px solid ${isCompleted ? 'rgba(245,158,11,0.4)' : theme.border}`,
@@ -514,10 +514,10 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                     )}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                        <h2 className="font-bold group-hover:text-amber-300 transition-colors" style={{ color: 'rgba(255,255,255,0.94)' }}>
+                        <h2 className="font-bold leading-snug group-hover:text-amber-300 transition-colors" style={{ color: 'rgba(255,255,255,0.94)' }}>
                           {ko?.name ?? scenario.name}
                         </h2>
-                        <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.48)' }}>{scenario.name}</span>
+                        <span className="text-[11px] leading-snug break-words" style={{ color: 'rgba(255,255,255,0.48)' }}>{scenario.name}</span>
                         {reviewCount > 0 && (
                           <span
                             className="text-xs px-2 py-0.5 rounded-full"
@@ -527,7 +527,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                           </span>
                         )}
                       </div>
-                      <p className="text-xs" style={{ color: 'rgba(255,255,255,0.68)' }}>{ko?.location ?? scenario.location}</p>
+                      <p className="text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.72)' }}>{ko?.location ?? scenario.location}</p>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap" style={statusStyle}>

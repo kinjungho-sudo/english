@@ -41,8 +41,8 @@ function getRestaurantScene(stepOrder: number, expression: Expression): string {
   if (expression === 'thinking' || expression === 'sad') return 'order-mistake'
 
   // Neutral — pick by dialogue step context
-  if (stepOrder >= 7) return 'bill'          // receipt / goodbye
-  if (stepOrder >= 5) return 'cafe'          // bill / payment
+  if (stepOrder >= 8) return 'bill'          // check / payment / goodbye
+  if (stepOrder >= 5) return 'cafe'          // restroom / dessert / leftovers
   if (stepOrder === 4) return 'order-change' // dietary / modification
   return 'order'                             // greeting + ordering (steps 1-3)
 }
@@ -51,8 +51,8 @@ function getRestaurantScene(stepOrder: number, expression: Expression): string {
 function getAirportScene(stepOrder: number, expression: Expression): string {
   if (expression === 'thinking' || expression === 'sad') return 'mistake'
 
-  if (stepOrder === 3) return 'bags'          // baggage
-  if (stepOrder >= 4) return 'boarding'       // seat preference / boarding pass
+  if (stepOrder === 3 || stepOrder === 4) return 'bags'  // baggage / liquids
+  if (stepOrder >= 5) return 'boarding'       // seat preference / boarding pass
   return 'main'                               // greeting / passport (steps 1-2)
 }
 

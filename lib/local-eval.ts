@@ -17,9 +17,9 @@ function samePhrase(a: string, b: string) {
 const STOPWORDS = new Set([
   'a', 'an', 'the', 'please', 'i', 'id', 'im', 'ill', 'ive', 'can', 'could', 'would', 'should',
   'like', 'have', 'has', 'had', 'to', 'for', 'my', 'me', 'you', 'your', 'yours', 'is', 'it', 'its',
-  'this', 'that', 'just', 'thank', 'thanks', 'yes', 'no', 'okay', 'ok', 'sure', 'of', 'and', 'or',
+  'this', 'that', 'just', 'thank', 'thanks', 'okay', 'ok', 'sure', 'of', 'and', 'or',
   'with', 'some', 'get', 'want', 'need', 'do', 'does', 'did', 'be', 'am', 'are', 'was', 'were',
-  'will', 'here', 'there', 'too', 'so', 'very', 'really', 'much', 'many', 'any', 'all', 'not',
+  'will', 'there', 'too', 'so', 'very', 'really', 'much', 'many', 'any', 'all', 'not',
 ])
 
 const CONFLICT_GROUPS = [
@@ -34,6 +34,12 @@ const CONFLICT_GROUPS = [
   ['pasta', 'burger'],
   ['tourism', 'business', 'vacation'],
   ['jacket', 'shirt', 'pants', 'shoes', 'sneakers', 'dress'],
+  ['oat', 'regular'],
+  ['refund', 'exchange'],
+  ['eggs', 'oatmeal'],
+  ['coffee', 'tea'],
+  ['sleeve', 'lid'],
+  ['straw', 'stirrer'],
 ]
 
 function tokenize(text: string) {
@@ -59,14 +65,26 @@ function hasConflict(userInput: string, candidate: string) {
   const userNo = user.has('no') || user.has('nothing') || user.has('none')
   const candYes = cand.has('yes')
   const candNo = cand.has('no') || cand.has('nothing') || cand.has('none')
-  return (userYes && candNo && !candYes) || (userNo && candYes && !candNo)
+  if ((userYes && candNo && !candYes) || (userNo && candYes && !candNo)) return true
+
+  const userHere = /\bfor here\b/.test(userInput.toLowerCase())
+  const userToGo = /\bto go\b/.test(userInput.toLowerCase())
+  const candHere = /\bfor here\b/.test(candidate.toLowerCase())
+  const candToGo = /\bto go\b/.test(candidate.toLowerCase())
+  if ((userHere && candToGo) || (userToGo && candHere)) return true
+
+  const userCarry = /\bcarry-?on\b/.test(userInput.toLowerCase()) || /\bno bags\b/.test(userInput.toLowerCase())
+  const candChecked = /\bcheck(?:ed|ing)?\b/.test(candidate.toLowerCase()) && /\bbags?\b/.test(candidate.toLowerCase())
+  return userCarry && candChecked
 }
 
 function preservesMeaning(userInput: string, candidate: string) {
   if (!candidate.trim() || hasConflict(userInput, candidate)) return false
   const userContent = contentTokens(userInput)
-  if (!userContent.length) return true
   const candidateTokens = new Set(contentTokens(candidate))
+  if (!userContent.length) {
+    return contentTokens(candidate).length === 0
+  }
   return userContent.some(token => candidateTokens.has(token))
 }
 
@@ -92,6 +110,18 @@ function polishLearnerPhrase(userInput: string) {
     text = `Could I get that ${lower.split(' ')[0]}`
   } else if (/^(card|cash)( please)?$/.test(lower)) {
     text = `I'll pay by ${lower.split(' ')[0]}`
+  } else if (/^for here( please)?$/.test(lower)) {
+    text = "I'll have it for here"
+  } else if (/^to go( please)?$/.test(lower)) {
+    text = "I'll take it to go"
+  } else if (/^(regular|oat) milk( please)?$/.test(lower)) {
+    text = `${lower.startsWith('oat') ? 'Oat' : 'Regular'} milk is fine`
+  } else if (/^separately( please)?$/.test(lower)) {
+    text = 'Separate checks, please'
+  } else if (/^together( please)?$/.test(lower)) {
+    text = 'One check is fine'
+  } else if (/^yes,? the cake( please)?$/.test(lower)) {
+    text = 'Yes, the cake, please'
   } else if (/^it'?s (.+)$/.test(lower)) {
     text = `My name is ${lower.replace(/^it'?s /, '')}`
   } else if (/^no thank you$/.test(lower) || /^no thanks$/.test(lower)) {
@@ -107,10 +137,7 @@ function polishLearnerPhrase(userInput: string) {
   text += ask ? '?' : (raw.trim().endsWith('!') ? '!' : '.')
 
   if (!samePhrase(text, userInput)) return text
-  if (/\bplease\b/i.test(userInput)) {
-    return `${text.replace(/,?\s*please[.!?]$/i, '')}, thank you.`
-  }
-  return `${text.replace(/[.!?]$/, '')}, please.`
+  return userInput.trim()
 }
 
 export function pickNaturalExpression(userInput: string, suggested: string, preferred?: string | null) {
