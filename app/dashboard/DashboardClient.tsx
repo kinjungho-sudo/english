@@ -53,6 +53,10 @@ const SCENARIO_KO: Record<string, { name: string; location: string }> = {
   'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee': { name: '공항 보안 검색', location: '공항 보안 검색대' },
   'ffffffff-ffff-ffff-ffff-ffffffffffff': { name: '쇼핑 반품', location: '뉴욕 백화점' },
   '12121212-1212-1212-1212-121212121212': { name: '식당 예약', location: '뉴욕 식당 전화 예약' },
+  '13131313-1313-1313-1313-131313131313': { name: '카페 픽업', location: '시애틀 카페 픽업대' },
+  '14141414-1414-1414-1414-141414141414': { name: '공항 가는 택시', location: '뉴욕에서 공항으로 가는 택시' },
+  '15151515-1515-1515-1515-151515151515': { name: '호텔 조식', location: '맨해튼 호텔 조식당' },
+  '16161616-1616-1616-1616-161616161616': { name: '분실물 찾기', location: '공항 분실물 센터' },
 }
 
 const NPC_CARD_THEME: Record<string, { bg: string; border: string; accent: string }> = {
