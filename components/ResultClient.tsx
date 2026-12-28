@@ -5,9 +5,12 @@ import Link from 'next/link'
 import type { LevelInfo } from '@/lib/levels'
 import { useCountUp } from '@/hooks/useCountUp'
 import { readLocalMistakes } from '@/lib/local-mistakes'
+import ReviewDrill from '@/components/ReviewDrill'
 
 type Mistake = {
   id: string
+  scenario_id?: string
+  step_id?: string
   wrong_input: string | null
   correct_expression: string | null
   context: string | null
@@ -41,6 +44,7 @@ export default function ResultClient({
 }: Props) {
   const didLevelUp = levelAfter.level > levelBefore.level
   const [reviewMistakes, setReviewMistakes] = useState(mistakes)
+  const [drillOpen, setDrillOpen] = useState(false)
   const [showLevelUp, setShowLevelUp] = useState(false)
   const [barWidth, setBarWidth] = useState(0)
   const [xpBarWidth, setXpBarWidth] = useState(0)
@@ -195,7 +199,15 @@ export default function ResultClient({
               border: '1px solid rgba(255,255,255,0.06)',
             }}>
               <h2 className="text-white/70 font-bold text-sm mb-0.5">복습 표현 {reviewMistakes.length}개</h2>
-              <p className="text-white/20 text-xs mb-4">다음 플레이 때 우선 출제돼요</p>
+              <p className="text-white/20 text-xs mb-3">듣고 따라 말한 뒤, 힌트 없이 맞추면 복습이 끝나요</p>
+              <button
+                type="button"
+                onClick={() => setDrillOpen(true)}
+                className="mb-4 w-full py-2.5 rounded-xl font-black text-[13px]"
+                style={{ background: 'rgba(245,158,11,0.16)', color: '#fbbf24', border: '1px solid rgba(245,158,11,0.28)' }}
+              >
+                복습 시작
+              </button>
               <div className="space-y-3">
                 {reviewMistakes.map(m => (
                   <div key={m.id} className="flex items-start gap-3">
@@ -234,6 +246,23 @@ export default function ResultClient({
           </div>
 
         </div>
+        {drillOpen && (
+          <ReviewDrill
+            items={reviewMistakes.map(item => ({
+              id: item.id,
+              scenario_id: item.scenario_id ?? scenarioId,
+              step_id: item.step_id ?? item.id,
+              correct_expression: item.correct_expression,
+              context: item.context,
+              wrong_input: item.wrong_input,
+            }))}
+            onClose={() => {
+              setDrillOpen(false)
+              const local = readLocalMistakes().filter(entry => entry.scenario_id === scenarioId).slice(0, 5)
+              if (local.length || mistakes.length === 0) setReviewMistakes(local)
+            }}
+          />
+        )}
       </div>
     </div>
   )

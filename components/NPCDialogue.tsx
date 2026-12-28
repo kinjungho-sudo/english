@@ -37,6 +37,7 @@ const NPC_BORDER: Record<string, string> = {
 }
 
 const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
+const RATE_KEY = 'tq_tts_rate'
 
 const MAX_AUDIO_CACHE = 60
 // In-memory audio cache: cacheKey → object URL (insertion-order LRU via Map)
@@ -69,10 +70,22 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
   const [translateState, setTranslateState] = useState<TranslateState>('idle')
   const [ttsLoading, setTtsLoading] = useState(false)
   const [speedOpen, setSpeedOpen] = useState(false)
+  const [speaking, setSpeaking] = useState(false)
+  const [activeWord, setActiveWord] = useState<number | null>(null)
+  const highlightTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const highlightStopRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const nameplateClass = NPC_NAMEPLATE[npcName] ?? 'bg-amber-600'
   const borderClass    = NPC_BORDER[npcName] ?? ''
   const spokenText     = ttsText ?? line
+
+  useEffect(() => {
+    const saved = Number(sessionStorage.getItem(RATE_KEY))
+    if (SPEEDS.includes(saved)) {
+      setRate(saved)
+      rateRef.current = saved
+    }
+  }, [])
 
   // Reset translation cache on line change
   useEffect(() => {
@@ -139,10 +152,33 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
       .finally(() => setTtsLoading(false))
   }, [spokenText, npcName, muted])
 
+  const stopHighlight = useCallback(() => {
+    if (highlightTimerRef.current) { clearInterval(highlightTimerRef.current); highlightTimerRef.current = null }
+    if (highlightStopRef.current) { clearTimeout(highlightStopRef.current); highlightStopRef.current = null }
+    setSpeaking(false)
+    setActiveWord(null)
+  }, [])
+
+  const startHighlight = useCallback((speedMult: number) => {
+    stopHighlight()
+    const words = spokenText.split(/\s+/).filter(Boolean)
+    setSpeaking(true)
+    setActiveWord(0)
+    const msPerWord = Math.max(160, Math.round(380 / Math.max(speedMult, 0.5)))
+    highlightTimerRef.current = setInterval(() => {
+      setActiveWord(prev => {
+        const next = (prev ?? 0) + 1
+        return next >= words.length ? prev : next
+      })
+    }, msPerWord)
+    highlightStopRef.current = setTimeout(() => stopHighlight(), Math.max(900, words.length * msPerWord + 250))
+  }, [spokenText, stopHighlight])
+
   // Typewriter effect
   useEffect(() => {
     setDisplayed('')
     setDone(false)
+    stopHighlight()
     // Stop any playing audio when line changes
     if (audioRef.current) {
       audioRef.current.pause()
@@ -155,7 +191,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
       if (i >= line.length) { clearInterval(timer); setDone(true) }
     }, 26)
     return () => clearInterval(timer)
-  }, [line])
+  }, [line, stopHighlight])
 
   // ── OpenAI TTS (server) with Web Speech fallback ──────────────────────────
   const speakOpenAI = useCallback(async (speedMult: number) => {
@@ -190,27 +226,53 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
     }
     const audio = new Audio(blobUrl)
     audio.playbackRate = speedMult
-    audio.onended = () => onTTSEnd?.()
-    audio.onerror = () => onTTSEnd?.()
+    const words = spokenText.split(/\s+/).filter(Boolean)
+    audio.ontimeupdate = () => {
+      if (!audio.duration || !words.length) return
+      const idx = Math.min(words.length - 1, Math.floor((audio.currentTime / audio.duration) * words.length))
+      setActiveWord(idx)
+    }
+    audio.onended = () => {
+      stopHighlight()
+      onTTSEnd?.()
+    }
+    audio.onerror = () => {
+      stopHighlight()
+      onTTSEnd?.()
+    }
     audioRef.current = audio
     try {
+      startHighlight(speedMult)
       await audio.play()
     } catch {
+      stopHighlight()
       return false
     }
     return true
-  }, [spokenText, npcName, onTTSEnd])
+  }, [spokenText, npcName, onTTSEnd, startHighlight, stopHighlight])
 
   const speakWebSpeech = useCallback((speedMult: number) => {
+    startHighlight(speedMult)
     if (!('speechSynthesis' in window)) { onTTSEnd?.(); return }
     window.speechSynthesis.cancel()
     const utt = new SpeechSynthesisUtterance(spokenText)
     utt.lang = 'en-US'
     utt.rate = speedMult
-    utt.onend = () => onTTSEnd?.()
-    utt.onerror = () => onTTSEnd?.()
+    utt.onstart = () => setSpeaking(true)
+    utt.onboundary = event => {
+      if (event.name && event.name !== 'word') return
+      const before = spokenText.slice(0, event.charIndex)
+      setActiveWord(before.trim() ? before.trim().split(/\s+/).length : 0)
+    }
+    utt.onend = () => {
+      stopHighlight()
+      onTTSEnd?.()
+    }
+    utt.onerror = () => {
+      // 음성이 없어도 문장 강조는 startHighlight가 유지한다.
+    }
     window.speechSynthesis.speak(utt)
-  }, [spokenText, onTTSEnd])
+  }, [spokenText, onTTSEnd, startHighlight, stopHighlight])
 
   const speak = useCallback(async (speedMult?: number) => {
     if (muted) { onTTSEnd?.(); return }
@@ -243,9 +305,15 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
   function changeSpeed(s: number) {
     setRate(s)
     rateRef.current = s
-    // Re-apply speed to currently playing audio
+    sessionStorage.setItem(RATE_KEY, String(s))
     if (audioRef.current && !audioRef.current.paused) {
       audioRef.current.playbackRate = s
+      startHighlight(s)
+      return
+    }
+    if (speaking) {
+      if (typeof window !== 'undefined') window.speechSynthesis?.cancel()
+      speakWebSpeech(s)
     }
   }
 
@@ -253,11 +321,12 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
   useEffect(() => {
     return () => {
       if (audioRef.current) audioRef.current.pause()
+      stopHighlight()
     }
-  }, [])
+  }, [stopHighlight])
 
   return (
-    <div className={`dialogue-box ${borderClass} animate-fade-in-up`}>
+    <div className={`dialogue-box ${borderClass} animate-fade-in-up ${speaking ? 'dialogue-speaking' : ''}`}>
 
       {/* 네임플레이트 */}
       <div className={`${nameplateClass} px-4 py-1.5 flex items-center gap-2`}>
@@ -275,7 +344,17 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
       {/* 대사 텍스트 */}
       <div className="px-4 pt-3 pb-1">
         <p className="text-white/92 text-[15px] leading-[1.7] min-h-[2.8rem]">
-          {displayed}
+          {done && speaking
+            ? spokenText.split(/(\s+)/).map((part, i, all) => {
+                if (!part.trim()) return <span key={i}>{part}</span>
+                const wordIndex = all.slice(0, i).filter(token => token.trim()).length
+                return (
+                  <span key={i} className={activeWord === wordIndex ? 'spoken-word-active' : undefined}>
+                    {part}
+                  </span>
+                )
+              })
+            : displayed}
           {!done && (
             <span className="animate-cursor inline-block w-[2px] h-4 bg-white/70 ml-0.5 align-middle" />
           )}
@@ -324,7 +403,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
               className="ml-auto text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/70 hover:text-white hover:border-white/28 transition-colors whitespace-nowrap"
               aria-expanded={speedOpen}
             >
-              속도 {rate}x
+              속도 {rate === 0.75 ? '0.75' : rate}x
             </button>
           </div>
 

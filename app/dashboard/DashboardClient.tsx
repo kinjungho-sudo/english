@@ -13,6 +13,7 @@ import type { User } from '@supabase/supabase-js'
 import { hasSupabaseConfig } from '@/lib/config'
 import { readLocalProgress } from '@/lib/local-progress'
 import { readLocalMistakes } from '@/lib/local-mistakes'
+import ReviewDrill from '@/components/ReviewDrill'
 
 type Props = {
   user: User
@@ -58,6 +59,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
   const [activeDates, setActiveDates] = useState<string[]>([])
   const [localProgress, setLocalProgress] = useState<UserProgress[]>(progress)
   const [localMistakes, setLocalMistakes] = useState<UserMistake[]>([])
+  const [drillOpen, setDrillOpen] = useState(false)
 
   // Settings state (mirrors profile)
   const [characterName, setCharacterName] = useState(initialCharacterName)
@@ -433,13 +435,21 @@ export default function DashboardClient({ user, characterName: initialCharacterN
             >
               <div className="flex items-center gap-3">
                 <span className="text-xl">🔄</span>
-                <div>
+                <div className="flex-1">
                   <p className="text-sm font-bold" style={{ color: '#fcd34d' }}>복습할 표현이 있어요!</p>
                   <p className="text-xs" style={{ color: 'rgba(245,158,11,0.55)' }}>
-                    이전에 틀렸던 표현 <strong style={{ color: '#fcd34d' }}>{reviewMistakes.length}개</strong>가 우선 출제됩니다
+                    이전에 틀렸던 표현 <strong style={{ color: '#fcd34d' }}>{reviewMistakes.length}개</strong>를 듣고 따라 말한 뒤, 힌트 없이 말해 보세요
                   </p>
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setDrillOpen(true)}
+                className="mt-3 w-full py-2.5 rounded-xl font-black text-[13px]"
+                style={{ background: 'rgba(245,158,11,0.18)', color: '#fbbf24', border: '1px solid rgba(245,158,11,0.3)' }}
+              >
+                복습 시작
+              </button>
             </div>
           )}
 
@@ -605,6 +615,18 @@ export default function DashboardClient({ user, characterName: initialCharacterN
             </div>
           )}
         </main>
+        {drillOpen && (
+          <ReviewDrill
+            items={reviewMistakes}
+            onClose={() => {
+              setDrillOpen(false)
+              if (localPlay) setLocalMistakes(readLocalMistakes())
+            }}
+            onMastered={() => {
+              if (localPlay) setLocalMistakes(readLocalMistakes())
+            }}
+          />
+        )}
       </div>
     </div>
   )

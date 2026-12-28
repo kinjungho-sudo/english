@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { saveMistake, markMastered } from '@/lib/db/mistakes'
 import { hasAnthropicKey, hasServiceRoleKey, hasSupabaseConfig } from '@/lib/config'
-import { evaluateLocally, pickNaturalExpression } from '@/lib/local-eval'
+import { evaluateLocally, keywordUsed as matchKeywords, pickNaturalExpression } from '@/lib/local-eval'
 import { getStaticStep } from '@/lib/scenarios/data'
 
 const anthropic = hasAnthropicKey()
@@ -331,39 +331,14 @@ export async function POST(request: NextRequest) {
 
     const isLastAttempt = attempt >= maxAttempts
 
-    // Pre-check: did the learner use at least one expected keyword?
-    const inputLower = userInput.toLowerCase()
     const safeKeywords = Array.isArray(expectedKeywords) ? expectedKeywords : []
-
-    // Fallback: if DB keywords are empty, extract significant English words from hintTemplate
-    const hintFallbackKeywords = safeKeywords.length === 0 && hintTemplate
-      ? (hintTemplate.match(/\b[a-zA-Z]{4,}\b/g) ?? []).map(w => w.toLowerCase())
-      : []
-    const allKeywords = safeKeywords.length > 0 ? safeKeywords : hintFallbackKeywords
-
-    // Flexible keyword match: strip numbers from both keyword and input before comparing.
-    // "Table for 2" keyword → normalized to "table for" → matches "Table for 5, please" ✅
-    // Also strips standalone names (capitalized single words not in common English words).
-    function normalizeForMatch(str: string): string {
-      return str
-        .toLowerCase()
-        .replace(/\b\d+\b/g, '')          // remove all numbers
-        .replace(/\s+/g, ' ')
-        .trim()
-    }
-
-    const inputNorm = normalizeForMatch(inputLower)
-
-    const keywordUsed = allKeywords.length > 0 &&
-      allKeywords.some(k => {
-        const kNorm = normalizeForMatch(k)
-        // If after normalization the keyword is empty (was only a number/name), skip
-        if (!kNorm) return false
-        // Check if the normalized keyword phrase appears in the normalized input
-        if (inputNorm.includes(kNorm)) return true
-        // Also check original (non-normalized) match as fallback
-        return inputLower.includes(k.toLowerCase())
-      })
+    const staticStep = stepId ? getStaticStep(stepId) : null
+    const keywordUsed = matchKeywords(
+      userInput,
+      safeKeywords,
+      hintTemplate,
+      staticStep?.npc_line ?? null,
+    )
 
     const difficultyInstruction =
       difficulty === 'easy'
@@ -406,6 +381,7 @@ Evaluate and respond with JSON only.`
         maxAttempts,
         difficulty,
         preferredNatural: naturalExpression || getStaticStep(stepId)?.natural_expression || null,
+        npcLine: getStaticStep(stepId)?.npc_line ?? null,
       })
       if (!local.goalAchieved && supabase && stepId && scenarioId) {
         await saveMistake(supabase, user.id, stepId, scenarioId, userInput,

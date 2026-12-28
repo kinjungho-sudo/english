@@ -1,3 +1,5 @@
+import { compareSpeech } from '@/lib/speak-feedback'
+
 type LocalEvalInput = {
   userInput: string
   expectedKeywords: string[]
@@ -7,6 +9,7 @@ type LocalEvalInput = {
   maxAttempts: number
   difficulty: string
   preferredNatural?: string | null
+  npcLine?: string | null
 }
 
 function samePhrase(a: string, b: string) {
@@ -240,6 +243,13 @@ export type LocalEvalResult = {
   advanceToNext: boolean
 }
 
+const FILLER_KEYWORDS = new Set([
+  'a', 'an', 'the', 'please', 'thank', 'thanks', 'thank you', 'okay', 'ok', 'sure',
+  'yes', 'no', 'here', 'to', 'at', 'by', 'for', 'on', 'of', 'and', 'or', 'just',
+])
+
+const YES_NO_WORDS = new Set(['yes', 'no', 'yeah', 'yep', 'nope', 'sure', 'okay', 'ok'])
+
 function normalize(str: string) {
   return str
     .toLowerCase()
@@ -249,18 +259,66 @@ function normalize(str: string) {
     .trim()
 }
 
-function keywordUsed(userInput: string, keywords: string[], hintTemplate: string | null) {
-  const inputLower = userInput.toLowerCase()
-  const inputNorm = normalize(inputLower)
+function phraseMatches(input: string, keyword: string) {
+  const hay = ` ${normalize(input)} `
+  const needle = normalize(keyword)
+  if (!needle) {
+    const raw = keyword.toLowerCase().trim()
+    if (!raw) return false
+    return new RegExp(`(?:^|\\s)${raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|\\s)`).test(
+      ` ${input.toLowerCase().replace(/[^a-z0-9'\s]/g, ' ').replace(/\s+/g, ' ').trim()} `,
+    )
+  }
+  return hay.includes(` ${needle} `)
+}
+
+function isFillerKeyword(keyword: string) {
+  const norm = normalize(keyword) || keyword.toLowerCase().trim()
+  return FILLER_KEYWORDS.has(norm) || FILLER_KEYWORDS.has(keyword.toLowerCase().trim())
+}
+
+function looksLikeYesNo(npcLine?: string | null, hintTemplate?: string | null) {
+  const text = `${npcLine ?? ''} ${hintTemplate ?? ''}`.toLowerCase()
+  return /\b(would you|do you|did you|are you|is that|can i|could you|shall i)\b/.test(text)
+    || /여부|필요한지|할지|인지/.test(hintTemplate ?? '')
+}
+
+function looksLikeAck(hintTemplate?: string | null, npcLine?: string | null) {
+  const hint = hintTemplate ?? ''
+  if (/알겠다고|이해했다고|감사|작별|확인했다고|괜찮다고|받으며|기다린다고|서명하겠다고/.test(hint)) return true
+  const line = (npcLine ?? '').toLowerCase()
+  return /^(okay|please|here is|have a|enjoy|thank you|feel better|take care)/.test(line)
+    || /\b(have a|enjoy your|feel better|safe travels)\b/.test(line)
+}
+
+function looksLikeHandoff(userInput: string) {
+  return /\b(here you go|here it is|here they are|here is|here are)\b/i.test(userInput)
+}
+
+export function keywordUsed(
+  userInput: string,
+  keywords: string[],
+  hintTemplate: string | null,
+  npcLine?: string | null,
+) {
   const safeKeywords = keywords.length > 0
     ? keywords
     : (hintTemplate?.match(/\b[a-zA-Z]{4,}\b/g) ?? []).map(w => w.toLowerCase())
 
-  return safeKeywords.some(k => {
-    const kNorm = normalize(k)
-    if (!kNorm) return false
-    return inputNorm.includes(kNorm) || inputLower.includes(k.toLowerCase())
-  })
+  const matched = safeKeywords.filter(keyword => phraseMatches(userInput, keyword))
+  if (!matched.length) return false
+
+  const contentKeywords = safeKeywords.filter(keyword => !isFillerKeyword(keyword))
+  if (contentKeywords.length === 0) return true
+  if (matched.some(keyword => !isFillerKeyword(keyword))) return true
+
+  const saidYesNo = tokenize(userInput).some(token => YES_NO_WORDS.has(token))
+  if (saidYesNo && looksLikeYesNo(npcLine, hintTemplate)) return true
+
+  const saidAck = matched.some(keyword => /^(okay|ok|sure|thank|thanks|thank you|yes|fine|great)$/i.test(keyword.trim()) || keyword.toLowerCase().includes('thank'))
+  if (saidAck && looksLikeAck(hintTemplate, npcLine)) return true
+
+  return looksLikeHandoff(userInput) && /\b(passport|boarding|receipt|ticket|here)\b/i.test(`${npcLine ?? ''} ${hintTemplate ?? ''} ${keywords.join(' ')}`)
 }
 
 function englishWordCount(text: string) {
@@ -288,7 +346,7 @@ const NPC_RETRY: Record<string, string> = {
 }
 
 export function evaluateLocally(input: LocalEvalInput): LocalEvalResult {
-  const used = keywordUsed(input.userInput, input.expectedKeywords, input.hintTemplate)
+  const used = keywordUsed(input.userInput, input.expectedKeywords, input.hintTemplate, input.npcLine)
   const words = englishWordCount(input.userInput)
   const naturalExpression = input.expectedKeywords[0]
     ? `I'd like to say: ${input.hintTemplate?.replace(/👉.*/, '').trim() || input.expectedKeywords.slice(0, 3).join(' ')}`
@@ -325,14 +383,20 @@ export function evaluateLocally(input: LocalEvalInput): LocalEvalResult {
     }
   }
 
+  const target = input.preferredNatural || naturalLine || naturalExpression
+  const compared = compareSpeech(input.userInput, target)
+  const missingNote = compared.missing.length
+    ? `빠진 핵심 표현: ${compared.missing.join(', ')}. ${target}처럼 말해 보세요.`
+    : `이렇게 말해 보세요: ${target}`
+
   return {
     goalAchieved: false,
     partialPass: false,
     score: 10,
     npcResponse: NPC_RETRY[input.npcName] ?? "Sorry, I didn't quite catch that.",
-    feedback: '이 상황에 맞는 영어 표현이 필요해요. 힌트를 참고해서 다시 말해 보세요.',
-    correction: input.hintTemplate ? `힌트: ${input.hintTemplate}` : null,
-    naturalExpression: input.preferredNatural || naturalLine || naturalExpression,
+    feedback: `이 상황에 맞는 영어 표현이 필요해요. ${missingNote}`,
+    correction: missingNote,
+    naturalExpression: target,
     advanceToNext: isLast,
   }
 }
