@@ -40,6 +40,8 @@ const CONFLICT_GROUPS = [
   ['coffee', 'tea'],
   ['sleeve', 'lid'],
   ['straw', 'stirrer'],
+  ['arriving', 'departing', 'arrival', 'departure'],
+  ['sandwich', 'pasta'],
 ]
 
 function tokenize(text: string) {
@@ -122,6 +124,12 @@ function polishLearnerPhrase(userInput: string) {
     text = 'One check is fine'
   } else if (/^yes,? the cake( please)?$/.test(lower)) {
     text = 'Yes, the cake, please'
+  } else if (/^i am arriving\.?$/.test(lower) || /^i'm arriving\.?$/.test(lower)) {
+    text = 'I am arriving today'
+  } else if (/^i am departing\.?$/.test(lower) || /^i'm departing\.?$/.test(lower)) {
+    text = 'I am departing today'
+  } else if (/^i found it\.?$/.test(lower)) {
+    text = 'Yes, I found it'
   } else if (/^it'?s (.+)$/.test(lower)) {
     text = `My name is ${lower.replace(/^it'?s /, '')}`
   } else if (/^no thank you$/.test(lower) || /^no thanks$/.test(lower)) {
