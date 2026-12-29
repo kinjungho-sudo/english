@@ -404,6 +404,37 @@ function fillHintAnswer(text: string) {
   return text.replace('[이름]', 'Kim').replace('___', 'Kim')
 }
 
+test('earlier travel answers still pass after the natural-line review', () => {
+  const kept = [
+    ['22222222-2222-2222-2222-222222222222', 4, 'Okay, I understand. Large liquids cannot go in my carry-on.'],
+    ['11111111-1111-1111-1111-111111111111', 9, 'Yes, please. The check, please.'],
+    ['44444444-4444-4444-4444-444444444444', 14, 'Okay, the name is correct.'],
+    ['55555555-5555-5555-5555-555555555555', 11, 'Yes, a receipt please.'],
+    ['66666666-6666-6666-6666-666666666666', 13, 'Thank you. I have the bag.'],
+    ['88888888-8888-8888-8888-888888888888', 4, 'Yes, sauce, please.'],
+    ['cccccccc-cccc-cccc-cccc-cccccccccccc', 8, 'You can call me at this number.'],
+    ['12121212-1212-1212-1212-121212121212', 6, 'You can reach me at this number.'],
+    ['19191919-1919-1919-1919-191919191919', 4, 'I received a hot coffee.'],
+    ['20202020-2020-2020-2020-202020202020', 5, 'You can call me at this number.'],
+    ['25252525-2525-2525-2525-252525252525', 2, 'I have a nut allergy.'],
+    ['39393939-3939-3939-3939-393939393939', 2, 'A flight, please.'],
+    ['39393939-3939-3939-3939-393939393939', 12, 'Thank you, you too!'],
+    ['bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 12, 'Thank you so much. You too!'],
+    ['48484848-4848-4848-4848-484848484848', 3, 'Self parking, please.'],
+    ['50505050-5050-5050-5050-505050505050', 5, 'You can reach me at this number.'],
+    ['51515151-5151-5151-5151-515151515151', 12, 'Thank you, you too!'],
+  ] as const
+
+  for (const [scenarioId, stepOrder, answer] of kept) {
+    const scenario = STATIC_SCENARIOS.find(item => item.id === scenarioId)!
+    assert.equal(
+      evalStatic(scenarioId, stepOrder, answer, scenario.npc_name).goalAchieved,
+      true,
+      `${scenario.name} #${stepOrder} kept: ${answer}`,
+    )
+  }
+})
+
 test('every model sentence and every hint answer passes, while unrelated answers stay blocked', () => {
   assert.equal(STATIC_SCENARIOS.length, 54)
   assert.equal(STATIC_STEPS.length, 680)
