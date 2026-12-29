@@ -21,6 +21,7 @@ import { speakEnglish } from '@/lib/speech'
 import { pickKeyExpressions } from '@/lib/key-expressions'
 import { clearLocalSession, readLocalSession, writeLocalSession } from '@/lib/local-session'
 import { recordCompletedScenario, recordSpokenSentence } from '@/lib/local-daily'
+import { recordFirstAttempt, recordHintUse } from '@/lib/local-stats'
 import SpeakCompare from '@/components/SpeakCompare'
 import { reactionForAnswer, reactionForHint, reactionForLine, reactionForWaiting, type NpcReaction } from '@/lib/npc-reaction'
 import { readTranslation } from '@/lib/translate-response'
@@ -630,6 +631,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
         return
       }
 
+      if (attempt === 0 && !isReviewStep) recordFirstAttempt(achieved)
       const newScore = score + pts
       setScore(newScore)
       pendingScoreRef.current = newScore
@@ -1241,6 +1243,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               modelSentence={!isReviewStep && difficulty === 'easy' ? (currentStep.natural_expression ?? currentStep.hint_template) : null}
               difficulty={isReviewStep ? 'hard' : difficulty}
               onHintOpen={() => {
+                recordHintUse()
                 const hintReaction = reactionForHint()
                 setReaction(hintReaction)
                 setExpression(hintReaction.expression)

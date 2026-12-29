@@ -3,7 +3,7 @@ import test from 'node:test'
 import { evaluateLocally } from './local-eval'
 import { pickKeyExpressions } from './key-expressions'
 import { SCENARIO_KEY_EXPRESSIONS, difficultyBand, scenarioDifficulty } from './scenario-goals'
-import { markLocalMistakeMastered, nextReviewLabel, readReviewQueue, reviewIntervalDays, saveLocalMistake, selectReviewQueue, topMistakeType, type LocalMistake } from './local-mistakes'
+import { markLocalMistakeMastered, nextReviewLabel, readMasteredLocalMistakes, readReviewQueue, reviewIntervalDays, saveLocalMistake, selectReviewQueue, topMistakeType, type LocalMistake } from './local-mistakes'
 import { classifyMistakeTypes } from './speak-feedback'
 import { acceptedReviewAlternatives } from './review-alternatives'
 import { compareSpeech, keyPhrasesIn, keyShadowPhrase, learnerMistakeHint, markWords, pronunciationTip } from './speak-feedback'
@@ -14,6 +14,9 @@ import { join } from 'node:path'
 import { getPortraitUrl, getSceneUrl, PORTRAIT_GESTURES, SCENARIO_SLUG } from './assets'
 import { reactionForAnswer, reactionForHint, reactionForLine, reactionForWaiting } from './npc-reaction'
 import { readTranslation } from './translate-response'
+import { firstAttemptRate, readLocalStats, recordFirstAttempt, recordHintUse } from './local-stats'
+import { readLocalDaily, recordSpokenSentence } from './local-daily'
+import { calculateXP } from './levels'
 import { SCENARIO_CULTURE_TIPS } from './culture-tips'
 import { STATIC_SCENARIOS, STATIC_STEPS, getStaticSteps } from './scenarios/data'
 import { LISTEN_CHOICES, listenChoiceIssues } from './listen-choices'
@@ -944,6 +947,47 @@ test('each scenario has one careful culture tip', () => {
   assert.match(SCENARIO_CULTURE_TIPS['11111111-1111-1111-1111-111111111111'], /팁/)
   assert.match(SCENARIO_CULTURE_TIPS['33333333-3333-3333-3333-333333333333'], /How are you/)
   assert.match(SCENARIO_CULTURE_TIPS['eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'], /줄/)
+})
+
+test('local learning records count first tries, hints, review wins, and streak days', () => {
+  const storage = memoryStorage()
+  const previousWindow = globalThis.window
+  Object.defineProperty(globalThis, 'window', { value: { localStorage: storage }, configurable: true })
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true })
+  try {
+    recordFirstAttempt(false)
+    recordFirstAttempt(true)
+    recordHintUse()
+    recordHintUse()
+    const stats = readLocalStats()
+    assert.equal(stats.firstAttempts, 2)
+    assert.equal(stats.firstCorrect, 1)
+    assert.equal(firstAttemptRate(stats), 50)
+    assert.equal(stats.hints, 2)
+
+    saveLocalMistake({
+      scenarioId: 'cafe',
+      stepId: 'latte',
+      wrongInput: 'coffee',
+      correctExpression: 'Can I have a latte, please?',
+      context: 'What can I get you?',
+    })
+    markLocalMistakeMastered('cafe', 'latte')
+    assert.equal(readReviewQueue().length, 0)
+    assert.equal(readMasteredLocalMistakes().length, 1)
+    assert.equal(readMasteredLocalMistakes()[0]?.correct_count, 1)
+
+    const day1 = new Date('2026-12-27T12:00:00')
+    const day2 = new Date('2026-12-28T12:00:00')
+    const day4 = new Date('2026-12-30T12:00:00')
+    assert.equal(recordSpokenSentence(day1).streak, 1)
+    assert.equal(recordSpokenSentence(day2).streak, 2)
+    assert.deepEqual(readLocalDaily(day2).activityDates, ['2026-12-27', '2026-12-28'])
+    assert.equal(recordSpokenSentence(day4).streak, 1)
+    assert.equal(calculateXP(800, 1, 1), 1100)
+  } finally {
+    Object.defineProperty(globalThis, 'window', { value: previousWindow, configurable: true })
+  }
 })
 
 test('translate responses with an empty body do not throw', async () => {

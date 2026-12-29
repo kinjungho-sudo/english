@@ -4,6 +4,7 @@ export type LocalDaily = {
   completedScenarioIds: string[]
   streak: number
   lastActiveDate: string
+  activityDates: string[]
 }
 
 const KEY = 'tq_local_daily'
@@ -28,6 +29,7 @@ export function emptyDaily(now = new Date()): LocalDaily {
     completedScenarioIds: [],
     streak: 0,
     lastActiveDate: '',
+    activityDates: [],
   }
 }
 
@@ -42,9 +44,10 @@ export function readLocalDaily(now = new Date()): LocalDaily {
         ...emptyDaily(now),
         streak: parsed.lastActiveDate === yesterdayKey(now) || parsed.lastActiveDate === todayKey(now) ? parsed.streak : 0,
         lastActiveDate: parsed.lastActiveDate ?? '',
+        activityDates: parsed.activityDates ?? (parsed.lastActiveDate ? [parsed.lastActiveDate] : []),
       }
     }
-    return parsed
+    return { ...parsed, activityDates: parsed.activityDates ?? (parsed.lastActiveDate ? [parsed.lastActiveDate] : []) }
   } catch {
     return emptyDaily(now)
   }
@@ -57,9 +60,13 @@ function write(next: LocalDaily) {
 
 function touch(current: LocalDaily, now = new Date()): LocalDaily {
   const today = todayKey(now)
-  if (current.lastActiveDate === today) return { ...current, date: today }
+  if (current.lastActiveDate === today) {
+    const activityDates = current.activityDates.includes(today) ? current.activityDates : [...current.activityDates, today]
+    return { ...current, date: today, activityDates }
+  }
   const streak = current.lastActiveDate === yesterdayKey(now) ? current.streak + 1 : 1
-  return { ...current, date: today, streak, lastActiveDate: today }
+  const activityDates = current.activityDates.includes(today) ? current.activityDates : [...current.activityDates, today]
+  return { ...current, date: today, streak, lastActiveDate: today, activityDates }
 }
 
 export function recordSpokenSentence(now = new Date()) {

@@ -13,7 +13,7 @@ import { getSceneUrl } from '@/lib/assets'
 import type { User } from '@supabase/supabase-js'
 import { hasSupabaseConfig } from '@/lib/config'
 import { readLocalProgress } from '@/lib/local-progress'
-import { readReviewQueue } from '@/lib/local-mistakes'
+import { readMasteredLocalMistakes, readReviewQueue } from '@/lib/local-mistakes'
 import { emptyDaily, pickTodayScenario, readLocalDaily, type LocalDaily } from '@/lib/local-daily'
 const ReviewDrill = dynamic(() => import('@/components/ReviewDrill'))
 
@@ -61,6 +61,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
   const [activeDates, setActiveDates] = useState<string[]>([])
   const [localProgress, setLocalProgress] = useState<UserProgress[]>(progress)
   const [localMistakes, setLocalMistakes] = useState<UserMistake[]>([])
+  const [localMastered, setLocalMastered] = useState<UserMistake[]>([])
   // 첫 화면부터 오늘 학습 칸 높이를 잡아 두어, 나중에 칸이 생기며 목록이 밀리지 않게 한다.
   const [daily, setDaily] = useState<LocalDaily>(() => emptyDaily())
   const [drillOpen, setDrillOpen] = useState(false)
@@ -83,6 +84,11 @@ export default function DashboardClient({ user, characterName: initialCharacterN
     if (localPlay) setLocalProgress(readLocalProgress())
     setLocalMistakes(readReviewQueue())
     setDaily(readLocalDaily())
+    if (localPlay) {
+      setLocalMastered(readMasteredLocalMistakes())
+      setStreak(readLocalDaily().streak)
+      setActiveDates(readLocalDaily().activityDates)
+    }
   }, [localPlay])
 
   useEffect(() => {
@@ -91,10 +97,11 @@ export default function DashboardClient({ user, characterName: initialCharacterN
       fetch('/api/streak', { method: 'POST' }).then(r => r.json()),
       fetch('/api/activity').then(r => r.json()),
     ]).then(([streakData, activityData]) => {
+      if (localPlay) return
       setStreak(streakData.streak ?? 0)
       setActiveDates(activityData.dates ?? [])
     }).catch(() => {})
-  }, [])
+  }, [localPlay])
 
   function closeOnboarding() {
     localStorage.setItem('sq_onboarded', '1')
@@ -162,15 +169,16 @@ export default function DashboardClient({ user, characterName: initialCharacterN
     return acc
   }, {})
 
+  const visibleMastered = localPlay ? localMastered : mastered
   const totalScore = visibleProgress.reduce((sum, p) => sum + (p.total_score ?? 0), 0)
   const completedCount = visibleProgress.filter(p => !!p.completed_at).length
-  const xp = calculateXP(totalScore, mastered.length, completedCount)
+  const xp = calculateXP(totalScore, visibleMastered.length, completedCount)
   const levelInfo = getLevelInfo(xp)
 
   const hasReviewItems = reviewMistakes.length > 0
 
   const thisMonth = new Date().toISOString().slice(0, 7)
-  const masteredThisMonth = mastered.filter(m => m.mastered_at?.startsWith(thisMonth)).length
+  const masteredThisMonth = visibleMastered.filter(m => m.mastered_at?.startsWith(thisMonth)).length
   const top3Mistakes = [...reviewMistakes]
     .sort((a, b) => b.mistake_count - a.mistake_count)
     .slice(0, 3)
@@ -641,7 +649,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
               style={{ background: 'rgba(17,24,39,0.6)', border: '1px solid rgba(255,255,255,0.06)' }}>
               <p className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'rgba(226,232,240,0.9)' }}>전체 마스터</p>
               <p className="text-2xl font-black text-white leading-none">
-                {mastered.length}<span className="text-sm font-normal ml-1" style={{ color: 'rgba(226,232,240,0.9)' }}>개</span>
+                {visibleMastered.length}<span className="text-sm font-normal ml-1" style={{ color: 'rgba(226,232,240,0.9)' }}>개</span>
               </p>
               <p className="text-[10px] mt-1" style={{ color: 'rgba(226,232,240,0.82)' }}>누적 표현 수</p>
             </div>

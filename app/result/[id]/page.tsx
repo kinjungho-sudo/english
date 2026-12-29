@@ -44,6 +44,7 @@ export default async function ResultPage({
         levelAfter={getLevelInfo(xpAfter)}
         xpGained={xpGained}
         mistakes={[]}
+        localPlay
       />
     )
   }
