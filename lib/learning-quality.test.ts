@@ -20,6 +20,7 @@ import { readLocalDaily, recordSpokenSentence } from './local-daily'
 import { calculateXP } from './levels'
 import { SCENARIO_CULTURE_TIPS } from './culture-tips'
 import { STATIC_SCENARIOS, STATIC_STEPS, getStaticSteps } from './scenarios/data'
+import { contentAccuracyIssues } from './content-accuracy'
 import { LISTEN_CHOICES, listenChoiceIssues } from './listen-choices'
 
 const passport = getStaticSteps('22222222-2222-2222-2222-222222222222').find(step => step.step_order === 2)!
@@ -1026,6 +1027,10 @@ test('service worker caches only stable pages and logout can clear them', () => 
   assert.match(worker, /tq-clear-cache/)
   assert.match(dashboard, /clearAppCache\(/)
   assert.match(profile, /clearAppCache\(/)
+})
+
+test('scenario lines keep punctuation, prices, and Korean hint numbers aligned', () => {
+  assert.deepEqual(contentAccuracyIssues(STATIC_STEPS), [])
 })
 
 test('dialogue, shadowing, and result screens expose screen-reader labels', () => {

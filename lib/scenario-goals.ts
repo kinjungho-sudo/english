@@ -21,7 +21,7 @@ export const SCENARIO_KEY_EXPRESSIONS: Record<string, string[]> = {
   ],
   '55555555-5555-5555-5555-555555555555': [
     'Can you take me to the hotel, please?',
-    'I need to be there by 3, please.',
+    'I need to be there by 3 PM, please.',
     'Yes, please take the fastest route.',
   ],
   '66666666-6666-6666-6666-666666666666': [
@@ -122,12 +122,12 @@ export const SCENARIO_KEY_EXPRESSIONS: Record<string, string[]> = {
   '21212121-2121-2121-2121-212121212121': [
     'I would like to exchange money, please.',
     'I have Korean won.',
-    'One hundred dollars, please.',
+    '100,000 won, please.',
   ],
   '23232323-2323-2323-2323-232323232323': [
     'I would like a late checkout, please.',
     'At 1 PM, please.',
-    'Yes, please. Please hold my bags.',
+    'Yes, please hold my bags.',
   ],
   '24242424-2424-2424-2424-242424242424': [
     'I need water, please.',
@@ -147,7 +147,7 @@ export const SCENARIO_KEY_EXPRESSIONS: Record<string, string[]> = {
   '27272727-2727-2727-2727-272727272727': [
     'I need laundry service, please.',
     'Two shirts, please.',
-    'Yes, please. Please return them to my room.',
+    'Yes, please return them to my room.',
   ],
   '28282828-2828-2828-2828-282828282828': [
     'I lost my key card.',
@@ -171,13 +171,13 @@ export const SCENARIO_KEY_EXPRESSIONS: Record<string, string[]> = {
   ],
   '32323232-3232-3232-3232-323232323232': [
     'This food is cold.',
-    'Yes, please. Please take it back.',
+    'Yes, please take it back.',
     'The same dish, please.',
   ],
   '34343434-3434-3434-3434-343434343434': [
     'How do I get to the subway?',
     'Yes, please give me directions.',
-    'Yes, please. Please write the directions down.',
+    'Yes, please write the directions down.',
   ],
   '35353535-3535-3535-3535-353535353535': [
     'What is the wifi password, please?',
@@ -267,7 +267,7 @@ export const SCENARIO_KEY_EXPRESSIONS: Record<string, string[]> = {
   '53535353-5353-5353-5353-535353535353': [
     'I am here to pick up a prescription.',
     'The prescription is under Kim.',
-    'Yes, please. Please explain how to take it.',
+    'Yes, please explain how to take it.',
   ],
 }
 
