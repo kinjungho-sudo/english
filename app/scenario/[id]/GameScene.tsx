@@ -708,7 +708,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                     fill
                     className="object-cover object-top"
                     onError={() => setSceneError(true)}
-                    priority
+                    sizes="100vw"
+                    preload
                   />
                   <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.2) 30%, rgba(0,0,0,0.75) 65%, rgba(0,0,0,0.97) 100%)' }} />
                 </>
@@ -819,7 +820,9 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
 
         {/* ── 배경: 씬 이미지 전체 채움 ── */}
         <div className="absolute inset-0 z-0">
-          {sceneUrl && !sceneError ? (
+          {showIntro ? (
+            <div className="absolute inset-0 bg-black" />
+          ) : sceneUrl && !sceneError ? (
             <>
               <Image
                 key={sceneUrl}
@@ -828,7 +831,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                 fill
                 className="object-cover object-top"
                 onError={() => setSceneError(true)}
-                priority
+                sizes="100vw"
+                preload
               />
               <div className="absolute inset-x-0 top-0 h-32"
                 style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.65), transparent)' }} />

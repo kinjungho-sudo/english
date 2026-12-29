@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import { hasSupabaseConfig } from '@/lib/config'
 
 /* ─── 떠다니는 구름 모양 SVG ─── */
@@ -94,7 +93,6 @@ function Aurora() {
 /* ─── 메인 컴포넌트 ─── */
 export default function GameLoginPage() {
   const localPlay = !hasSupabaseConfig()
-  const supabase = localPlay ? null : createClient()
 
   type Phase = 'title' | 'leaving' | 'login'
   const [phase, setPhase] = useState<Phase>('title')
@@ -152,13 +150,15 @@ export default function GameLoginPage() {
   }
 
   async function handleGoogleLogin() {
-    if (!supabase) {
+    if (localPlay) {
       window.location.href = '/dashboard'
       return
     }
     setGoogleLoading(true)
     setError('')
     const origin = window.location.origin
+    const { createClient } = await import('@/lib/supabase/client')
+    const supabase = createClient()
     const { error: err } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${origin}/api/auth/callback` },
@@ -449,6 +449,8 @@ export default function GameLoginPage() {
                     border: '1px solid rgba(245,158,11,0.4)',
                     boxShadow: '0 0 18px rgba(245,158,11,0.2)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    position: 'relative',
+                    zIndex: 2,
                   }}
                 >
                   <span style={{ fontSize: '18px' }}>✈️</span>

@@ -1,9 +1,5 @@
 @import "tailwindcss";
 
-:root {
-  --font-geist: var(--font-geist);
-}
-
 /* ===== 반응형 게임 레이아웃 ===== */
 
 .game-wrap {
