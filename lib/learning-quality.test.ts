@@ -13,6 +13,7 @@ import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { getPortraitUrl, getSceneUrl, PORTRAIT_GESTURES, SCENARIO_SLUG } from './assets'
 import { reactionForAnswer, reactionForHint, reactionForLine, reactionForWaiting } from './npc-reaction'
+import { readTranslation } from './translate-response'
 import { STATIC_SCENARIOS, STATIC_STEPS, getStaticSteps } from './scenarios/data'
 import { LISTEN_CHOICES, listenChoiceIssues } from './listen-choices'
 
@@ -911,4 +912,10 @@ test('another step model sentence does not pass a different content question', (
   assert.ok(checked > 100)
   assert.equal(evalStatic('44444444-4444-4444-4444-444444444444', 1, 'Could I have a latte, please?', 'LUCY', 'hard').goalAchieved, true)
   assert.equal(evalStatic('26262626-2626-2626-2626-262626262626', 1, "I'll pay by card, please.", 'CHEN', 'hard').goalAchieved, false)
+})
+
+test('translate responses with an empty body do not throw', async () => {
+  assert.equal(await readTranslation(new Response(null, { status: 204 })), '')
+  assert.equal(await readTranslation(new Response('', { status: 200 })), '')
+  assert.equal(await readTranslation(new Response('{"translation":"안녕하세요"}', { status: 200 })), '안녕하세요')
 })
