@@ -1,7 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">TravelSpeak</string>
-    <string name="title_activity_main">TravelSpeak</string>
+    <string name="app_name">Travel Quest</string>
+    <string name="title_activity_main">Travel Quest</string>
     <string name="package_name">com.travelspeak.app</string>
     <string name="custom_url_scheme">com.travelspeak.app</string>
+    <string name="mic_permission_title">Microphone for speaking practice</string>
+    <string name="mic_permission_rationale">Travel Quest uses the microphone only when you tap Speak. Speech is turned into text so your answer can be checked. If you deny permission, you can still type your answer.</string>
+    <string name="mic_permission_allow">Allow</string>
+    <string name="mic_permission_deny">Not now</string>
 </resources>

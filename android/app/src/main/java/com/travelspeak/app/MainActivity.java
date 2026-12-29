@@ -1,6 +1,7 @@
 package com.travelspeak.app;
 
 import android.Manifest;
+import android.app.AlertDialog;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.webkit.PermissionRequest;
@@ -45,15 +46,40 @@ public class MainActivity extends BridgeActivity {
                         == PackageManager.PERMISSION_GRANTED) {
                     request.grant(request.getResources());
                 } else {
-                    // 권한 없으면 시스템 권한 다이얼로그 표시, 결과 대기
                     pendingWebPermission = request;
-                    ActivityCompat.requestPermissions(
-                            MainActivity.this,
-                            new String[]{Manifest.permission.RECORD_AUDIO},
-                            MIC_PERM_CODE);
+                    if (ActivityCompat.shouldShowRequestPermissionRationale(
+                            MainActivity.this, Manifest.permission.RECORD_AUDIO)) {
+                        showMicRationaleThenRequest();
+                    } else {
+                        requestMicPermission();
+                    }
                 }
             }
         });
+    }
+
+    private void showMicRationaleThenRequest() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.mic_permission_title)
+                .setMessage(R.string.mic_permission_rationale)
+                .setPositiveButton(R.string.mic_permission_allow, (dialog, which) -> requestMicPermission())
+                .setNegativeButton(R.string.mic_permission_deny, (dialog, which) -> denyPendingMic())
+                .setOnCancelListener(dialog -> denyPendingMic())
+                .show();
+    }
+
+    private void requestMicPermission() {
+        ActivityCompat.requestPermissions(
+                MainActivity.this,
+                new String[]{Manifest.permission.RECORD_AUDIO},
+                MIC_PERM_CODE);
+    }
+
+    private void denyPendingMic() {
+        if (pendingWebPermission != null) {
+            pendingWebPermission.deny();
+            pendingWebPermission = null;
+        }
     }
 
     @Override
