@@ -938,7 +938,9 @@ test('each scenario has one careful culture tip', () => {
     assert.ok(tip && tip.length >= 12 && tip.length <= 90, scenario.name)
     assert.equal(tip.includes('\n'), false, scenario.name)
     assert.equal(/반드시|무조건|항상/.test(tip), false, tip)
+    assert.equal(/확인하면 헤매기 쉽습니다|말하면 찾기 쉬운 곳이/.test(tip), false, tip)
   }
+  assert.match(SCENARIO_CULTURE_TIPS['14141414-1414-1414-1414-141414141414'], /미리 확인해 두면 헤매지 않습니다/)
   assert.match(SCENARIO_CULTURE_TIPS['11111111-1111-1111-1111-111111111111'], /팁/)
   assert.match(SCENARIO_CULTURE_TIPS['33333333-3333-3333-3333-333333333333'], /How are you/)
   assert.match(SCENARIO_CULTURE_TIPS['eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'], /줄/)
