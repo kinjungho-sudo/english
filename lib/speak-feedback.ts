@@ -107,6 +107,7 @@ export function compareSpeech(said: string, target: string): SpeechCompare {
   const extra = speechTokensAgainst(said, target)
     .filter(token => !FILLER.has(token.replace(/'/g, '')) && token.length > 1)
     .filter(token => !targetSet.has(token) && !optionalExtra.has(token) && !(phoneSlot && isNumberWord(token)))
+    .filter(token => !SENSITIVE_HEARD.has(token))
   const ok = saidTokens.join(' ') === targetTokens.join(' ')
     || (missing.length === 0 && extra.length === 0 && saidTokens.length > 0)
 
@@ -127,8 +128,15 @@ const HEARD_AS: Record<string, string[]> = {
   coffee: ['copy', 'kopi'],
   rice: ['lice'],
   very: ['berry', 'bery'],
-  zoo: ['jew', 'joo'],
+  zip: ['jip'],
+  zero: ['jero'],
 }
+
+const SENSITIVE_HEARD = new Set([
+  'fuck', 'shit', 'bitch', 'asshole', 'bastard', 'cunt', 'dick', 'cock', 'piss',
+  'sex', 'porn', 'nude', 'penis', 'vagina', 'boob', 'rape',
+  'jew', 'jewish', 'nazi', 'slut', 'whore', 'hell', 'damn',
+])
 
 function swapLetters(word: string, left: string, right: string) {
   return word.replaceAll(left, '#').replaceAll(right, left).replaceAll('#', right)
@@ -140,7 +148,7 @@ function confusionKind(target: string, heard: string) {
     if (target === 'coffee') return 'f'
     if (target === 'rice') return 'rl'
     if (target === 'very') return 'bv'
-    if (target === 'zoo') return 'zj'
+    if (target === 'zip' || target === 'zero') return 'zj'
   }
   if (swapLetters(target, 'r', 'l') === heard) return 'rl'
   if (swapLetters(target, 'f', 'p') === heard) return 'f'
@@ -160,14 +168,21 @@ const CONFUSION_TIP: Record<string, string> = {
   final: '마지막 자음을 짧게 닫아 보세요.',
 }
 
+function tipWords(text: string) {
+  return text.toLowerCase().replace(/[^a-z'\s]/g, ' ').split(/\s+/).filter(Boolean)
+}
+
 export function pronunciationTip(said: string, target: string) {
-  const heardWords = speechTokens(said)
-  const targetWords = speechTokens(target)
+  const heardWords = tipWords(said)
+  const targetWords = tipWords(target)
   for (const word of targetWords) {
     for (const heard of heardWords) {
       const kind = confusionKind(word, heard)
       if (!kind) continue
       const particle = /[aeiouy]$/.test(word) ? '가' : '이'
+      if (SENSITIVE_HEARD.has(heard)) {
+        return `${word}${particle} 다른 소리처럼 들렸어요. ${CONFUSION_TIP[kind]}`
+      }
       return `${word}${particle} ${heard}처럼 들렸어요. ${CONFUSION_TIP[kind]}`
     }
   }
