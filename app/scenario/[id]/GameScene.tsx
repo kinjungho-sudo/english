@@ -335,8 +335,12 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       setDifficulty(saved)
       return
     }
-    // 첫 방문 기본값은 브라우저 진도를 확인한 뒤에만 바꾼다.
-    if (readLocalProgress().length === 0) setDifficulty('easy')
+    // 첫 대화를 마치기 전에는 이어하기에서도 쉬운 기본값을 유지한다.
+    const finishedAny = readLocalProgress().some(item => Boolean(item.completed_at))
+    if (!finishedAny) {
+      localStorage.setItem('tq_difficulty', 'easy')
+      setDifficulty('easy')
+    }
   }, [initialDifficulty])
 
   const [reviewIds, setReviewIds] = useState(mistakeStepIds)
