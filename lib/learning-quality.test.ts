@@ -404,6 +404,39 @@ function fillHintAnswer(text: string) {
   return text.replace('[이름]', 'Kim').replace('___', 'Kim')
 }
 
+test('a different phone number still passes, and a bare number is not required to match the sample', () => {
+  const steps = [
+    ['cccccccc-cccc-cccc-cccc-cccccccccccc', 8],
+    ['12121212-1212-1212-1212-121212121212', 6],
+    ['16161616-1616-1616-1616-161616161616', 5],
+    ['20202020-2020-2020-2020-202020202020', 5],
+    ['50505050-5050-5050-5050-505050505050', 5],
+  ] as const
+
+  for (const [scenarioId, stepOrder] of steps) {
+    const scenario = STATIC_SCENARIOS.find(item => item.id === scenarioId)!
+    const step = getStaticSteps(scenarioId).find(item => item.step_order === stepOrder)!
+    assert.match(step.hint_template ?? '', /내 번호를 말해도 됩니다/)
+    assert.equal(evalStatic(scenarioId, stepOrder, 'My number is 010-1234-5678.', scenario.npc_name).goalAchieved, true)
+    assert.equal(evalStatic(scenarioId, stepOrder, 'My number is 010-9876-5432.', scenario.npc_name).goalAchieved, true)
+    assert.equal(evalStatic(scenarioId, stepOrder, 'My number is 212-555-0199.', scenario.npc_name).goalAchieved, true)
+    assert.equal(evalStatic(scenarioId, stepOrder, 'My phone number is 646-555-0148.', scenario.npc_name).goalAchieved, true)
+    assert.equal(evalStatic(scenarioId, stepOrder, '212-555-0199', scenario.npc_name).goalAchieved, false)
+    assert.equal(evalStatic(scenarioId, stepOrder, 'I like pizza today', scenario.npc_name).goalAchieved, false)
+  }
+})
+
+test('every step has at least two alternate NPC lines', () => {
+  for (const scenario of STATIC_SCENARIOS) {
+    for (const step of getStaticSteps(scenario.id)) {
+      assert.ok(
+        (step.npc_line_variants ?? []).length >= 2,
+        `${scenario.name} #${step.step_order} variants`,
+      )
+    }
+  }
+})
+
 test('earlier travel answers still pass after the natural-line review', () => {
   const kept = [
     ['22222222-2222-2222-2222-222222222222', 4, 'Okay, I understand. Large liquids cannot go in my carry-on.'],
