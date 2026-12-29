@@ -487,7 +487,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
           <h1 className="text-xl font-black text-white mb-1" style={{ letterSpacing: '-0.03em' }}>
             상황 선택
           </h1>
-          <p className="text-xs mb-4" style={{ color: 'rgba(255,255,255,0.62)' }}>연습할 상황을 고르세요</p>
+          <p className="text-xs mb-4" style={{ color: 'rgba(255,255,255,0.78)' }}>처음이면 맨 위 식당부터 눌러 보세요</p>
 
           {/* Scenario cards — NPC-themed with CLEAR glow */}
           <div className="space-y-2">

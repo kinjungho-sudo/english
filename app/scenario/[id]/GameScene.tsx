@@ -13,7 +13,8 @@ import type { Expression } from '@/lib/assets'
 import type { ChatMessage } from '@/app/api/chat/route'
 import { sfxForScore, sfxAdvance, sfxWarmup } from '@/lib/sfx'
 import { useMute } from '@/lib/useMute'
-import { writeLocalProgress } from '@/lib/local-progress'
+import { readLocalProgress, writeLocalProgress } from '@/lib/local-progress'
+import { hasSupabaseConfig } from '@/lib/config'
 import { markLocalMistakeMastered, readLocalMistakeStepIds, saveLocalMistake } from '@/lib/local-mistakes'
 import { compareSpeech } from '@/lib/speak-feedback'
 import { pickKeyExpressions } from '@/lib/key-expressions'
@@ -322,7 +323,21 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   void userId
   const router = useRouter()
   const { muted, toggle: toggleMute } = useMute()
-  const difficulty = initialDifficulty
+  const [difficulty, setDifficulty] = useState(initialDifficulty)
+
+  useEffect(() => {
+    // 로그인 없이 처음 들어온 사람은 따라 말할 문장이 보이는 쉬운 기본값으로 시작한다.
+    if (hasSupabaseConfig() || initialDifficulty !== 'normal') return
+    const saved = localStorage.getItem('tq_difficulty')
+    if (saved === 'easy' || saved === 'normal' || saved === 'hard') {
+      // 저장된 난이도는 브라우저에서만 읽는다.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDifficulty(saved)
+      return
+    }
+    // 첫 방문 기본값은 브라우저 진도를 확인한 뒤에만 바꾼다.
+    if (readLocalProgress().length === 0) setDifficulty('easy')
+  }, [initialDifficulty])
 
   const [reviewIds, setReviewIds] = useState(mistakeStepIds)
   const [resumeStepId, setResumeStepId] = useState<string | null>(null)
@@ -703,7 +718,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                 className="hit-44 flex items-center gap-1.5 text-white/80 hover:text-white transition-colors group"
               >
                 <span className="text-sm group-hover:-translate-x-0.5 transition-transform">←</span>
-                <span className="text-[11px] font-bold tracking-widest uppercase">EXIT</span>
+                <span className="text-[11px] font-bold tracking-widest">나가기</span>
               </button>
             </div>
 
@@ -859,7 +874,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               className="hit-44 flex items-center gap-1.5 text-white/80 hover:text-white transition-colors group"
             >
               <span className="text-sm group-hover:-translate-x-0.5 transition-transform">←</span>
-              <span className="text-[11px] font-bold tracking-widest uppercase">EXIT</span>
+              <span className="text-[11px] font-bold tracking-widest">나가기</span>
             </button>
 
             <div className="flex items-center gap-[3px] flex-1 min-w-0 overflow-hidden">
@@ -959,11 +974,11 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               background: 'rgba(239,68,68,0.07)',
               border: '1px solid rgba(239,68,68,0.2)',
             }}>
-              <p className="text-[12px] leading-relaxed text-red-300/70">
+              <p className="text-[12px] leading-relaxed text-red-50">
                 {lastFeedback}
               </p>
               {lastCorrection && (
-                <p className="text-[11px] font-medium text-red-400/60">
+                <p className="text-[11px] font-medium text-amber-100">
                   {lastCorrection}
                 </p>
               )}
@@ -976,13 +991,13 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               style={{ background: 'rgba(245,158,11,0.05)', border: '1px solid rgba(245,158,11,0.12)' }}>
               <div className="flex items-start gap-2">
                 <span className="text-[13px] opacity-40 shrink-0 mt-0.5">💡</span>
-                <p className="text-white/25 text-[13px] leading-relaxed tracking-wide select-none">
+                <p className="text-white/85 text-[13px] leading-relaxed tracking-wide select-none">
                   {currentStep.hint_template}
                 </p>
               </div>
               <button
                 onClick={() => goNext(score)}
-                className="w-full py-2 rounded-lg text-[11px] font-bold tracking-widest uppercase transition-all text-white/20 hover:text-white/50 hover:bg-white/5"
+                className="w-full py-2 rounded-lg text-[11px] font-bold tracking-widest uppercase transition-all text-white/85 hover:text-white hover:bg-white/5"
               >
                 읽었어요, 다음으로 →
               </button>

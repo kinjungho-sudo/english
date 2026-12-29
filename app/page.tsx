@@ -414,10 +414,10 @@ export default function GameLoginPage() {
                 </div>
               </div>
               <p
-                className="animate-tap-blink text-[11px] font-black tracking-[0.55em] uppercase"
-                style={{ color: 'rgba(245,158,11,0.75)' }}
+                className="animate-tap-blink text-[13px] font-black tracking-wide"
+                style={{ color: 'rgba(253,230,138,0.95)' }}
               >
-                TAP TO BEGIN
+                화면을 눌러 시작
               </p>
             </div>
           </div>
@@ -492,8 +492,8 @@ export default function GameLoginPage() {
                 <p className="font-bold text-sm" style={{ color: 'rgba(255,255,255,0.85)' }}>
                   모험을 시작하세요
                 </p>
-                <p className="text-xs mt-1" style={{ color: 'rgba(255,255,255,0.3)' }}>
-                  Google 계정으로 바로 시작할 수 있어요
+                <p className="text-xs mt-1" style={{ color: 'rgba(255,255,255,0.78)' }}>
+                  Google로 로그인하면 대화 연습을 시작할 수 있어요
                 </p>
               </div>
 
@@ -548,10 +548,10 @@ export default function GameLoginPage() {
               </button>
 
               {/* 하단 보증 문구 */}
-              <p className="text-center text-[10px] mt-4" style={{ color: 'rgba(255,255,255,0.2)' }}>
+              <p className="text-center text-[10px] mt-4" style={{ color: 'rgba(255,255,255,0.72)' }}>
                 가입 즉시 무료 · 신용카드 불필요
               </p>
-              <p className="text-center text-[10px] mt-3" style={{ color: 'rgba(255,255,255,0.35)' }}>
+              <p className="text-center text-[10px] mt-3" style={{ color: 'rgba(255,255,255,0.78)' }}>
                 <a href="/privacy" className="underline">개인정보처리방침</a>
                 <span className="mx-2">·</span>
                 <a href="/terms" className="underline">이용약관</a>
