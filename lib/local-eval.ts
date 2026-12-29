@@ -345,6 +345,50 @@ function matchesShownHintAnswer(userInput: string, hintTemplate: string | null) 
   })
 }
 
+const FIT_IGNORE = new Set([
+  'yes', 'no', 'please', 'thank', 'thanks', 'okay', 'sure', 'could', 'have', 'would', 'like',
+  'want', 'need', 'can', 'get', 'will', 'fine', 'good', 'that', 'this',
+  'you', 'your', 'we', 'our', 'my', 'for', 'any', 'got', 'great',
+  'if', 'it', 'its', 'are', 'was', 'the', 'and', 'but', 'on', 'in', 'at', 'to',
+])
+
+function distinctiveTokens(text: string) {
+  return contentTokens(text).flatMap(token => {
+    if (FIT_IGNORE.has(token) || token.length <= 1) return []
+    const stem = token.replace(/(ing|ed|s)$/i, '')
+    return stem.length > 2 && stem !== token ? [token, stem] : [token]
+  })
+}
+
+function answerFitsStep(userInput: string, hintTemplate: string | null, npcLine?: string | null, naturalExpression?: string | null) {
+  const said = canonicalForMatch(userInput).split(/\s+/).filter(Boolean)
+  const ackOnly = said.every(word => /^(yes|no|okay|ok|thank|thanks|sure|got|great|please|you|too|it|so|much|that|is|fine|all|very)$/.test(word))
+  if (said.length <= 4 && ackOnly) return true
+  const topicText = `${(hintTemplate ?? '').split('👉').pop() ?? ''} ${naturalExpression ?? ''}`
+  const paymentStep = /\b(cash|pay)\b/.test(`${npcLine ?? ''}`.toLowerCase()) || /cash or card/i.test(npcLine ?? '') || /결제|현금|카드로/.test(hintTemplate ?? '')
+  if (/\bpay\b/.test(canonicalForMatch(userInput)) && /\b(card|cash)\b/.test(canonicalForMatch(userInput)) && !paymentStep) {
+    return false
+  }
+  const saidWords = distinctiveTokens(userInput)
+  if (!saidWords.length) return true
+  const topic = new Set(distinctiveTokens(topicText))
+  const sameBag = (word: string) => word === 'bag' || word === 'bags' || word === 'luggage'
+  const sameCheckin = (word: string) => word === 'checkin' || word === 'check' || word === 'checking'
+  return saidWords.some(token => topic.has(token)
+    || (sameBag(token) && [...topic].some(sameBag))
+    || (sameCheckin(token) && [...topic].some(sameCheckin)))
+}
+
+function yesNoFitsStep(userInput: string, hintTemplate: string | null, npcLine?: string | null, naturalExpression?: string | null) {
+  const said = canonicalForMatch(userInput).split(/\s+/).filter(Boolean)
+  if (said.length <= 4) return true
+  const topic = new Set(contentTokens(`${npcLine ?? ''} ${(hintTemplate ?? '').split('👉').pop() ?? ''} ${naturalExpression ?? ''}`))
+  const ignore = new Set(['yes', 'no', 'please', 'thank', 'thanks', 'okay', 'sure', 'could', 'have', 'would', 'like'])
+  const extra = contentTokens(userInput).filter(token => !ignore.has(token))
+  if (!extra.length) return true
+  return extra.some(token => topic.has(token))
+}
+
 function offTopicRequest(userInput: string, hintTemplate: string | null, npcLine?: string | null) {
   const said = canonicalForMatch(userInput)
   const topic = `${npcLine ?? ''} ${hintTemplate ?? ''}`.toLowerCase()
@@ -352,6 +396,7 @@ function offTopicRequest(userInput: string, hintTemplate: string | null, npcLine
   if (/\b(can i get|could i have|could i get|i want|i need)\b/.test(said) && /\btaxi\b/.test(said) && !asksTaxi) return true
   if (/\bhotel room\b/.test(said) && !/\broom\b/.test(topic)) return true
   if (/\bmenu\b/.test(said) && !/\bmenu\b/.test(topic)) return true
+  if (/\bpay\b/.test(said) && /\b(card|cash)\b/.test(said) && !/\b(pay|cash|card)\b/.test(`${npcLine ?? ''}`.toLowerCase()) && !/결제|카드|현금/.test(hintTemplate ?? '')) return true
   const asksPlace = /\b(where you headed|where do you need to go|which hotel|where will you be staying|hotel address)\b/i.test(npcLine ?? '')
   if (asksPlace && /\b(want|need|like)\b/.test(said) && /\broom\b/.test(said) && !/\b(to|street|manhattan|grand|airport)\b/.test(said)) return true
   return false
@@ -372,6 +417,7 @@ export function keywordUsed(
   keywords: string[],
   hintTemplate: string | null,
   npcLine?: string | null,
+  naturalExpression?: string | null,
 ) {
   const safeKeywords = keywords.length > 0
     ? keywords
@@ -432,7 +478,7 @@ export function keywordUsed(
   }
 
   const saidYesNo = tokenize(userInput).some(token => YES_NO_WORDS.has(token))
-  if (saidYesNo && looksLikeYesNo(npcLine, hintTemplate)) return true
+  if (saidYesNo && looksLikeYesNo(npcLine, hintTemplate) && yesNoFitsStep(userInput, hintTemplate, npcLine, naturalExpression)) return true
   if (looksLikeDecline(userInput) && (looksLikeYesNo(npcLine, hintTemplate) || looksLikeChoice(npcLine))) return true
 
   const saidAck = matched.some(keyword => /^(okay|ok|sure|thank|thanks|thank you|yes|fine|great)$/i.test(keyword.trim()) || keyword.toLowerCase().includes('thank'))
@@ -466,7 +512,8 @@ const NPC_RETRY: Record<string, string> = {
 }
 
 export function evaluateLocally(input: LocalEvalInput): LocalEvalResult {
-  const used = keywordUsed(input.userInput, input.expectedKeywords, input.hintTemplate, input.npcLine)
+  const used = keywordUsed(input.userInput, input.expectedKeywords, input.hintTemplate, input.npcLine, input.preferredNatural)
+    && answerFitsStep(input.userInput, input.hintTemplate, input.npcLine, input.preferredNatural)
   const words = englishWordCount(input.userInput)
   const naturalExpression = input.expectedKeywords[0]
     ? `I'd like to say: ${input.hintTemplate?.replace(/👉.*/, '').trim() || input.expectedKeywords.slice(0, 3).join(' ')}`
