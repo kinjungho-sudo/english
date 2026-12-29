@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { compareSpeech } from '@/lib/speak-feedback'
-import { markLocalMistakeMastered } from '@/lib/local-mistakes'
+import { lapseLocalMistakeReview, markLocalMistakeMastered } from '@/lib/local-mistakes'
 
 export type ReviewDrillItem = {
   id: string
@@ -31,7 +31,7 @@ function speak(text: string, rate = 1) {
 }
 
 export default function ReviewDrill({ items, onClose, onMastered }: Props) {
-  const queue = useMemo(() => items.filter(item => item.correct_expression), [items])
+  const [queue] = useState(() => items.filter(item => item.correct_expression))
   const [index, setIndex] = useState(0)
   const [phase, setPhase] = useState<Phase>('listen')
   const [heard, setHeard] = useState(false)
@@ -73,13 +73,17 @@ export default function ReviewDrill({ items, onClose, onMastered }: Props) {
     if (result.ok) {
       setPhase('recall')
       setText('')
+      setNote(null)
     }
   }
 
   function checkRecall() {
     const result = compareSpeech(text, target)
     setNote(result.ok ? '힌트 없이 말했어요. 복습 완료!' : result.message)
-    if (!result.ok) return
+    if (!result.ok) {
+      lapseLocalMistakeReview(current.scenario_id, current.step_id)
+      return
+    }
     markLocalMistakeMastered(current.scenario_id, current.step_id)
     onMastered?.(current)
     if (index >= queue.length - 1) setPhase('done')
@@ -105,7 +109,9 @@ export default function ReviewDrill({ items, onClose, onMastered }: Props) {
         {phase === 'done' ? (
           <div className="space-y-3">
             <p className="text-white font-black text-lg">복습을 마쳤어요</p>
-            <p className="text-white/55 text-sm">맞춘 표현은 복습 목록에서 빠집니다.</p>
+            <p className="text-white/55 text-sm">
+              힌트 없이 말한 문장은 내일부터 간격을 두고 다시 물어볼게요. 그때 다시 말해야 여행에서 입이 먼저 나와요.
+            </p>
             <button type="button" onClick={onClose} className="w-full py-3 rounded-xl font-black text-sm" style={{ background: '#f59e0b', color: '#000' }}>
               확인
             </button>

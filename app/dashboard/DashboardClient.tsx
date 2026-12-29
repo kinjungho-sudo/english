@@ -78,10 +78,8 @@ export default function DashboardClient({ user, characterName: initialCharacterN
     // Client-only onboarding flag — must not run during SSR
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!localStorage.getItem('sq_onboarded')) setShowOnboarding(true)
-    if (localPlay) {
-      setLocalProgress(readLocalProgress())
-      setLocalMistakes(readReviewQueue())
-    }
+    if (localPlay) setLocalProgress(readLocalProgress())
+    setLocalMistakes(readReviewQueue())
     setDaily(readLocalDaily())
   }, [localPlay])
 
@@ -144,7 +142,14 @@ export default function DashboardClient({ user, characterName: initialCharacterN
 
   const visibleProgress = localPlay ? localProgress : progress
   const progressMap = Object.fromEntries(visibleProgress.map(p => [p.scenario_id, p]))
-  const reviewMistakes = localPlay ? localMistakes : unmastered
+  const reviewMistakes = (() => {
+    const merged = new Map<string, UserMistake>()
+    if (!localPlay) {
+      for (const item of unmastered) merged.set(`${item.scenario_id}:${item.step_id}`, item)
+    }
+    for (const item of localMistakes) merged.set(`${item.scenario_id}:${item.step_id}`, item)
+    return [...merged.values()]
+  })()
   const mistakeCountByScenario = reviewMistakes.reduce<Record<string, number>>((acc, m) => {
     acc[m.scenario_id] = (acc[m.scenario_id] ?? 0) + 1
     return acc
@@ -440,6 +445,11 @@ export default function DashboardClient({ user, characterName: initialCharacterN
               <p className="text-sm text-white/85 mt-1">
                 연속 {Math.max(daily.streak, streak)}일 · 오늘 말한 문장 {daily.sentences}개 · 완료 {daily.completedScenarioIds.length}개
               </p>
+              {reviewMistakes.length > 0 && (
+                <p className="text-[12px] mt-1" style={{ color: 'rgba(251,191,36,0.78)' }}>
+                  오늘 다시 말할 문장 {reviewMistakes.length}개
+                </p>
+              )}
               {(() => {
                 const completedIds = new Set([
                   ...daily.completedScenarioIds,
@@ -469,7 +479,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                 <div className="flex-1">
                   <p className="text-sm font-bold" style={{ color: '#fcd34d' }}>복습할 표현이 있어요!</p>
                   <p className="text-xs" style={{ color: 'rgba(253,230,138,0.95)' }}>
-                    이전에 틀렸던 표현 <strong style={{ color: '#fcd34d' }}>{reviewMistakes.length}개</strong>를 듣고 따라 말한 뒤, 힌트 없이 말해 보세요
+                    다시 말할 표현 <strong style={{ color: '#fcd34d' }}>{reviewMistakes.length}개</strong>를 듣고 따라 말한 뒤, 힌트 없이 말해 보세요
                   </p>
                 </div>
               </div>
@@ -651,10 +661,10 @@ export default function DashboardClient({ user, characterName: initialCharacterN
             items={reviewMistakes}
             onClose={() => {
               setDrillOpen(false)
-              if (localPlay) setLocalMistakes(readReviewQueue())
+              setLocalMistakes(readReviewQueue())
             }}
             onMastered={() => {
-              if (localPlay) setLocalMistakes(readReviewQueue())
+              setLocalMistakes(readReviewQueue())
             }}
           />
         )}

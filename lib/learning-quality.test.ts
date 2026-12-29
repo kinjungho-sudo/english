@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { evaluateLocally } from './local-eval'
 import { pickKeyExpressions } from './key-expressions'
-import { reviewIntervalDays } from './local-mistakes'
+import { nextReviewLabel, reviewIntervalDays, selectReviewQueue, type LocalMistake } from './local-mistakes'
 import { compareSpeech, keyPhrasesIn, markWords } from './speak-feedback'
 import { pickTodayScenario } from './local-daily'
 import { existsSync, statSync } from 'node:fs'
@@ -135,6 +135,44 @@ test('key expressions and review spacing stay small and predictable', () => {
   const pharmacyLines = pickKeyExpressions(getStaticSteps('77777777-7777-7777-7777-777777777777'))
   assert.ok(pharmacyLines.some(line => /headache|cold|symptom|morning|days/i.test(line)))
   assert.deepEqual([1, 2, 3, 4].map(reviewIntervalDays), [1, 3, 7, 14])
+  assert.equal(nextReviewLabel(1), '내일')
+  assert.equal(nextReviewLabel(2), '3일 뒤')
+})
+
+test('wrong sentences stay until hint-free recall, then return on schedule', () => {
+  const base = {
+    id: 'local-step',
+    user_id: 'local-guest',
+    scenario_id: 'scenario',
+    step_id: 'step',
+    wrong_input: 'pizza',
+    correct_expression: 'A table for two, please.',
+    context: 'How many?',
+    mistake_count: 1,
+    created_at: '2026-12-01T00:00:00.000Z',
+    updated_at: '2026-12-01T00:00:00.000Z',
+  }
+  const waiting: LocalMistake = { ...base, mastered_at: null, correct_count: 0, next_review_at: null }
+  const later: LocalMistake = {
+    ...base,
+    id: 'local-later',
+    step_id: 'later',
+    mastered_at: '2026-12-20T00:00:00.000Z',
+    correct_count: 1,
+    next_review_at: '2026-12-29T00:00:00.000Z',
+  }
+  const due: LocalMistake = {
+    ...base,
+    id: 'local-due',
+    step_id: 'due',
+    mistake_count: 3,
+    mastered_at: '2026-12-20T00:00:00.000Z',
+    correct_count: 1,
+    next_review_at: '2026-12-27T00:00:00.000Z',
+  }
+  const now = new Date('2026-12-28T12:00:00.000Z')
+  const queue = selectReviewQueue([later, due, waiting], now)
+  assert.deepEqual(queue.map(item => item.step_id), ['step', 'due'])
 })
 
 test('word marks and key phrases stay readable for beginners', () => {

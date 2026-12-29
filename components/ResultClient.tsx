@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import type { LevelInfo } from '@/lib/levels'
 import { useCountUp } from '@/hooks/useCountUp'
-import { readLocalMistakes } from '@/lib/local-mistakes'
+import { localReviewStillOpen, readReviewQueue } from '@/lib/local-mistakes'
 import ReviewDrill from '@/components/ReviewDrill'
 
 type Mistake = {
@@ -27,6 +27,19 @@ type Props = {
   levelAfter: LevelInfo
   xpGained: number
   mistakes: Mistake[]
+}
+
+function mergeResultReviews(server: Mistake[], scenarioId: string) {
+  const merged = new Map<string, Mistake>()
+  for (const item of server) {
+    const stepId = item.step_id ?? item.id
+    if (localReviewStillOpen(scenarioId, stepId) === false) continue
+    merged.set(stepId, item)
+  }
+  for (const item of readReviewQueue().filter(entry => entry.scenario_id === scenarioId)) {
+    merged.set(item.step_id, item)
+  }
+  return [...merged.values()].slice(0, 5)
 }
 
 
@@ -61,10 +74,7 @@ export default function ResultClient({
   }
 
   useEffect(() => {
-    if (mistakes.length === 0) {
-      const local = readLocalMistakes().filter(item => item.scenario_id === scenarioId).slice(0, 5)
-      if (local.length) setReviewMistakes(local)
-    }
+    setReviewMistakes(mergeResultReviews(mistakes, scenarioId))
   }, [mistakes, scenarioId])
 
   useEffect(() => {
@@ -199,7 +209,7 @@ export default function ResultClient({
               border: '1px solid rgba(255,255,255,0.06)',
             }}>
               <h2 className="text-white/70 font-bold text-sm mb-0.5">복습 표현 {reviewMistakes.length}개</h2>
-              <p className="text-white/20 text-xs mb-3">듣고 따라 말한 뒤, 힌트 없이 맞추면 복습이 끝나요</p>
+              <p className="text-white/20 text-xs mb-3">모범 문장을 보고 맞춘 뒤에도, 힌트 없이 다시 말해야 복습이 끝나요</p>
               <button
                 type="button"
                 onClick={() => setDrillOpen(true)}
@@ -258,8 +268,7 @@ export default function ResultClient({
             }))}
             onClose={() => {
               setDrillOpen(false)
-              const local = readLocalMistakes().filter(entry => entry.scenario_id === scenarioId).slice(0, 5)
-              if (local.length || mistakes.length === 0) setReviewMistakes(local)
+              setReviewMistakes(mergeResultReviews(mistakes, scenarioId))
             }}
           />
         )}
