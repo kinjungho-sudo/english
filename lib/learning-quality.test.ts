@@ -327,7 +327,7 @@ test('natural answers pass and unrelated today answers fail', () => {
   assert.equal(checkoutYes.goalAchieved, true)
 })
 
-function evalStatic(scenarioId: string, stepOrder: number, userInput: string, npcName: string) {
+function evalStatic(scenarioId: string, stepOrder: number, userInput: string, npcName: string, difficulty = 'normal') {
   const step = getStaticSteps(scenarioId).find(item => item.step_order === stepOrder)!
   return evaluateLocally({
     userInput,
@@ -336,10 +336,46 @@ function evalStatic(scenarioId: string, stepOrder: number, userInput: string, np
     npcName,
     attempt: 1,
     maxAttempts: 2,
-    difficulty: 'normal',
+    difficulty,
     preferredNatural: step.natural_expression,
     npcLine: step.npc_line,
   })
+}
+
+function hardFreeAnswer(line: string) {
+  const clean = line.replace(/[.!?]+$/, '').trim()
+  const swaps: Array<[RegExp, string]> = [
+    [/^Can I have /i, "I'd like "],
+    [/^Can I get /i, 'Could I have '],
+    [/^Could I get /i, 'Can I get '],
+    [/^Could I have /i, "I'd like "],
+    [/^I would like /i, 'Can I get '],
+    [/^I'd like /i, 'Could I have '],
+    [/^I need (?!to )/i, 'Can I get '],
+    [/^I want (?!to )/i, "I'd like "],
+    [/^I am /i, "I'm "],
+    [/^I'm /i, 'I am '],
+    [/^Yes, /i, 'Yes. '],
+    [/^Here is /i, "Here's "],
+    [/^Can you /i, 'Could you '],
+    [/^Where is /i, "Where's "],
+    [/^What is /i, "What's "],
+    [/^I lost /i, 'I have lost '],
+    [/^To the /i, 'Please take me to the '],
+    [/^A /i, "I'd like a "],
+    [/^This /i, 'Sorry, this '],
+    [/^Okay, /i, 'Okay. '],
+    [/^No, /i, 'No. '],
+    [/^I will /i, "I'll "],
+    [/^I'll /i, 'I will '],
+  ]
+  for (const [pattern, replacement] of swaps) {
+    if (pattern.test(clean)) {
+      const next = clean.replace(pattern, replacement)
+      if (next.toLowerCase() !== clean.toLowerCase()) return `${next}.`
+    }
+  }
+  return `${clean}, please.`
 }
 
 test('generic request frames and to-as-two do not pass the wrong step', () => {
@@ -809,4 +845,36 @@ test('listening choices reject easy or ambiguous wrong answers', () => {
   for (const item of LISTEN_CHOICES) {
     assert.deepEqual(listenChoiceIssues(item), [], item.prompt)
   }
+})
+
+test('hard mode accepts a free paraphrase in every scenario and still rejects unrelated answers', () => {
+  assert.equal(STATIC_SCENARIOS.length, 54)
+  for (const scenario of STATIC_SCENARIOS) {
+    const step = getStaticSteps(scenario.id)[0]
+    const free = hardFreeAnswer(step.natural_expression ?? '')
+    assert.notEqual(free.replace(/[.!?]/g, '').toLowerCase(), (step.natural_expression ?? '').replace(/[.!?]/g, '').toLowerCase())
+    assert.equal(
+      evalStatic(scenario.id, step.step_order, free, scenario.npc_name, 'hard').goalAchieved,
+      true,
+      `${scenario.name} free: ${free}`,
+    )
+    assert.equal(
+      evalStatic(scenario.id, step.step_order, 'I like pizza today', scenario.npc_name, 'hard').goalAchieved,
+      false,
+      `${scenario.name} pizza`,
+    )
+    assert.equal(
+      evalStatic(scenario.id, step.step_order, 'The weather is nice today.', scenario.npc_name, 'hard').goalAchieved,
+      false,
+      `${scenario.name} weather`,
+    )
+  }
+
+  assert.equal(evalStatic('44444444-4444-4444-4444-444444444444', 1, 'Could I have a latte, please?', 'LUCY', 'hard').goalAchieved, true)
+  assert.equal(evalStatic('44444444-4444-4444-4444-444444444444', 1, "I'd like a coffee, please.", 'LUCY', 'hard').goalAchieved, true)
+  assert.equal(evalStatic('44444444-4444-4444-4444-444444444444', 1, 'Can I get a latte, please?', 'LUCY', 'hard').goalAchieved, true)
+  assert.equal(evalStatic('47474747-4747-4747-4747-474747474747', 1, 'Could I have the menu, please?', 'LUCY', 'hard').goalAchieved, false)
+  assert.equal(evalStatic('30303030-3030-3030-3030-303030303030', 1, 'I want a hotel room, please.', 'JAMES', 'hard').goalAchieved, false)
+  assert.equal(evalStatic('20202020-2020-2020-2020-202020202020', 1, 'Can I get a taxi, please?', 'JAMES', 'hard').goalAchieved, false)
+  assert.equal(evalStatic('11111111-1111-1111-1111-111111111111', 12, 'Can I get a taxi, please?', 'SARAH', 'hard').goalAchieved, true)
 })

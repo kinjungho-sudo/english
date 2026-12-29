@@ -345,6 +345,18 @@ function matchesShownHintAnswer(userInput: string, hintTemplate: string | null) 
   })
 }
 
+function offTopicRequest(userInput: string, hintTemplate: string | null, npcLine?: string | null) {
+  const said = canonicalForMatch(userInput)
+  const topic = `${npcLine ?? ''} ${hintTemplate ?? ''}`.toLowerCase()
+  const asksTaxi = /\btaxi\b/.test(topic) && /\b(need|call|like|want|stand)\b/.test(topic)
+  if (/\b(can i get|could i have|could i get|i want|i need)\b/.test(said) && /\btaxi\b/.test(said) && !asksTaxi) return true
+  if (/\bhotel room\b/.test(said) && !/\broom\b/.test(topic)) return true
+  if (/\bmenu\b/.test(said) && !/\bmenu\b/.test(topic)) return true
+  const asksPlace = /\b(where you headed|where do you need to go|which hotel|where will you be staying|hotel address)\b/i.test(npcLine ?? '')
+  if (asksPlace && /\b(want|need|like)\b/.test(said) && /\broom\b/.test(said) && !/\b(to|street|manhattan|grand|airport)\b/.test(said)) return true
+  return false
+}
+
 function looksLikePickupRequest(userInput: string) {
   const text = canonicalForMatch(userInput)
   // 짐을 건네는 말은 찾으러 온 답이 아니다.
@@ -375,6 +387,7 @@ export function keywordUsed(
 
   const matched = safeKeywords.filter(keyword => phraseMatches(userInput, keyword))
   if (!matched.length) return false
+  if (offTopicRequest(userInput, hintTemplate, npcLine)) return false
 
   const contentKeywords = safeKeywords.filter(keyword => !isFillerKeyword(keyword))
   if (contentKeywords.length === 0) {
@@ -384,7 +397,7 @@ export function keywordUsed(
   const weakOnly = new Set(['today', 'tomorrow', 'yesterday', 'morning', 'what', 'when'])
   const genericOnly = new Set([
     'help', 'want', 'need', 'where', 'how', 'name', 'have', 'check', 'order', 'stay', 'time', 'people',
-    'okay', 'i want', 'i need', "i'd like", 'i would like', 'can i have',
+    'okay', 'could', 'can', 'would', 'i want', 'i need', "i'd like", 'i would like', 'can i have',
     'can i get', 'can you', 'could i', "i'll have", 'looking for', "i'm looking", 'do you have',
     'take me', 'something for', 'i have', 'would like', 'room',
   ])
