@@ -1,21 +1,28 @@
 # 스크린샷 후보
 
-스토어 제출용 최종 스크린샷은 운영자가 Play Console 규격(휴대전화 최소 2장, 권장 세로)으로 다시 고르면 됩니다. 아래는 현재 공개 웹과 이번 작업에서 준비한 후보입니다.
+스토어 제출용 최종 스크린샷은 운영자가 Play Console에서 고르면 됩니다. 이번 라운드에서 대화 화면 중심 시안을 추가했습니다.
 
 ## 그래픽 자산
-- 고해상도 아이콘 512×512: `docs/play-store/icon-512.png`
-- 기능 그래픽 1024×500 초안: `docs/play-store/feature-graphic-1024x500.png`
+- 현재 앱 아이콘 512×512: `docs/play-store/icon-512.png` (아직 교체하지 않음)
+- 아이콘 시안 3개: `docs/play-store/proposals/icons/`
+- 대표 이미지 시안 2개: `docs/play-store/proposals/feature-graphics/`
 
-## 화면 후보
-1. 시작 화면 — `screenshots/01-home.png`, 모바일 `screenshots/06-home-mobile.png`
-2. 상황 선택(대시보드) — `screenshots/02-dashboard.png`, 모바일 `screenshots/07-dashboard-mobile.png`
-3. 개인정보처리방침 한국어 — `screenshots/03-privacy-ko.png`
-4. 개인정보처리방침 영어 — `screenshots/04-privacy-en.png`
-5. 오프라인 안내 — `screenshots/05-offline.png`
-6. 대화 연습과 결과/복습 화면은 실제 플레이 중에 다시 찍는 것을 권합니다. 이번 후보에는 넣지 않았습니다.
+## 대화 화면 시안 (1080×1920)
+1. 식당 초상 카드 — `proposals/screenshots/01-portrait.png`
+2. 힌트 — `proposals/screenshots/02-hint.png`
+3. 정답 피드백과 결과 카드 — `proposals/screenshots/03-correct.png`
+4. 틀린 뒤 교정 — `proposals/screenshots/04-feedback.png`
+5. 공항 대화 — `proposals/screenshots/05-airport.png`
+6. 호텔 대화 — `proposals/screenshots/06-hotel.png`
+
+각 장 위에 한국어 한 줄 문구가 있습니다.
+
+## 이전 후보
+시작 화면, 상황 선택, 개인정보처리방침, 오프라인 안내는 `screenshots/`에 남아 있습니다.
 
 ## 촬영 메모
-- 세로 화면, 상태 표시줄이 가리지 않게
-- 마이크 권한 팝업 자체는 스토어 스크린샷에서 빼는 편이 안전합니다
-- 실제 학습자 얼굴이나 이메일이 보이지 않게 게스트 화면을 우선합니다
+- 세로 1080×1920
+- 마이크 권한 팝업은 넣지 않음
+- 게스트 화면이라 이메일이나 실명이 없음
+- 공개 사이트는 로그인 후에만 대화로 들어가서, 시안은 로컬 게스트 플레이로 찍음
 - 이번 PR에서는 스토어 업로드를 하지 않았습니다
