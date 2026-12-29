@@ -28,7 +28,7 @@ export default function OfflineNotice() {
         paddingTop: 'max(0.5rem, env(safe-area-inset-top))',
       }}
     >
-      인터넷에 연결되지 않았어요. 저장된 연습은 이 기기에 남아 있고, 연결되면 이어서 할 수 있어요.
+      인터넷에 연결되지 않았어요. 저장된 연습은 이 기기에 남아 있고, 연결되면 이어서 할 수 있어요. You are offline. Saved practice stays on this device.
     </div>
   )
 }

@@ -1,10 +1,11 @@
 {
   "appId": "com.travelspeak.app",
-  "appName": "TravelSpeak",
-  "webDir": "out",
+  "appName": "Travel Quest",
+  "webDir": "native-web",
   "server": {
     "url": "https://english-rho-seven.vercel.app",
-    "cleartext": false
+    "cleartext": false,
+    "errorPath": "offline.html"
   },
   "android": {
     "backgroundColor": "#0a0a0a",
