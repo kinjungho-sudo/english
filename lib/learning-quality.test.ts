@@ -6,7 +6,7 @@ import { SCENARIO_KEY_EXPRESSIONS, difficultyBand, scenarioDifficulty } from './
 import { markLocalMistakeMastered, nextReviewLabel, readReviewQueue, reviewIntervalDays, saveLocalMistake, selectReviewQueue, topMistakeType, type LocalMistake } from './local-mistakes'
 import { classifyMistakeTypes } from './speak-feedback'
 import { acceptedReviewAlternatives } from './review-alternatives'
-import { compareSpeech, keyPhrasesIn, keyShadowPhrase, learnerMistakeHint, markWords } from './speak-feedback'
+import { compareSpeech, keyPhrasesIn, keyShadowPhrase, learnerMistakeHint, markWords, pronunciationTip } from './speak-feedback'
 import { beginnerRate, pickEnglishVoice, spokenEnglish } from './speech'
 import { pickTodayScenario } from './local-daily'
 import { existsSync, statSync } from 'node:fs'
@@ -395,6 +395,17 @@ test('a week answers a stay-length question and thank-you does not fail shadowin
   assert.equal(evalStatic('26262626-2626-2626-2626-262626262626', 3, 'I will stay for a week.', 'MIKE').goalAchieved, true)
   assert.equal(compareSpeech("I'll have the pasta, please. Thank you.", "I'll have the pasta, please.").ok, true)
   assert.equal(compareSpeech('I like pizza today', "I'll have the pasta, please.").ok, false)
+
+  assert.match(pronunciationTip('copy please', 'coffee please'), /coffee가 copy처럼 들렸어요/)
+  assert.match(pronunciationTip('lice', 'rice'), /rice가 lice처럼 들렸어요/)
+  assert.match(pronunciationTip('berry good', 'very good'), /very가 berry처럼 들렸어요/)
+  assert.match(pronunciationTip('sink you', 'think you'), /th는/)
+  assert.match(pronunciationTip('dis', 'this'), /this이 dis처럼 들렸어요/)
+  assert.match(pronunciationTip('jew', 'zoo'), /zoo가 jew처럼 들렸어요/)
+  assert.match(pronunciationTip('hel', 'help'), /help이 .*처럼 들렸어요/)
+  assert.match(compareSpeech('copy', 'coffee').message, /copy처럼 들렸어요/)
+  assert.equal(pronunciationTip('pizza', 'coffee'), '')
+  assert.equal(compareSpeech('coffee', 'coffee').ok, true)
 })
 
 test('room numbers, acknowledgments, and count words stay fair', () => {
