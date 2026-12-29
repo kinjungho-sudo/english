@@ -878,3 +878,35 @@ test('hard mode accepts a free paraphrase in every scenario and still rejects un
   assert.equal(evalStatic('20202020-2020-2020-2020-202020202020', 1, 'Can I get a taxi, please?', 'JAMES', 'hard').goalAchieved, false)
   assert.equal(evalStatic('11111111-1111-1111-1111-111111111111', 12, 'Can I get a taxi, please?', 'SARAH', 'hard').goalAchieved, true)
 })
+
+test('another step model sentence does not pass a different content question', () => {
+  const ignore = new Set(['yes', 'please', 'thank', 'thanks', 'okay', 'have', 'want', 'need', 'like', 'could', 'would', 'the', 'and', 'for', 'you', 'your', 'this', 'that', 'fine', 'will'])
+  const words = (text: string) => text.toLowerCase().match(/[a-z']+/g)?.flatMap(word => {
+    if (word.length <= 2 || ignore.has(word)) return []
+    const stem = word.replace(/(ing|ed|s)$/i, '')
+    return stem.length > 2 && stem !== word ? [word, stem] : [word]
+  }) ?? []
+  const sameTopic = (left: string[], right: Set<string>) => left.some(word => right.has(word) || ((word === 'bag' || word === 'bags' || word === 'luggage') && ['bag', 'bags', 'luggage'].some(item => right.has(item))))
+  let checked = 0
+  for (const scenario of STATIC_SCENARIOS) {
+    const steps = getStaticSteps(scenario.id)
+    for (const target of steps) {
+      const targetWords = new Set(words(`${target.npc_line} ${target.hint_template ?? ''} ${target.natural_expression ?? ''}`))
+      for (const source of steps) {
+        if (source.step_order === target.step_order || !source.natural_expression) continue
+        const answerWords = words(source.natural_expression).filter(word => !['much', 'too', 'soon', 'welcome', 'all', 'sure', 'will', 'helps', 'fine', 'look', 'great', 'was'].includes(word))
+        if (answerWords.length < 2) continue
+        if (sameTopic(answerWords, targetWords)) continue
+        checked++
+        assert.equal(
+          evalStatic(scenario.id, target.step_order, source.natural_expression, scenario.npc_name, 'hard').goalAchieved,
+          false,
+          `${scenario.name} #${target.step_order} accepted #${source.step_order}: ${source.natural_expression}`,
+        )
+      }
+    }
+  }
+  assert.ok(checked > 100)
+  assert.equal(evalStatic('44444444-4444-4444-4444-444444444444', 1, 'Could I have a latte, please?', 'LUCY', 'hard').goalAchieved, true)
+  assert.equal(evalStatic('26262626-2626-2626-2626-262626262626', 1, "I'll pay by card, please.", 'CHEN', 'hard').goalAchieved, false)
+})
