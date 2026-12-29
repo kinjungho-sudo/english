@@ -19,8 +19,8 @@ export default function SpeakCompare({ said, target, muted = false, compact = fa
   const phrases = keyPhrasesIn(target)
 
   return (
-    <div className={compact ? 'space-y-1' : 'space-y-2'}>
-      <div className={`flex flex-wrap ${compact ? 'gap-1' : 'gap-1.5'}`}>
+    <div className={compact ? 'space-y-1' : 'space-y-2'} aria-label="말한 문장과 모범 문장 비교">
+      <div className={`flex flex-wrap ${compact ? 'gap-1' : 'gap-1.5'}`} lang="en">
         {marks.map((mark, index) => (
           <span
             key={`${mark.word}-${index}`}

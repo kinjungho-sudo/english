@@ -45,9 +45,9 @@ export default function ReviewDrill({ items, onClose, onMastered }: Props) {
 
   if (!current) {
     return (
-      <div className="absolute inset-0 z-50 flex items-end" style={{ background: 'rgba(0,0,0,0.62)' }}>
+      <div className="absolute inset-0 z-50 flex items-end" style={{ background: 'rgba(0,0,0,0.62)' }} role="dialog" aria-modal="true" aria-label="복습">
         <div className="w-full rounded-t-3xl px-5 py-6" style={{ background: '#101218', border: '1px solid rgba(255,255,255,0.08)' }}>
-          <p className="text-white font-bold">복습할 표현이 없어요</p>
+          <p className="text-white font-bold" role="status">복습할 표현이 없어요</p>
           <button type="button" onClick={onClose} className="mt-4 w-full py-3 rounded-xl font-black text-sm" style={{ background: '#f59e0b', color: '#000' }}>
             닫기
           </button>
@@ -94,7 +94,7 @@ export default function ReviewDrill({ items, onClose, onMastered }: Props) {
   }
 
   return (
-    <div className="absolute inset-0 z-50 flex items-end" style={{ background: 'rgba(0,0,0,0.62)' }}>
+    <div className="absolute inset-0 z-50 flex items-end" style={{ background: 'rgba(0,0,0,0.62)' }} role="dialog" aria-modal="true" aria-label="복습">
       <div
         className="w-full rounded-t-3xl px-5 pt-4 pb-6 max-h-[88vh] overflow-y-auto"
         style={{ background: 'linear-gradient(to bottom, #141820, #0d1016)', border: '1px solid rgba(255,255,255,0.08)' }}
@@ -128,7 +128,7 @@ export default function ReviewDrill({ items, onClose, onMastered }: Props) {
             {phase === 'listen' && (
               <>
                 <p className="text-white font-bold">1. 듣고 따라 말하기</p>
-                <p className="text-emerald-100 text-[15px] leading-relaxed">{target}</p>
+                <p className="text-emerald-100 text-[15px] leading-relaxed" lang="en">{target}</p>
                 {alternatives.length > 0 && (
                   <div className="space-y-1">
                     <p className="text-[11px] text-white/55">같은 뜻으로 이렇게도 말할 수 있어요</p>
@@ -160,14 +160,16 @@ export default function ReviewDrill({ items, onClose, onMastered }: Props) {
             {phase === 'shadow' && (
               <>
                 <p className="text-white font-bold">따라 말해 보세요</p>
-                <p className="text-emerald-100 text-[15px] leading-relaxed">{target}</p>
+                <p className="text-emerald-100 text-[15px] leading-relaxed" lang="en">{target}</p>
                 <input
                   value={text}
+                  lang="en"
+                  aria-label="들은 문장을 따라 말해 보세요"
                   onChange={e => { setText(e.target.value); setNote(null) }}
                   placeholder="들은 문장을 따라 말해 보세요"
                   className="game-input w-full px-3 py-3 rounded-xl bg-white/5 text-[14px]"
                 />
-                {note && <p className="text-[12px] text-amber-200/80 leading-relaxed">{note}</p>}
+                {note && <p className="text-[12px] text-amber-200/80 leading-relaxed" role="status" aria-live="polite">{note}</p>}
                 <button type="button" onClick={checkShadow} className="w-full py-3 rounded-xl font-black text-sm" style={{ background: '#f59e0b', color: '#000' }}>
                   {note && !note.startsWith('잘') ? '한 번 더 확인' : '확인'}
                 </button>
@@ -180,11 +182,13 @@ export default function ReviewDrill({ items, onClose, onMastered }: Props) {
                 <p className="text-white/50 text-sm">모범 문장은 숨겼어요. 기억해서 말해 보세요.</p>
                 <input
                   value={text}
+                  lang="en"
+                  aria-label="힌트 없이 영어로 말해 보세요"
                   onChange={e => { setText(e.target.value); setNote(null) }}
                   placeholder="힌트 없이 영어로 말해 보세요"
                   className="game-input w-full px-3 py-3 rounded-xl bg-white/5 text-[14px]"
                 />
-                {note && <p className="text-[12px] text-amber-200/80 leading-relaxed">{note}</p>}
+                {note && <p className="text-[12px] text-amber-200/80 leading-relaxed" role="status" aria-live="polite">{note}</p>}
                 <button type="button" onClick={checkRecall} className="w-full py-3 rounded-xl font-black text-sm" style={{ background: '#f59e0b', color: '#000' }}>
                   {note && !note.includes('복습 완료') ? '한 번 더 말하기' : '확인'}
                 </button>

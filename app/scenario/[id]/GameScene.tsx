@@ -40,6 +40,7 @@ function HistoryPanel({
 }) {
   const [entries, setEntries] = useState<HistoryEntry[]>(history)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
 
   // 외부 history 변경 시 동기화
   useEffect(() => {
@@ -50,6 +51,10 @@ function HistoryPanel({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [entries.length])
+
+  useEffect(() => {
+    closeRef.current?.focus()
+  }, [])
 
   async function translate(idx: number) {
     const entry = entries[idx]
@@ -72,6 +77,9 @@ function HistoryPanel({
     <div
       className="absolute inset-0 z-40 flex flex-col animate-fade-in-up"
       style={{ background: 'rgba(5,8,20,0.98)', backdropFilter: 'blur(16px)' }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="대화 기록"
     >
       {/* 헤더 */}
       <div
@@ -91,11 +99,14 @@ function HistoryPanel({
           </div>
         </div>
         <button
+          ref={closeRef}
+          type="button"
           onClick={onClose}
+          aria-label="대화 기록 닫기"
           className="hit-44 w-8 h-8 rounded-xl flex items-center justify-center transition-all hover:bg-white/8"
           style={{ color: 'rgba(255,255,255,0.82)' }}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
           </svg>
         </button>
@@ -406,6 +417,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const [shadowNote, setShadowNote] = useState<string | null>(null)
   const [shadowDone, setShadowDone] = useState(false)
   const resultScrollRef = useRef<HTMLDivElement>(null)
+  const resultCardRef = useRef<HTMLDivElement>(null)
   const [reviewPhase, setReviewPhase] = useState<'listen' | 'shadow' | 'speak'>('speak')
   const [reviewHeard, setReviewHeard] = useState(false)
   const [reviewText, setReviewText] = useState('')
@@ -446,6 +458,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
     if (!showResult) return
     // 결과 카드는 맨 위(결과, 내가 한 말)부터 보여 준다. 따라 말하기 칸으로 끌어내리지 않는다.
     if (resultScrollRef.current) resultScrollRef.current.scrollTop = 0
+    resultCardRef.current?.focus()
   }, [showResult, lastUserLine])
   useEffect(() => {
     if (!currentStep || showResult) return
@@ -887,11 +900,20 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               <span className="text-[11px] font-bold tracking-widest">나가기</span>
             </button>
 
-            <div className="flex items-center gap-[3px] flex-1 min-w-0 overflow-hidden">
+            <div
+              className="flex items-center gap-[3px] flex-1 min-w-0 overflow-hidden"
+              role="progressbar"
+              aria-label="대화 진행"
+              aria-valuemin={1}
+              aria-valuemax={orderedSteps.length}
+              aria-valuenow={currentIndex + 1}
+              aria-valuetext={`${currentIndex + 1} / ${orderedSteps.length} 단계`}
+            >
               {orderedSteps.map((_, i) => (
                 <div
                   key={i}
                   className={`progress-seg ${i < currentIndex ? 'done' : i === currentIndex ? 'active' : ''}`}
+                  aria-hidden="true"
                 />
               ))}
             </div>
@@ -899,45 +921,49 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             <div className="flex items-center gap-2 shrink-0">
               {/* 음소거 토글 */}
               <button
+                type="button"
                 onClick={toggleMute}
                 className="hit-44 flex items-center justify-center w-7 h-7 rounded-lg transition-all hover:bg-white/10 active:scale-95"
                 style={{ color: muted ? 'rgba(252,165,165,0.95)' : 'rgba(255,255,255,0.82)' }}
-                title={muted ? '음소거 해제' : '음소거'}
+                aria-label={muted ? '음소거 해제' : '음소거'}
+                aria-pressed={muted}
               >
                 {muted ? (
                   // 음소거 아이콘
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
                   </svg>
                 ) : (
                   // 스피커 아이콘
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
                   </svg>
                 )}
               </button>
               {/* 대화 기록 버튼 */}
               <button
+                type="button"
                 onClick={() => setShowHistory(true)}
                 className="hit-44 relative flex items-center justify-center w-7 h-7 rounded-lg transition-all hover:bg-white/10 active:scale-95"
                 style={{ color: convHistory.length > 0 ? 'rgba(251,191,36,0.95)' : 'rgba(255,255,255,0.78)' }}
-                title="대화 기록"
+                aria-label={convHistory.length > 0 ? `대화 기록 ${convHistory.length}` : '대화 기록'}
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                 </svg>
                 {convHistory.length > 0 && (
                   <span
                     className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8px] font-black"
                     style={{ background: 'rgba(245,158,11,0.9)', color: '#000' }}
+                    aria-hidden="true"
                   >
                     {convHistory.length}
                   </span>
                 )}
               </button>
               {/* 점수 */}
-              <div className="flex items-center gap-1.5 bg-black/40 backdrop-blur-sm border border-white/10 rounded-full px-3 py-1.5">
-                <span className="text-amber-400 text-[11px] leading-none">★</span>
+              <div className="flex items-center gap-1.5 bg-black/40 backdrop-blur-sm border border-white/10 rounded-full px-3 py-1.5" aria-label={`점수 ${score}`}>
+                <span className="text-amber-400 text-[11px] leading-none" aria-hidden="true">★</span>
                 <span className="text-white/85 text-[11px] font-bold tabular-nums leading-none">{score}</span>
               </div>
             </div>
@@ -961,7 +987,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
 
           {/* 시도 횟수 도트 — wrong(0~20)이고 아직 retry 가능할 때만 표시 */}
           {attempt > 0 && !npcResponse && !lastGoalAchieved && !showResult && (
-            <div className="flex items-center justify-center gap-2">
+            <div className="flex items-center justify-center gap-2" role="status" aria-live="polite">
               {Array.from({ length: MAX_ATTEMPTS }, (_, i) => (
                 <div
                   key={i}
@@ -980,7 +1006,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
 
           {/* 피드백 패널 — wrong(0~20)일 때만 표시 */}
           {lastFeedback && !npcResponse && !lastGoalAchieved && !showResult && (
-            <div className="rounded-xl px-4 py-2.5 space-y-2 animate-fade-in-up" style={{
+            <div className="rounded-xl px-4 py-2.5 space-y-2 animate-fade-in-up" role="alert" style={{
               background: 'rgba(239,68,68,0.07)',
               border: '1px solid rgba(239,68,68,0.2)',
             }}>
@@ -1045,7 +1071,11 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
           {/* 결과 카드 — 질문을 남기고, 다음 대화는 버튼을 눌러야 진행 */}
           {showResult && (
             <div
-              className={`result-card rounded-2xl px-4 animate-fade-in-up flex flex-col ${
+              ref={resultCardRef}
+              tabIndex={-1}
+              role="region"
+              aria-labelledby="turn-result-heading"
+              className={`result-card rounded-2xl px-4 animate-fade-in-up flex flex-col outline-none ${
                 !lastGoalAchieved && shadowOpen
                   ? 'result-card-shadow py-2 max-h-[min(70vh,calc(100dvh-8.5rem))]'
                   : 'py-3 max-h-[min(46vh,calc(100dvh-16rem))]'
@@ -1055,14 +1085,17 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                 border: '1px solid rgba(245,158,11,0.28)',
               }}
             >
+              <p className="sr-only" aria-live="assertive" aria-atomic="true">
+                {`결과. ${resultJudgment(lastGoalAchieved, lastScore)}. 내가 한 말 ${lastUserLine}. ${lastFeedback ?? ''}`}
+              </p>
               <div ref={resultScrollRef} className={`min-h-0 overflow-y-auto ${!lastGoalAchieved && shadowOpen ? 'space-y-1.5' : 'space-y-2.5'}`}>
               <div className="flex items-center justify-between">
-                <span className="text-[12px] font-bold text-white/70">결과</span>
+                <span id="turn-result-heading" className="text-[12px] font-bold text-white/70">결과</span>
                 <span className="text-[12px] font-black text-amber-300">+{lastPts}점</span>
               </div>
               <div>
                 <p className="text-[11px] tracking-wide text-white/80 mb-0.5">내가 한 말</p>
-                <p className="text-[14px] text-white/95 leading-relaxed break-words">{lastUserLine}</p>
+                <p className="text-[14px] text-white/95 leading-relaxed break-words" lang="en">{lastUserLine}</p>
               </div>
               <span
                 className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold"
@@ -1085,7 +1118,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               {lastNaturalExpression && (
                 <div>
                   <p className="text-[11px] tracking-wide text-white/80 mb-0.5">더 자연스러운 문장</p>
-                  <p className="text-[14px] text-white/90 leading-relaxed break-words">{lastNaturalExpression}</p>
+                  <p className="text-[14px] text-white/90 leading-relaxed break-words" lang="en">{lastNaturalExpression}</p>
                   <div className={`flex items-center gap-2 ${!lastGoalAchieved && shadowOpen ? 'mt-1' : 'mt-2'}`}>
                     <button
                       type="button"
@@ -1109,6 +1142,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                     <div className={`${!lastGoalAchieved ? 'mt-1' : 'mt-2'} space-y-1`}>
                       <input
                         value={shadowText}
+                        lang="en"
+                        aria-label={easierShadow ? '핵심 표현만 따라 적어 보세요' : '모범 문장을 글자로 따라 적어 보세요'}
                         onChange={e => {
                           setShadowText(e.target.value)
                           setShadowNote(null)
@@ -1128,7 +1163,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                       >
                         {shadowNote && shadowNote !== '잘 따라 말했어요.' ? '한 번 더 확인' : '확인'}
                       </button>
-                      {shadowNote && <p className="text-[11px] text-white/60 leading-relaxed">{shadowNote}</p>}
+                      {shadowNote && <p className="text-[11px] text-white/60 leading-relaxed" role="status" aria-live="polite">{shadowNote}</p>}
                       {!lastGoalAchieved && !shadowDone && (
                         <p className="text-[11px] text-amber-100/80 leading-relaxed">{easierShadow ? `두 번 틀렸으니 핵심 표현만 따라 말해 보세요. ${shadowTarget}` : '먼저 모범 문장을 따라 말한 뒤 다시 말해 보세요.'}</p>
                       )}
@@ -1164,7 +1199,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               {reviewPhase === 'listen' && (
                 <>
                   <p className="text-[12px] text-white/70">복습 1 · 먼저 들어 보세요</p>
-                  <p className="text-[14px] text-emerald-100 leading-relaxed">{reviewTarget}</p>
+                  <p className="text-[14px] text-emerald-100 leading-relaxed" lang="en">{reviewTarget}</p>
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -1201,14 +1236,16 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               {reviewPhase === 'shadow' && (
                 <>
                   <p className="text-[12px] text-white/70">복습 2 · 따라 말해 보세요</p>
-                  <p className="text-[14px] text-emerald-100 leading-relaxed">{reviewTarget}</p>
+                  <p className="text-[14px] text-emerald-100 leading-relaxed" lang="en">{reviewTarget}</p>
                   <input
                     value={reviewText}
+                    lang="en"
+                    aria-label="들은 문장을 따라 말해 보세요"
                     onChange={e => { setReviewText(e.target.value); setReviewNote(null) }}
                     placeholder="들은 문장을 따라 말해 보세요"
                     className="game-input w-full px-3 py-2 rounded-lg bg-white/5 text-[13px]"
                   />
-                  {reviewNote && <p className="text-[11px] text-amber-100/80 leading-relaxed">{reviewNote}</p>}
+                  {reviewNote && <p className="text-[11px] text-amber-100/80 leading-relaxed" role="alert">{reviewNote}</p>}
                   <button
                     type="button"
                     onClick={() => {

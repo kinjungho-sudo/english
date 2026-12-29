@@ -436,6 +436,8 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
   return (
     <div
       className="dialogue-box dialogue-box-player transition-all duration-200"
+      role="region"
+      aria-label="영어 답변"
       style={focused || listening
         ? { borderColor: listening ? 'rgba(239,68,68,0.35)' : 'rgba(251,191,36,0.28)',
             boxShadow: listening ? '0 0 0 1px rgba(239,68,68,0.1), 0 8px 32px rgba(0,0,0,0.4)' : '0 0 0 1px rgba(251,191,36,0.08), 0 8px 32px rgba(0,0,0,0.4)' }
@@ -452,10 +454,12 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
 
         {hintTemplate && !showHint && difficulty !== 'hard' && (
           <button
+            type="button"
             onClick={() => {
               setShowHint(true)
               onHintOpen?.()
             }}
+            aria-label={difficulty !== 'easy' ? '힌트 −5점' : '힌트'}
             className="hit-44 relative z-10 flex items-center gap-1 text-[12px] text-amber-200 hover:text-amber-100 transition-colors"
           >
             <span>💡</span>
@@ -469,7 +473,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
       {difficulty === 'easy' && modelSentence && (
         <div className="px-4 py-2 bg-emerald-950/20 border-b border-emerald-800/15">
           <p className="text-emerald-100/80 text-[11px] tracking-wide mb-1">따라 말할 문장</p>
-          <p className="text-emerald-50 text-[13px] leading-relaxed break-words">{modelSentence}</p>
+          <p className="text-emerald-50 text-[13px] leading-relaxed break-words" lang="en">{modelSentence}</p>
           <button
             type="button"
             onClick={() => {
@@ -487,16 +491,20 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
 
       {/* 힌트 */}
       {showHint && hintTemplate && (
-        <div className="px-4 py-2 bg-amber-950/20 border-b border-amber-800/15">
+        <div className="px-4 py-2 bg-amber-950/20 border-b border-amber-800/15" role="status" aria-live="polite">
           <p className="text-amber-100 text-[13px] leading-relaxed break-words">💡 {hintTemplate}</p>
         </div>
       )}
 
       {/* 듣는 중 — 타이머 포함 */}
       {listening && (
-        <div className={`px-4 py-2 border-b flex items-center justify-between gap-2 transition-colors ${
-          silenceWarning ? 'bg-orange-950/25 border-orange-800/20' : 'bg-red-950/20 border-red-800/15'
-        }`}>
+        <div
+          className={`px-4 py-2 border-b flex items-center justify-between gap-2 transition-colors ${
+            silenceWarning ? 'bg-orange-950/25 border-orange-800/20' : 'bg-red-950/20 border-red-800/15'
+          }`}
+          role="status"
+          aria-live="polite"
+        >
           <div className="flex items-center gap-2">
             <span className="relative flex h-2 w-2 shrink-0">
               <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${silenceWarning ? 'bg-orange-400' : 'bg-red-400'}`} />
@@ -521,7 +529,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
 
       {/* 마이크 권한 거부 안내 */}
       {sttStatus === 'error-permission' && (
-        <div className="px-4 py-2 bg-orange-950/20 border-b border-orange-800/15 space-y-1">
+        <div className="px-4 py-2 bg-orange-950/20 border-b border-orange-800/15 space-y-1" role="alert">
           <p className="text-orange-200/80 text-[12px] leading-relaxed">마이크 권한이 꺼져 있어요. 브라우저 설정에서 마이크를 허용한 뒤 마이크 버튼을 다시 누르거나, 아래 입력창에 영어로 적어 주세요.</p>
           <button type="button" onClick={() => inputRef.current?.focus()} className="text-[11px] font-bold text-amber-200">글자로 입력하기</button>
         </div>
@@ -529,21 +537,21 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
 
       {/* STT 미지원 안내 */}
       {sttStatus === 'unsupported' && (
-        <div className="px-4 py-2 bg-white/4 border-b border-white/8 space-y-1">
+        <div className="px-4 py-2 bg-white/4 border-b border-white/8 space-y-1" role="status">
           <p className="text-white/55 text-[12px] leading-relaxed">이 브라우저는 음성 인식을 지원하지 않아요. 입력창에 영어로 적으면 같은 연습을 할 수 있어요.</p>
           <button type="button" onClick={() => inputRef.current?.focus()} className="text-[11px] font-bold text-amber-200">글자로 입력하기</button>
         </div>
       )}
 
       {sttNote && !listening && (
-        <div className="px-4 py-2 bg-white/4 border-b border-white/8 space-y-1">
+        <div className="px-4 py-2 bg-white/4 border-b border-white/8 space-y-1" role="alert">
           <p className="text-white/60 text-[12px] leading-relaxed break-words">{sttNote}</p>
           <button type="button" onClick={() => { setSttNote(null); inputRef.current?.focus() }} className="text-[11px] font-bold text-amber-200">글자로 입력하기</button>
         </div>
       )}
 
       {emptySpeech && !listening && !sttNote && (
-        <div className="px-4 py-2 bg-white/4 border-b border-white/8 space-y-1">
+        <div className="px-4 py-2 bg-white/4 border-b border-white/8 space-y-1" role="alert">
           <p className="text-white/60 text-[12px] leading-relaxed">말이 들리지 않았어요. 마이크 버튼을 다시 눌러 말하거나, 아래 입력창에 영어로 적어 주세요.</p>
           <button type="button" onClick={() => { setEmptySpeech(false); inputRef.current?.focus() }} className="text-[11px] font-bold text-amber-200">글자로 입력하기</button>
         </div>
@@ -556,6 +564,8 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
           <input
             ref={inputRef}
             type="text"
+            lang="en"
+            aria-label="영어로 답해 보세요"
             value={value}
             onChange={e => {
               setValue(e.target.value)
@@ -586,6 +596,12 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
             sttStatus === 'error-permission' ? '마이크 권한 필요' :
             listening                        ? '마이크 끄기' : '음성으로 말하기'
           }
+          aria-label={
+            sttStatus === 'unsupported'      ? '음성 입력 미지원' :
+            sttStatus === 'error-permission' ? '마이크 권한 필요' :
+            listening                        ? '마이크 끄기' : '음성으로 말하기'
+          }
+          aria-pressed={listening}
           className={`hit-44 shrink-0 m-1.5 w-9 h-9 rounded-xl flex items-center justify-center transition-all
             ${sttStatus === 'unsupported'
               ? 'bg-white/4 text-white/15 cursor-default'
@@ -598,17 +614,17 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
         >
           {listening ? (
             // 중지 아이콘
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <rect x="6" y="6" width="12" height="12" rx="2"/>
             </svg>
           ) : sttStatus === 'unsupported' ? (
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" opacity="0.3"/>
               <path d="M19 10v2a7 7 0 0 1-14 0v-2H3v2a9 9 0 0 0 8 8.94V23h2v-2.06A9 9 0 0 0 21 12v-2h-2z" opacity="0.3"/>
               <line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
             </svg>
           ) : (
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
               <path d="M19 10v2a7 7 0 0 1-14 0v-2H3v2a9 9 0 0 0 8 8.94V23h2v-2.06A9 9 0 0 0 21 12v-2h-2z"/>
             </svg>
@@ -619,13 +635,14 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
         <button
           type="submit"
           disabled={!value.trim() || loading || disabled}
+          aria-label={loading ? '채점 중' : '보내기'}
           className="hit-44 hit-44-down shrink-0 m-2 px-4 py-2.5 rounded-xl text-[11px] font-black tracking-widest uppercase transition-all
             bg-amber-500 hover:bg-amber-400 text-black
             disabled:bg-white/8 disabled:text-white/70 disabled:cursor-not-allowed
             hover:scale-[1.04] active:scale-[0.96]"
         >
           {loading ? (
-            <span className="inline-flex gap-0.5">
+            <span className="inline-flex gap-0.5" aria-hidden="true">
               <span className="animate-bounce" style={{ animationDelay: '0ms' }}>·</span>
               <span className="animate-bounce" style={{ animationDelay: '150ms' }}>·</span>
               <span className="animate-bounce" style={{ animationDelay: '300ms' }}>·</span>

@@ -332,8 +332,15 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
     }
   }, [stopHighlight])
 
+  const announcedLine = done ? `${npcName}: ${spokenText}` : ''
+
   return (
-    <div className={`dialogue-box ${borderClass} animate-fade-in-up ${speaking ? 'dialogue-speaking' : ''}`}>
+    <div
+      className={`dialogue-box ${borderClass} animate-fade-in-up ${speaking ? 'dialogue-speaking' : ''}`}
+      role="region"
+      aria-label={`${npcName} 대사`}
+    >
+      <p className="sr-only" aria-live="polite" aria-atomic="true">{announcedLine}</p>
 
       {/* 네임플레이트 */}
       <div className={`${nameplateClass} px-4 py-1.5 flex items-center gap-2`}>
@@ -344,7 +351,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
           </span>
         )}
         {ttsLoading && (
-          <span className="ml-auto flex gap-0.5">
+          <span className="ml-auto flex gap-0.5" aria-hidden="true">
             {[0,1,2].map(i => (
               <span key={i} className="w-1 h-1 rounded-full bg-white/40 animate-bounce"
                 style={{ animationDelay: `${i * 120}ms` }} />
@@ -355,7 +362,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
 
       {/* 대사 텍스트 */}
       <div className="px-4 pt-3 pb-1">
-        <p className="text-white/92 text-[15px] leading-[1.7] min-h-[2.8rem]">
+        <p className="text-white/92 text-[15px] leading-[1.7] min-h-[2.8rem]" lang="en" aria-hidden={!done}>
           {done && speaking
             ? spokenText.split(/(\s+)/).map((part, i, all) => {
                 if (!part.trim()) return <span key={i}>{part}</span>
@@ -368,13 +375,13 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
               })
             : displayed}
           {!done && (
-            <span className="animate-cursor inline-block w-[2px] h-4 bg-white/70 ml-0.5 align-middle" />
+            <span className="animate-cursor inline-block w-[2px] h-4 bg-white/70 ml-0.5 align-middle" aria-hidden="true" />
           )}
         </p>
 
         {/* 한국어 번역 */}
         {showKorean && korean && (
-          <p className="mt-2 text-[13px] text-white/38 leading-relaxed pl-3 border-l border-white/12">
+          <p className="mt-2 text-[13px] text-white/38 leading-relaxed pl-3 border-l border-white/12" aria-live="polite">
             {korean}
           </p>
         )}
@@ -385,9 +392,11 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
         <div className="px-3 pb-3 pt-1 space-y-1.5">
           <div className="flex items-center gap-1.5">
             <button
+              type="button"
               onClick={() => speak()}
               className="hit-44 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/14 text-white/85 hover:text-white hover:border-white/28 transition-colors text-[11px] font-semibold whitespace-nowrap shrink-0"
               title="다시 듣기"
+              aria-label="다시 듣기"
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="1 4 1 10 7 10"/>
@@ -398,8 +407,11 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
 
             {difficulty !== 'hard' && (
               <button
+                type="button"
                 onClick={handleToggleKorean}
                 disabled={translateState === 'loading'}
+                aria-pressed={showKorean}
+                aria-label={translateState === 'loading' ? '...' : showKorean ? '한국어 번역 숨기기' : '한국어 번역 보기'}
                 className={`hit-44 text-[11px] px-2.5 py-1 rounded-lg border transition-colors disabled:opacity-40 whitespace-nowrap ${
                   showKorean
                     ? 'bg-white/10 border-white/18 text-white/80'
@@ -411,9 +423,11 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
             )}
 
             <button
+              type="button"
               onClick={() => setSpeedOpen(open => !open)}
               className="hit-44 ml-auto text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/85 hover:text-white hover:border-white/28 transition-colors whitespace-nowrap"
               aria-expanded={speedOpen}
+              aria-label={`속도 ${rate === 0.75 ? '0.75' : rate}x`}
             >
               속도 {rate === 0.75 ? '0.75' : rate}x
             </button>
@@ -424,10 +438,13 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
               {SPEEDS.map(s => (
                 <button
                   key={s}
+                  type="button"
                   onClick={() => {
                     changeSpeed(s)
                     setSpeedOpen(false)
                   }}
+                  aria-pressed={rate === s}
+                  aria-label={`${s}x`}
                   className={`text-[11px] px-2 py-0.5 rounded-md transition-colors ${
                     rate === s
                       ? 'bg-white/14 text-white/90 font-bold'
