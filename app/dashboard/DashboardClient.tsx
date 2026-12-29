@@ -15,6 +15,7 @@ import { hasSupabaseConfig } from '@/lib/config'
 import { readLocalProgress } from '@/lib/local-progress'
 import { readMasteredLocalMistakes, readReviewQueue } from '@/lib/local-mistakes'
 import { emptyDaily, pickTodayScenario, readLocalDaily, type LocalDaily } from '@/lib/local-daily'
+import { clearAppCache } from '@/lib/clear-app-cache'
 const ReviewDrill = dynamic(() => import('@/components/ReviewDrill'))
 
 type Props = {
@@ -150,6 +151,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
       const { createClient } = await import('@/lib/supabase/client')
       await createClient().auth.signOut()
     }
+    await clearAppCache()
     router.push('/')
     router.refresh()
   }
