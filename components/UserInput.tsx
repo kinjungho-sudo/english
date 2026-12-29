@@ -12,6 +12,7 @@ type Props = {
   easyKeywords?: string[]
   modelSentence?: string | null
   difficulty?: string
+  onHintOpen?: () => void
 }
 
 // Web Speech API 타입 선언
@@ -56,7 +57,7 @@ const IS_MOBILE_UA = /Mobi|Android|iPhone|iPad/i
 // 60초 무음 자동 종료
 const SILENCE_TIMEOUT_MS = 60_000
 
-export default function UserInput({ hintTemplate, onSubmit, loading, disabled, characterName, avatarEmoji, easyKeywords, modelSentence, difficulty }: Props) {
+export default function UserInput({ hintTemplate, onSubmit, loading, disabled, characterName, avatarEmoji, easyKeywords, modelSentence, difficulty, onHintOpen }: Props) {
   void easyKeywords
   const [value, setValue] = useState('')
   const [showHint, setShowHint] = useState(false)
@@ -315,7 +316,10 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
 
         {hintTemplate && !showHint && difficulty !== 'hard' && (
           <button
-            onClick={() => setShowHint(true)}
+            onClick={() => {
+              setShowHint(true)
+              onHintOpen?.()
+            }}
             className="hit-44 relative z-10 flex items-center gap-1 text-[12px] text-amber-200 hover:text-amber-100 transition-colors"
           >
             <span>💡</span>

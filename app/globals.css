@@ -281,6 +281,26 @@
 .npc-gesture-smile { animation: npcSmile 0.7s ease-in-out; }
 .npc-gesture-listen { animation: npcListen 0.8s ease-in-out; }
 .npc-gesture-praise { animation: npcPraise 0.75s ease-in-out; }
+.npc-figure.npc-waiting { animation: npcWait 1.6s ease-in-out infinite; }
+
+@keyframes npcWait {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .npc-figure,
+  .npc-gesture-nod,
+  .npc-gesture-puzzled,
+  .npc-gesture-guide,
+  .npc-gesture-smile,
+  .npc-gesture-listen,
+  .npc-gesture-praise,
+  .npc-figure.npc-waiting {
+    animation: none !important;
+    transform: none !important;
+  }
+}
 
 .dialogue-speaking {
   box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.28), 0 8px 32px rgba(0, 0, 0, 0.5);

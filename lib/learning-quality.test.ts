@@ -8,7 +8,7 @@ import { pickTodayScenario } from './local-daily'
 import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { getPortraitUrl, getSceneUrl, PORTRAIT_GESTURES, SCENARIO_SLUG } from './assets'
-import { reactionForAnswer, reactionForLine } from './npc-reaction'
+import { reactionForAnswer, reactionForHint, reactionForLine, reactionForWaiting } from './npc-reaction'
 import { STATIC_SCENARIOS, STATIC_STEPS, getStaticSteps } from './scenarios/data'
 
 const passport = getStaticSteps('22222222-2222-2222-2222-222222222222').find(step => step.step_order === 2)!
@@ -446,6 +446,8 @@ test('npc reactions follow greeting, guidance, praise, and confusion', () => {
     feedback: '뜻은 통해요. 단어만 말하면 짧고 예의가 빠져요.',
     userInput: 'Check in',
   }).gesture, 'smile')
+  assert.equal(reactionForHint().gesture, 'guide')
+  assert.equal(reactionForWaiting().gesture, 'listen')
 })
 
 test('all 54 scenarios keep 680 steps and a portrait for every gesture', () => {

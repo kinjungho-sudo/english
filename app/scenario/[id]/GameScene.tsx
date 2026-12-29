@@ -20,7 +20,7 @@ import { pickKeyExpressions } from '@/lib/key-expressions'
 import { clearLocalSession, readLocalSession, writeLocalSession } from '@/lib/local-session'
 import { recordCompletedScenario, recordSpokenSentence } from '@/lib/local-daily'
 import SpeakCompare from '@/components/SpeakCompare'
-import { reactionForAnswer, reactionForLine, type NpcReaction } from '@/lib/npc-reaction'
+import { reactionForAnswer, reactionForHint, reactionForLine, reactionForWaiting, type NpcReaction } from '@/lib/npc-reaction'
 
 /* ─── 대화 히스토리 패널 ─── */
 type HistoryEntry = ChatMessage & { translation?: string; translating?: boolean }
@@ -539,6 +539,9 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   async function handleSubmit(userInput: string) {
     recordSpokenSentence()
     setLoading(true)
+    const waiting = reactionForWaiting()
+    setReaction(waiting)
+    setExpression(waiting.expression)
     advancedRef.current = false
     const nextAttempt = attempt + 1
 
@@ -566,6 +569,11 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       const data = await res.json()
       if (!res.ok) {
         setLastFeedback('평가 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.')
+        if (currentStep) {
+          const lineReaction = reactionForLine(currentStep.npc_line)
+          setReaction(lineReaction)
+          setExpression(lineReaction.expression)
+        }
         setLoading(false)
         return
       }
@@ -653,6 +661,11 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       setLastFeedback(offline
         ? '인터넷에 연결되지 않았어요. 연결되면 같은 문장을 다시 보내 주세요.'
         : '네트워크 오류가 났어요. 답을 다시 보내 주세요.')
+      if (currentStep) {
+        const lineReaction = reactionForLine(currentStep.npc_line)
+        setReaction(lineReaction)
+        setExpression(lineReaction.expression)
+      }
     }
     setLoading(false)
   }
@@ -833,6 +846,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             gesture={reaction.gesture}
             label={reaction.label}
             compact={showResult}
+            waiting={loading}
           />
         )}
 
@@ -1218,6 +1232,11 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               avatarEmoji={avatarEmoji}
               modelSentence={!isReviewStep && difficulty === 'easy' ? (currentStep.natural_expression ?? currentStep.hint_template) : null}
               difficulty={isReviewStep ? 'hard' : difficulty}
+              onHintOpen={() => {
+                const hintReaction = reactionForHint()
+                setReaction(hintReaction)
+                setExpression(hintReaction.expression)
+              }}
             />
           )}
         </div>}
