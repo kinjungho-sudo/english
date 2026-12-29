@@ -1,6 +1,7 @@
 'use client'
 
 import { keyPhrasesIn, markWords } from '@/lib/speak-feedback'
+import { speakEnglish } from '@/lib/speech'
 
 type Props = {
   said: string
@@ -10,12 +11,7 @@ type Props = {
 }
 
 function speak(text: string, rate: number) {
-  if (!text || !('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  const utter = new SpeechSynthesisUtterance(text)
-  utter.lang = 'en-US'
-  utter.rate = rate
-  window.speechSynthesis.speak(utter)
+  void speakEnglish(text, { rate })
 }
 
 export default function SpeakCompare({ said, target, muted = false, compact = false }: Props) {
