@@ -13,6 +13,7 @@ import { hasSupabaseConfig } from '@/lib/config'
 import { readLocalProgress } from '@/lib/local-progress'
 import { readMasteredLocalMistakes, readReviewQueue } from '@/lib/local-mistakes'
 import { readLocalDaily } from '@/lib/local-daily'
+import { clearAppCache } from '@/lib/clear-app-cache'
 
 type Profile = {
   character_name: string
@@ -124,6 +125,7 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
 
   async function signOut() {
     if (supabase) await supabase.auth.signOut()
+    await clearAppCache()
     router.push('/')
     router.refresh()
   }

@@ -1016,6 +1016,18 @@ test('slow or offline scoring falls back instead of waiting forever', async () =
   assert.match(dialogue, /fetchWithTimeout\('\/api\/translate'/)
 })
 
+test('service worker caches only stable pages and logout can clear them', () => {
+  const worker = readFileSync(join(process.cwd(), 'public/sw.js'), 'utf8')
+  const dashboard = readFileSync(join(process.cwd(), 'app/dashboard/DashboardClient.tsx'), 'utf8')
+  const profile = readFileSync(join(process.cwd(), 'app/profile/ProfileClient.tsx'), 'utf8')
+  assert.doesNotMatch(worker, /\/dashboard/)
+  assert.match(worker, /response\.ok && !response\.redirected/)
+  assert.match(worker, /redirect: 'manual'/)
+  assert.match(worker, /tq-clear-cache/)
+  assert.match(dashboard, /clearAppCache\(/)
+  assert.match(profile, /clearAppCache\(/)
+})
+
 test('dialogue, shadowing, and result screens expose screen-reader labels', () => {
   const dialogue = readFileSync(join(process.cwd(), 'components/NPCDialogue.tsx'), 'utf8')
   const input = readFileSync(join(process.cwd(), 'components/UserInput.tsx'), 'utf8')
