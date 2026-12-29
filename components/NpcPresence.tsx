@@ -29,6 +29,7 @@ export default function NpcPresence({ npcName, gesture, label, compact = false, 
           className="npc-figure-image"
           sizes="(max-width: 360px) 86vw, 312px"
           preload
+          decoding="async"
           onError={() => setFailedSrc(src)}
         />
       </div>

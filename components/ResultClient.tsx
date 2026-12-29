@@ -1,13 +1,18 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
 import Link from 'next/link'
 import { calculateXP, getLevelInfo, type LevelInfo } from '@/lib/levels'
 import { useCountUp } from '@/hooks/useCountUp'
 import { localReviewStillOpen, readMasteredLocalMistakes, readReviewQueue } from '@/lib/local-mistakes'
 import { readLocalProgress } from '@/lib/local-progress'
 import { SCENARIO_CULTURE_TIPS } from '@/lib/culture-tips'
-import ReviewDrill from '@/components/ReviewDrill'
+import type { ReviewDrillItem } from '@/components/ReviewDrill'
+
+type ReviewDrillProps = {
+  items: ReviewDrillItem[]
+  onClose: () => void
+}
 
 type Mistake = {
   id: string
@@ -77,6 +82,16 @@ export default function ResultClient({
   const didLevelUp = shownAfter.level > shownBefore.level
   const [reviewMistakes, setReviewMistakes] = useState(mistakes)
   const [drillOpen, setDrillOpen] = useState(false)
+  const [ReviewDrill, setReviewDrill] = useState<ComponentType<ReviewDrillProps> | null>(null)
+
+  useEffect(() => {
+    if (!drillOpen || ReviewDrill) return
+    let cancelled = false
+    void import('@/components/ReviewDrill').then(mod => {
+      if (!cancelled) setReviewDrill(() => mod.default)
+    })
+    return () => { cancelled = true }
+  }, [drillOpen, ReviewDrill])
   const [showLevelUp, setShowLevelUp] = useState(false)
   const [barWidth, setBarWidth] = useState(0)
   const [xpBarWidth, setXpBarWidth] = useState(0)
@@ -290,7 +305,7 @@ export default function ResultClient({
           </div>
 
         </main>
-        {drillOpen && (
+        {drillOpen && ReviewDrill && (
           <ReviewDrill
             items={reviewMistakes.map(item => ({
               id: item.id,
