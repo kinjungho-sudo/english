@@ -78,6 +78,18 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const silenceTickRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const suppressEmptyRef = useRef(false)
+  // 입력창에 보이는 초안. 중간 인식 결과도 여기에 남겨 멈춘 뒤 고칠 수 있게 한다.
+  const draftRef = useRef('')
+  const heardRef = useRef(false)
+  const noSpeechRef = useRef(false)
+  const permissionDeniedRef = useRef(false)
+  const sessionStartedAtRef = useRef(0)
+  const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const slowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [silenceHint, setSilenceHint] = useState(false)
+  const [slowListen, setSlowListen] = useState(false)
+  const rapidEndRef = useRef(0)
+  const sessionHeardRef = useRef(false)
 
   const listening = sttStatus === 'listening'
 
@@ -93,7 +105,26 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
   function clearSilenceTimers() {
     if (silenceTimerRef.current) { clearTimeout(silenceTimerRef.current); silenceTimerRef.current = null }
     if (silenceTickRef.current) { clearInterval(silenceTickRef.current); silenceTickRef.current = null }
+    if (restartTimerRef.current) { clearTimeout(restartTimerRef.current); restartTimerRef.current = null }
+    if (slowTimerRef.current) { clearTimeout(slowTimerRef.current); slowTimerRef.current = null }
     setSilenceLeft(0)
+    setSlowListen(false)
+  }
+
+  function commitDraft() {
+    const kept = (confirmedRef.current || draftRef.current).trim()
+    confirmedRef.current = kept
+    draftRef.current = kept
+    setValue(kept)
+    return kept
+  }
+
+  function armSlowHint() {
+    if (slowTimerRef.current) clearTimeout(slowTimerRef.current)
+    slowTimerRef.current = setTimeout(() => {
+      slowTimerRef.current = null
+      if (isListeningRef.current && !heardRef.current) setSlowListen(true)
+    }, 4000)
   }
 
   // 언마운트 시 정리
@@ -101,6 +132,8 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
     return () => {
       if (silenceTimerRef.current) { clearTimeout(silenceTimerRef.current); silenceTimerRef.current = null }
       if (silenceTickRef.current) { clearInterval(silenceTickRef.current); silenceTickRef.current = null }
+      if (restartTimerRef.current) { clearTimeout(restartTimerRef.current); restartTimerRef.current = null }
+      if (slowTimerRef.current) { clearTimeout(slowTimerRef.current); slowTimerRef.current = null }
       if (recognitionRef.current) {
         try { recognitionRef.current.abort() } catch { /* ignore */ }
       }
@@ -126,6 +159,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
     onSubmit(value.trim())
     setValue('')
     confirmedRef.current = ''
+    draftRef.current = ''
     setShowHint(false)
     setEmptySpeech(false)
     suppressEmptyRef.current = true
@@ -153,10 +187,19 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
     let firstFinalHandled = false
 
     recognition.onstart = () => {
+      sessionStartedAtRef.current = Date.now()
+      sessionHeardRef.current = false
       resetSilenceTimer()
+      armSlowHint()
     }
 
     recognition.onresult = (event: ISpeechEvent) => {
+      heardRef.current = true
+      sessionHeardRef.current = true
+      noSpeechRef.current = false
+      setSilenceHint(false)
+      setSlowListen(false)
+      if (slowTimerRef.current) { clearTimeout(slowTimerRef.current); slowTimerRef.current = null }
       resetSilenceTimer()
 
       let finalText = ''
@@ -187,16 +230,88 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
 
       if (finalText) confirmedRef.current = combined
 
-      setValue(interimText
+      const shown = interimText
         ? combined + (combined ? ' ' : '') + interimText
         : combined || base
-      )
+      draftRef.current = shown
+      setValue(shown)
     }
 
     recognition.onend = () => {
+      if (permissionDeniedRef.current) {
+        permissionDeniedRef.current = false
+        isListeningRef.current = false
+        recognitionRef.current = null
+        clearSilenceTimers()
+        setSilenceHint(false)
+        setSttStatus('error-permission')
+        return
+      }
+
+      // 무음이 바로 돌아오면 재시작이 멈추지 않으므로, 안내를 보여 주고 끝낸다.
+      if (isListeningRef.current && noSpeechRef.current) {
+        const elapsed = Date.now() - sessionStartedAtRef.current
+        noSpeechRef.current = false
+        if (elapsed < 800) {
+          isListeningRef.current = false
+          recognitionRef.current = null
+          const kept = commitDraft()
+          setSttStatus('idle')
+          setSilenceHint(false)
+          clearSilenceTimers()
+          if (!suppressEmptyRef.current && !kept) setEmptySpeech(true)
+          suppressEmptyRef.current = false
+          inputRef.current?.focus()
+          return
+        }
+        setSilenceHint(true)
+        const kept = commitDraft()
+        if (kept) confirmedRef.current = kept
+        restartTimerRef.current = setTimeout(() => {
+          restartTimerRef.current = null
+          if (!isListeningRef.current) return
+          const next = createRecognition()
+          if (!next) {
+            isListeningRef.current = false
+            recognitionRef.current = null
+            setSttStatus('idle')
+            clearSilenceTimers()
+            return
+          }
+          recognitionRef.current = next
+          try { next.start() } catch {
+            isListeningRef.current = false
+            recognitionRef.current = null
+            setSttStatus('idle')
+            clearSilenceTimers()
+            setSttNote('마이크를 다시 켜지 못했어요. 마이크 버튼을 한 번 더 누르거나, 아래 입력창에 영어로 적어 주세요.')
+          }
+        }, 280)
+        return
+      }
+
+      // 시작 직후 바로 끝나면 재시작이 반복되므로, 들은 문장은 남기고 멈춘다.
+      if (isListeningRef.current && !sessionHeardRef.current && Date.now() - sessionStartedAtRef.current < 500) {
+        rapidEndRef.current += 1
+        if (rapidEndRef.current >= 2) {
+          isListeningRef.current = false
+          recognitionRef.current = null
+          const kept = commitDraft()
+          setSttStatus('idle')
+          setSilenceHint(false)
+          clearSilenceTimers()
+          if (!suppressEmptyRef.current && !kept) setEmptySpeech(true)
+          suppressEmptyRef.current = false
+          inputRef.current?.focus()
+          return
+        }
+      } else {
+        rapidEndRef.current = 0
+      }
+
       // isListeningRef가 true면 사용자가 아직 듣는 중 → 새 인스턴스로 재시작
       if (isListeningRef.current) {
-        setValue(confirmedRef.current)
+        commitDraft()
         const next = createRecognition()
         if (next) {
           recognitionRef.current = next
@@ -206,40 +321,47 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
       // 정상 종료 또는 재시작 실패
       isListeningRef.current = false
       recognitionRef.current = null
-    setValue(confirmedRef.current)
-    setSttStatus('idle')
-    clearSilenceTimers()
-    if (!suppressEmptyRef.current && !confirmedRef.current.trim()) setEmptySpeech(true)
-    suppressEmptyRef.current = false
-    inputRef.current?.focus()
-  }
+      const kept = commitDraft()
+      setSttStatus(prev => prev === 'error-permission' ? prev : 'idle')
+      setSilenceHint(false)
+      clearSilenceTimers()
+      if (!suppressEmptyRef.current && !kept) setEmptySpeech(true)
+      suppressEmptyRef.current = false
+      inputRef.current?.focus()
+    }
 
     recognition.onerror = (e: ISpeechErrorEvent) => {
       if (e.error === 'not-allowed' || e.error === 'permission-denied' || e.error === 'service-not-allowed') {
+        permissionDeniedRef.current = true
         isListeningRef.current = false
         recognitionRef.current = null
         setSttStatus('error-permission')
         setSttNote(null)
+        setEmptySpeech(false)
+        setSilenceHint(false)
         clearSilenceTimers()
         return
       }
       if (e.error === 'aborted') return
       if (e.error === 'no-speech') {
+        noSpeechRef.current = true
         setSttNote(null)
         return
       }
       isListeningRef.current = false
       recognitionRef.current = null
       clearSilenceTimers()
+      setSilenceHint(false)
       setSttStatus('idle')
+      commitDraft()
       if (e.error === 'audio-capture') {
-        setSttNote('마이크를 찾지 못했어요. 연결을 확인하거나 입력창에 글자로 적어 주세요.')
+        setSttNote('마이크를 찾지 못했어요. 마이크 연결을 확인한 뒤 버튼을 다시 누르거나, 아래 입력창에 영어로 적어 주세요.')
       } else if (e.error === 'network') {
-        setSttNote('음성 인식 연결이 끊겼어요. 다시 누르거나 입력창에 글자로 적어 주세요.')
+        setSttNote('인터넷이 느리거나 끊겨 음성을 인식하지 못했어요. 연결을 확인한 뒤 마이크 버튼을 다시 눌러 말하거나, 아래 입력창에 영어로 적어 주세요.')
       } else if (e.error === 'language-not-supported') {
-        setSttNote('이 브라우저는 영어 음성 인식을 지원하지 않아요. 입력창에 영어로 적어 주세요.')
+        setSttNote('이 브라우저는 영어 음성 인식을 지원하지 않아요. 아래 입력창에 영어로 적어 주세요.')
       } else {
-        setSttNote('음성을 알아듣지 못했어요. 마이크를 다시 누르거나 글자로 적어 주세요.')
+        setSttNote('음성을 알아듣지 못했어요. 마이크 버튼을 다시 눌러 말하거나, 아래 입력창에 영어로 적어 주세요.')
       }
     }
 
@@ -253,8 +375,21 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
     // 이미 실행 중이면 무시
     if (isListeningRef.current) return
 
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setSttStatus('idle')
+      setSttNote('인터넷에 연결되어 있지 않아요. 연결한 뒤 마이크 버튼을 다시 눌러 말하거나, 아래 입력창에 영어로 적어 주세요.')
+      return
+    }
+
     // 시작 시점의 입력 보존, 직전 interim 제거
     confirmedRef.current = value.trim()
+    draftRef.current = confirmedRef.current
+    heardRef.current = false
+    noSpeechRef.current = false
+    permissionDeniedRef.current = false
+    rapidEndRef.current = 0
+    setSilenceHint(false)
+    setSlowListen(false)
 
     const recognition = createRecognition()
     if (!recognition) { setSttStatus('unsupported'); return }
@@ -271,25 +406,26 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
       isListeningRef.current = false
       recognitionRef.current = null
       setSttStatus('idle')
+      setSttNote('마이크를 켜지 못했어요. 마이크 버튼을 다시 누르거나, 아래 입력창에 영어로 적어 주세요.')
     }
   }
 
   function stopListening(quiet = false) {
     isListeningRef.current = false  // onend에서 재시작하지 않도록 먼저 끔
     clearSilenceTimers()
+    setSilenceHint(false)
     if (recognitionRef.current) {
       const r = recognitionRef.current
       recognitionRef.current = null
       try { r.stop() } catch { /* ignore */ }
     }
-    setValue(confirmedRef.current)
+    const kept = commitDraft()
     setSttStatus('idle')
-    if (!quiet && !confirmedRef.current.trim()) setEmptySpeech(true)
+    if (!quiet && !kept) setEmptySpeech(true)
     inputRef.current?.focus()
   }
 
   function toggleMic() {
-    if (sttStatus === 'error-permission') { setSttStatus('idle'); return }
     if (listening) stopListening()
     else startListening()
   }
@@ -339,6 +475,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
             onClick={() => {
               setValue(modelSentence)
               confirmedRef.current = modelSentence
+              draftRef.current = modelSentence
               inputRef.current?.focus()
             }}
             className="mt-1.5 text-[11px] font-bold text-emerald-200/80 hover:text-emerald-100"
@@ -366,7 +503,11 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
               <span className={`relative inline-flex rounded-full h-2 w-2 ${silenceWarning ? 'bg-orange-500' : 'bg-red-500'}`} />
             </span>
             <span className={`text-[12px] ${silenceWarning ? 'text-orange-300/80' : 'text-red-300/70'}`}>
-              마이크 켜짐 — 버튼을 다시 눌러 종료
+              {silenceHint
+                ? '아직 말이 들리지 않아요. 영어로 말하거나, 버튼을 눌러 끄고 적어 주세요.'
+                : slowListen
+                  ? '인식이 늦어지고 있어요. 기다리거나, 버튼을 눌러 끄고 입력창에 적어 주세요.'
+                  : '영어로 말해 주세요. 끝나면 버튼을 다시 눌러 주세요.'}
             </span>
           </div>
           {/* 무음 카운트다운 */}
@@ -381,7 +522,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
       {/* 마이크 권한 거부 안내 */}
       {sttStatus === 'error-permission' && (
         <div className="px-4 py-2 bg-orange-950/20 border-b border-orange-800/15 space-y-1">
-          <p className="text-orange-200/80 text-[12px] leading-relaxed">마이크 권한이 꺼져 있어요. 브라우저 설정에서 허용하거나, 아래 입력창에 글자로 답해도 됩니다.</p>
+          <p className="text-orange-200/80 text-[12px] leading-relaxed">마이크 권한이 꺼져 있어요. 브라우저 설정에서 마이크를 허용한 뒤 마이크 버튼을 다시 누르거나, 아래 입력창에 영어로 적어 주세요.</p>
           <button type="button" onClick={() => inputRef.current?.focus()} className="text-[11px] font-bold text-amber-200">글자로 입력하기</button>
         </div>
       )}
@@ -403,7 +544,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
 
       {emptySpeech && !listening && !sttNote && (
         <div className="px-4 py-2 bg-white/4 border-b border-white/8 space-y-1">
-          <p className="text-white/60 text-[12px] leading-relaxed">말이 들리지 않았어요. 마이크를 다시 누르거나, 입력창에 글자로 적어 주세요.</p>
+          <p className="text-white/60 text-[12px] leading-relaxed">말이 들리지 않았어요. 마이크 버튼을 다시 눌러 말하거나, 아래 입력창에 영어로 적어 주세요.</p>
           <button type="button" onClick={() => { setEmptySpeech(false); inputRef.current?.focus() }} className="text-[11px] font-bold text-amber-200">글자로 입력하기</button>
         </div>
       )}
@@ -419,6 +560,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
             onChange={e => {
               setValue(e.target.value)
               confirmedRef.current = e.target.value
+              draftRef.current = e.target.value
               if (e.target.value.trim()) setEmptySpeech(false)
             }}
             onKeyDown={handleKeyDown}
