@@ -321,6 +321,14 @@ function looksLikeHandoff(userInput: string) {
   return /\b(here you go|here it is|here they are|here is|here are)\b/i.test(userInput)
 }
 
+function asksForPhoneNumber(npcLine?: string | null, hintTemplate?: string | null) {
+  return /phone number/i.test(npcLine ?? '') || /전화번호를 말|연락처를 말/.test(hintTemplate ?? '')
+}
+
+function hasPhoneNumber(userInput: string) {
+  return (userInput.match(/\d/g) ?? []).length >= 7
+}
+
 function hintAnswerPhrases(hintTemplate: string | null) {
   const english = (hintTemplate ?? '').split('👉').pop() ?? ''
   return [...english.matchAll(/"([^"]+)"/g)]
@@ -359,6 +367,11 @@ export function keywordUsed(
 
   // 힌트에 보여 준 문장은 그대로 말하면 통과시킨다.
   if (matchesShownHintAnswer(userInput, hintTemplate)) return true
+
+  // 전화번호를 묻는 단계에서는 번호만 말해도 통과시킨다. 한국어 답은 그대로 막는다.
+  if (asksForPhoneNumber(npcLine, hintTemplate) && hasPhoneNumber(userInput) && !/[\uac00-\ud7a3]/.test(userInput)) {
+    return true
+  }
 
   const matched = safeKeywords.filter(keyword => phraseMatches(userInput, keyword))
   if (!matched.length) return false

@@ -39,13 +39,26 @@ export type WordMark = {
   status: 'match' | 'missing' | 'extra'
 }
 
+function digitCount(text: string) {
+  return (text.match(/\d/g) ?? []).length
+}
+
+function samePhoneSlot(said: string, target: string) {
+  return digitCount(said) >= 7 && digitCount(target) >= 7
+}
+
+function isNumberWord(word: string) {
+  return /^\d+$/.test(word)
+}
+
 export function markWords(said: string, target: string): WordMark[] {
   const saidTokens = speechTokensAgainst(said, target)
   const saidSet = new Set(saidTokens)
+  const phoneSlot = samePhoneSlot(said, target)
   const targetWords = target.replace(/[^A-Za-z0-9'\s]/g, ' ').split(/\s+/).filter(Boolean)
   const marks: WordMark[] = targetWords.map(word => {
     const parts = speechTokens(word)
-    const matched = parts.length > 0 && parts.every(part => saidSet.has(part))
+    const matched = parts.length > 0 && parts.every(part => saidSet.has(part) || (phoneSlot && isNumberWord(part)))
     return { word, status: matched ? 'match' : 'missing' }
   })
   const targetSet = new Set(speechTokens(target))
@@ -54,6 +67,7 @@ export function markWords(said: string, target: string): WordMark[] {
     const parts = speechTokensAgainst(word, target).map(part => (
       part === 'checking' ? 'check' : part === 'checkout' ? 'check' : part
     ))
+    if (phoneSlot && parts.length > 0 && parts.every(part => isNumberWord(part))) continue
     if (parts.some(part => !targetSet.has(part) && !FILLER.has(part) && !auxiliaries.has(part))) {
       marks.push({ word, status: 'extra' })
     }
@@ -83,15 +97,16 @@ export function compareSpeech(said: string, target: string): SpeechCompare {
   }
   const saidSet = new Set(saidTokens)
   const targetSet = new Set(targetTokens)
+  const phoneSlot = samePhoneSlot(said, target)
   const content = contentSpeechTokens(target)
   const required = content.filter(token => !OPTIONAL_OPENERS.has(token))
-  const missingRequired = required.filter(token => !saidSet.has(token))
+  const missingRequired = required.filter(token => !saidSet.has(token) && !(phoneSlot && isNumberWord(token)))
   const missingOptional = content.filter(token => OPTIONAL_OPENERS.has(token) && !saidSet.has(token))
   const missing = required.length > 0 && missingRequired.length === 0 ? [] : [...missingRequired, ...missingOptional]
   const optionalExtra = new Set(['thank', 'thanks', 'you', 'okay', 'ok', 'sure'])
   const extra = speechTokensAgainst(said, target)
     .filter(token => !FILLER.has(token.replace(/'/g, '')) && token.length > 1)
-    .filter(token => !targetSet.has(token) && !optionalExtra.has(token))
+    .filter(token => !targetSet.has(token) && !optionalExtra.has(token) && !(phoneSlot && isNumberWord(token)))
   const ok = saidTokens.join(' ') === targetTokens.join(' ')
     || (missing.length === 0 && extra.length === 0 && saidTokens.length > 0)
 
