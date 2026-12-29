@@ -9,7 +9,7 @@ import { acceptedReviewAlternatives } from './review-alternatives'
 import { compareSpeech, keyPhrasesIn, keyShadowPhrase, learnerMistakeHint, markWords, pronunciationTip } from './speak-feedback'
 import { beginnerRate, pickEnglishVoice, spokenEnglish } from './speech'
 import { pickTodayScenario } from './local-daily'
-import { existsSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { getPortraitUrl, getSceneUrl, PORTRAIT_GESTURES, SCENARIO_SLUG } from './assets'
 import { reactionForAnswer, reactionForHint, reactionForLine, reactionForWaiting } from './npc-reaction'
@@ -994,4 +994,28 @@ test('translate responses with an empty body do not throw', async () => {
   assert.equal(await readTranslation(new Response(null, { status: 204 })), '')
   assert.equal(await readTranslation(new Response('', { status: 200 })), '')
   assert.equal(await readTranslation(new Response('{"translation":"안녕하세요"}', { status: 200 })), '안녕하세요')
+})
+
+test('dialogue, shadowing, and result screens expose screen-reader labels', () => {
+  const dialogue = readFileSync(join(process.cwd(), 'components/NPCDialogue.tsx'), 'utf8')
+  const input = readFileSync(join(process.cwd(), 'components/UserInput.tsx'), 'utf8')
+  const scene = readFileSync(join(process.cwd(), 'app/scenario/[id]/GameScene.tsx'), 'utf8')
+  const result = readFileSync(join(process.cwd(), 'components/ResultClient.tsx'), 'utf8')
+  const drill = readFileSync(join(process.cwd(), 'components/ReviewDrill.tsx'), 'utf8')
+
+  assert.match(dialogue, /aria-live="polite"/)
+  assert.match(dialogue, /aria-label="다시 듣기"/)
+  assert.match(dialogue, /aria-label=\{`\$\{npcName\} 대사`\}/)
+  assert.match(input, /aria-label="영어로 답해 보세요"/)
+  assert.match(input, /aria-label=\{[\s\S]*음성으로 말하기/)
+  assert.match(input, /role="alert"/)
+  assert.match(scene, /aria-labelledby="turn-result-heading"/)
+  assert.match(scene, /resultCardRef\.current\?\.focus\(\)/)
+  assert.match(scene, /aria-label=\{easierShadow \? '핵심 표현만 따라 적어 보세요' : '모범 문장을 글자로 따라 적어 보세요'\}/)
+  assert.match(scene, /aria-label="대화 기록 닫기"/)
+  assert.match(scene, /role="alert"/)
+  assert.match(result, /aria-live="polite"/)
+  assert.match(result, /headingRef\.current\?\.focus\(\)/)
+  assert.match(drill, /aria-label="들은 문장을 따라 말해 보세요"/)
+  assert.match(drill, /aria-label="힌트 없이 영어로 말해 보세요"/)
 })

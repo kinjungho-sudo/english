@@ -83,6 +83,7 @@ export default function ResultClient({
   const [xpBarLevelUp, setXpBarLevelUp] = useState(false)
   const [showContent, setShowContent] = useState(false)
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
+  const headingRef = useRef<HTMLHeadingElement>(null)
 
   const displayScore = useCountUp(score, 1400, 600)
   const displayXP    = useCountUp(xpGained, 1000, 800)
@@ -95,6 +96,10 @@ export default function ResultClient({
   useEffect(() => {
     setReviewMistakes(mergeResultReviews(mistakes, scenarioId))
   }, [mistakes, scenarioId])
+
+  useEffect(() => {
+    headingRef.current?.focus()
+  }, [])
 
   useEffect(() => {
     after(100,  () => setShowContent(true))
@@ -125,7 +130,7 @@ export default function ResultClient({
 
         {/* Level-up overlay */}
         {showLevelUp && (
-          <div className="absolute inset-0 z-50 flex flex-col items-center justify-center pointer-events-none">
+          <div className="absolute inset-0 z-50 flex flex-col items-center justify-center pointer-events-none" role="status" aria-live="polite">
             <div className="animate-levelup-burst text-center">
               <div className="text-6xl mb-3">{shownAfter.emoji}</div>
               <div className="text-amber-400 font-black text-3xl tracking-widest uppercase mb-1"
@@ -137,13 +142,20 @@ export default function ResultClient({
           </div>
         )}
 
-        <div className={`flex-1 overflow-y-auto px-5 py-10 space-y-4 transition-opacity duration-500 ${showContent ? 'opacity-100' : 'opacity-0'}`}>
+        <main className={`flex-1 overflow-y-auto px-5 py-10 space-y-4 transition-opacity duration-500 ${showContent ? 'opacity-100' : 'opacity-0'}`}>
+          <p className="sr-only" aria-live="polite" aria-atomic="true">
+            {`${scenarioName} 완료. ${grade.label}. 점수 ${score} / ${maxScore}. ${percentage}% 달성.`}
+          </p>
 
           {/* ── Grade header ── */}
           <div className="text-center animate-result-item" style={{ animationDelay: '0ms' }}>
-            <div className="text-7xl mb-3 animate-grade-pop">{grade.emoji}</div>
-            <h1 className={`text-3xl font-black mb-1 ${grade.color}`}
-              style={{ letterSpacing: '-0.03em', textShadow: `0 0 32px currentColor` }}>
+            <div className="text-7xl mb-3 animate-grade-pop" aria-hidden="true">{grade.emoji}</div>
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className={`text-3xl font-black mb-1 outline-none ${grade.color}`}
+              style={{ letterSpacing: '-0.03em', textShadow: `0 0 32px currentColor` }}
+            >
               {grade.label}
             </h1>
             <p className="text-white/75 text-sm tracking-widest uppercase">
@@ -153,7 +165,7 @@ export default function ResultClient({
           </div>
 
           {/* ── Score card ── */}
-          <div className="rounded-2xl p-5 animate-result-item" style={{
+          <div className="rounded-2xl p-5 animate-result-item" role="group" aria-label={`점수 ${score} / ${maxScore}`} style={{
             animationDelay: '150ms',
             background: 'rgba(255,255,255,0.03)',
             border: '1px solid rgba(255,255,255,0.07)',
@@ -243,12 +255,12 @@ export default function ResultClient({
               <div className="space-y-3">
                 {reviewMistakes.map(m => (
                   <div key={m.id} className="flex items-start gap-3">
-                    <span className="text-red-400/50 text-xs mt-0.5 shrink-0">✗</span>
+                    <span className="text-red-400/50 text-xs mt-0.5 shrink-0" aria-hidden="true">✗</span>
                     <div>
                       {m.wrong_input && (
                         <p className="text-white/20 text-xs line-through mb-0.5">{m.wrong_input}</p>
                       )}
-                      <p className="text-green-400/80 text-sm font-medium">{`"${m.correct_expression}"`}</p>
+                      <p className="text-green-400/80 text-sm font-medium" lang="en">{`"${m.correct_expression}"`}</p>
                     </div>
                   </div>
                 ))}
@@ -277,7 +289,7 @@ export default function ResultClient({
             </Link>
           </div>
 
-        </div>
+        </main>
         {drillOpen && (
           <ReviewDrill
             items={reviewMistakes.map(item => ({

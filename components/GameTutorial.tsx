@@ -41,7 +41,7 @@ export default function GameTutorial({ onDone }: Props) {
   }
 
   return (
-    <div className="absolute inset-0 z-40 pointer-events-none">
+    <div className="absolute inset-0 z-40 pointer-events-none" role="dialog" aria-modal="true" aria-labelledby="game-tutorial-title">
       <div
         className="absolute inset-0"
         style={{ background: 'rgba(0,0,0,0.28)' }}
@@ -77,7 +77,7 @@ export default function GameTutorial({ onDone }: Props) {
             </button>
           </div>
 
-          <p className="text-white font-black text-[14px] mb-1" style={{ letterSpacing: '-0.02em' }}>
+          <p id="game-tutorial-title" className="text-white font-black text-[14px] mb-1" style={{ letterSpacing: '-0.02em' }} aria-live="polite">
             {current.title}
           </p>
           <p className="text-white/75 text-[12px] leading-[1.55]" style={{ wordBreak: 'keep-all', overflowWrap: 'break-word' }}>
