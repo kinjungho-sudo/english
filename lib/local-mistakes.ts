@@ -23,39 +23,42 @@ export function reviewIntervalDays(correctCount: number) {
 
 export function nextReviewIso(correctCount: number, now = new Date()) {
   const next = new Date(now.getTime())
-  next.setUTCDate(next.getUTCDate() + reviewIntervalDays(correctCount))
+  next.setDate(next.getDate() + reviewIntervalDays(correctCount))
   return next.toISOString()
+}
+
+export function nextReviewLabel(correctCount: number) {
+  const days = reviewIntervalDays(correctCount)
+  if (days === 1) return '내일'
+  return `${days}일 뒤`
 }
 
 const KEY = 'tq_local_mistakes'
 
-export function readLocalMistakes(): LocalMistake[] {
-  if (typeof window === 'undefined') return []
-  try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw) as LocalMistake[]
-    return Array.isArray(parsed) ? parsed.filter(item => !item.mastered_at) : []
-  } catch {
-    return []
-  }
-}
-
-export function readDueReviews(now = new Date()): LocalMistake[] {
-  return readAllLocalMistakes().filter(item => {
+export function selectReviewQueue(items: LocalMistake[], now = new Date()): LocalMistake[] {
+  const active = items.filter(item => !item.mastered_at)
+  const due = items.filter(item => {
     if (!item.mastered_at || !item.next_review_at) return false
+    if (active.some(current => current.step_id === item.step_id && current.scenario_id === item.scenario_id)) return false
     return new Date(item.next_review_at).getTime() <= now.getTime()
   })
-}
-
-export function readReviewQueue(now = new Date()): LocalMistake[] {
-  const active = readLocalMistakes()
-  const due = readDueReviews(now).filter(item => !active.some(current => current.step_id === item.step_id && current.scenario_id === item.scenario_id))
   return [...active, ...due].sort((a, b) => {
     if (!a.mastered_at && b.mastered_at) return -1
     if (a.mastered_at && !b.mastered_at) return 1
     return (b.mistake_count ?? 0) - (a.mistake_count ?? 0)
   })
+}
+
+export function readLocalMistakes(): LocalMistake[] {
+  return readAllLocalMistakes().filter(item => !item.mastered_at)
+}
+
+export function readDueReviews(now = new Date()): LocalMistake[] {
+  return selectReviewQueue(readAllLocalMistakes(), now).filter(item => Boolean(item.mastered_at))
+}
+
+export function readReviewQueue(now = new Date()): LocalMistake[] {
+  return selectReviewQueue(readAllLocalMistakes(), now)
 }
 
 export function readLocalMistakeStepIds(scenarioId: string, now = new Date()) {
@@ -84,6 +87,7 @@ export function saveLocalMistake(entry: {
         context: entry.context,
         mistake_count: existing.mistake_count + 1,
         mastered_at: null,
+        correct_count: 0,
         next_review_at: null,
         updated_at: now,
       }
@@ -107,18 +111,38 @@ export function saveLocalMistake(entry: {
 }
 
 export function markLocalMistakeMastered(scenarioId: string, stepId: string) {
-  if (typeof window === 'undefined') return
+  if (typeof window === 'undefined') return null
   const current = readAllLocalMistakes()
   const now = new Date()
+  let scheduled: LocalMistake | null = null
   const next = current.map(item => {
     if (item.scenario_id !== scenarioId || item.step_id !== stepId) return item
     const correctCount = (item.correct_count ?? 0) + 1
-    return {
+    scheduled = {
       ...item,
       correct_count: correctCount,
       mastered_at: now.toISOString(),
       next_review_at: nextReviewIso(correctCount, now),
       updated_at: now.toISOString(),
+    }
+    return scheduled
+  })
+  localStorage.setItem(KEY, JSON.stringify(next))
+  return scheduled
+}
+
+export function lapseLocalMistakeReview(scenarioId: string, stepId: string) {
+  if (typeof window === 'undefined') return
+  const current = readAllLocalMistakes()
+  const now = new Date().toISOString()
+  const next = current.map(item => {
+    if (item.scenario_id !== scenarioId || item.step_id !== stepId) return item
+    return {
+      ...item,
+      mastered_at: null,
+      correct_count: 0,
+      next_review_at: null,
+      updated_at: now,
     }
   })
   localStorage.setItem(KEY, JSON.stringify(next))

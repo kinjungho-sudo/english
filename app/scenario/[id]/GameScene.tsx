@@ -637,7 +637,9 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       setShadowDone(achieved)
       pendingAdvanceRef.current = advances
       if (achieved) {
-        markLocalMistakeMastered(scenario.id, currentStep.id)
+        // 모범 문장을 본 직후 다시 말한 성공은 아직 기억했다고 보지 않는다.
+        // 힌트 없이 말하는 복습 단계에서만 간격을 두고 다음 복습을 잡는다.
+        if (isReviewStep) markLocalMistakeMastered(scenario.id, currentStep.id)
       } else {
         saveLocalMistake({
           scenarioId: scenario.id,
