@@ -1,3 +1,5 @@
+import { classifyMistakeTypes, type MistakeType } from '@/lib/speak-feedback'
+
 export type LocalMistake = {
   id: string
   user_id: string
@@ -10,6 +12,7 @@ export type LocalMistake = {
   mastered_at: string | null
   correct_count?: number
   next_review_at?: string | null
+  mistake_types?: MistakeType[]
   created_at: string
   updated_at: string
 }
@@ -34,6 +37,26 @@ export function nextReviewLabel(correctCount: number) {
 }
 
 const KEY = 'tq_local_mistakes'
+const BACKUP_KEY = 'tq_local_mistakes_backup'
+
+export function topMistakeType(items: LocalMistake[]): MistakeType | null {
+  const counts = new Map<MistakeType, number>()
+  for (const item of items) {
+    if (item.mastered_at) continue
+    for (const type of item.mistake_types ?? []) {
+      counts.set(type, (counts.get(type) ?? 0) + (item.mistake_count ?? 1))
+    }
+  }
+  let best: MistakeType | null = null
+  let bestCount = 0
+  for (const [type, count] of counts) {
+    if (count > bestCount) {
+      best = type
+      bestCount = count
+    }
+  }
+  return best
+}
 
 export function selectReviewQueue(items: LocalMistake[], now = new Date()): LocalMistake[] {
   const active = items.filter(item => !item.mastered_at)
@@ -42,10 +65,13 @@ export function selectReviewQueue(items: LocalMistake[], now = new Date()): Loca
     if (active.some(current => current.step_id === item.step_id && current.scenario_id === item.scenario_id)) return false
     return new Date(item.next_review_at).getTime() <= now.getTime()
   })
+  const weakType = topMistakeType(active)
   return [...active, ...due].sort((a, b) => {
     if (!a.mastered_at && b.mastered_at) return -1
     if (a.mastered_at && !b.mastered_at) return 1
-    return (b.mistake_count ?? 0) - (a.mistake_count ?? 0)
+    const aScore = (a.mistake_count ?? 0) * 2 + (weakType && a.mistake_types?.includes(weakType) ? 1 : 0)
+    const bScore = (b.mistake_count ?? 0) * 2 + (weakType && b.mistake_types?.includes(weakType) ? 1 : 0)
+    return bScore - aScore
   })
 }
 
@@ -85,6 +111,7 @@ export function saveLocalMistake(entry: {
   const current = readAllLocalMistakes()
   const existing = current.find(item => item.step_id === entry.stepId && item.scenario_id === entry.scenarioId)
   const now = new Date().toISOString()
+  const types = classifyMistakeTypes(entry.wrongInput, entry.correctExpression)
   const next: LocalMistake = existing
     ? {
         ...existing,
@@ -92,6 +119,7 @@ export function saveLocalMistake(entry: {
         correct_expression: entry.correctExpression,
         context: entry.context,
         mistake_count: existing.mistake_count + 1,
+        mistake_types: [...new Set([...(existing.mistake_types ?? []), ...types])],
         mastered_at: null,
         correct_count: 0,
         next_review_at: null,
@@ -106,6 +134,7 @@ export function saveLocalMistake(entry: {
         correct_expression: entry.correctExpression,
         context: entry.context,
         mistake_count: 1,
+        mistake_types: types,
         mastered_at: null,
         correct_count: 0,
         next_review_at: null,
@@ -113,7 +142,7 @@ export function saveLocalMistake(entry: {
         updated_at: now,
       }
   const rest = current.filter(item => !(item.step_id === entry.stepId && item.scenario_id === entry.scenarioId))
-  localStorage.setItem(KEY, JSON.stringify([...rest, next]))
+  writeLocalMistakes([...rest, next])
 }
 
 export function markLocalMistakeMastered(scenarioId: string, stepId: string) {
@@ -133,7 +162,7 @@ export function markLocalMistakeMastered(scenarioId: string, stepId: string) {
     }
     return scheduled
   })
-  localStorage.setItem(KEY, JSON.stringify(next))
+  writeLocalMistakes(next)
   return scheduled
 }
 
@@ -151,17 +180,47 @@ export function lapseLocalMistakeReview(scenarioId: string, stepId: string) {
       updated_at: now,
     }
   })
-  localStorage.setItem(KEY, JSON.stringify(next))
+  writeLocalMistakes(next)
+}
+
+function isMistake(value: unknown): value is LocalMistake {
+  if (!value || typeof value !== 'object') return false
+  const item = value as LocalMistake
+  return Boolean(item.scenario_id && item.step_id && item.correct_expression)
+}
+
+function parseMistakes(raw: string | null): LocalMistake[] | null {
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return null
+    return parsed.filter(isMistake)
+  } catch {
+    return null
+  }
+}
+
+function writeLocalMistakes(items: LocalMistake[]) {
+  if (typeof window === 'undefined') return
+  try {
+    const current = localStorage.getItem(KEY)
+    if (current && parseMistakes(current) !== null) localStorage.setItem(BACKUP_KEY, current)
+    localStorage.setItem(KEY, JSON.stringify(items))
+  } catch {
+    // 저장 공간이 없어도 학습은 계속한다.
+  }
 }
 
 function readAllLocalMistakes(): LocalMistake[] {
   if (typeof window === 'undefined') return []
+  const primary = parseMistakes(localStorage.getItem(KEY))
+  if (primary !== null) return primary
+  const backup = parseMistakes(localStorage.getItem(BACKUP_KEY))
+  if (!backup) return []
   try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw) as LocalMistake[]
-    return Array.isArray(parsed) ? parsed : []
+    localStorage.setItem(KEY, JSON.stringify(backup))
   } catch {
-    return []
+    // 복구본을 다시 쓰지 못해도 읽은 기록은 돌려준다.
   }
+  return backup
 }

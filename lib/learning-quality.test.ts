@@ -3,7 +3,8 @@ import test from 'node:test'
 import { evaluateLocally } from './local-eval'
 import { pickKeyExpressions } from './key-expressions'
 import { SCENARIO_KEY_EXPRESSIONS, difficultyBand, scenarioDifficulty } from './scenario-goals'
-import { nextReviewLabel, reviewIntervalDays, selectReviewQueue, type LocalMistake } from './local-mistakes'
+import { markLocalMistakeMastered, nextReviewLabel, readReviewQueue, reviewIntervalDays, saveLocalMistake, selectReviewQueue, topMistakeType, type LocalMistake } from './local-mistakes'
+import { classifyMistakeTypes } from './speak-feedback'
 import { acceptedReviewAlternatives } from './review-alternatives'
 import { compareSpeech, keyPhrasesIn, keyShadowPhrase, learnerMistakeHint, markWords } from './speak-feedback'
 import { beginnerRate, pickEnglishVoice, spokenEnglish } from './speech'
@@ -653,6 +654,65 @@ test('npc reactions follow greeting, guidance, praise, and confusion', () => {
   }).gesture, 'smile')
   assert.equal(reactionForHint().gesture, 'guide')
   assert.equal(reactionForWaiting().gesture, 'listen')
+})
+
+function memoryStorage() {
+  const data = new Map<string, string>()
+  return {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => { data.set(key, value) },
+    removeItem: (key: string) => { data.delete(key) },
+  }
+}
+
+test('weakness types are stored locally and decide which review comes first', () => {
+  const storage = memoryStorage()
+  const previousWindow = globalThis.window
+  Object.defineProperty(globalThis, 'window', { value: { localStorage: storage }, configurable: true })
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true })
+  try {
+    assert.deepEqual(classifyMistakeTypes('window seat', 'Could I get a window seat, please?'), ['article', 'polite'])
+    assert.deepEqual(classifyMistakeTypes('two bag please', 'Two bags, please.'), ['plural'])
+    assert.deepEqual(classifyMistakeTypes('table two', 'A table for two, please.'), ['article', 'preposition', 'polite'])
+
+    saveLocalMistake({
+      scenarioId: 'cafe',
+      stepId: 'latte',
+      wrongInput: 'latte',
+      correctExpression: 'Can I have a latte, please?',
+      context: 'What can I get you?',
+    })
+    saveLocalMistake({
+      scenarioId: 'bags',
+      stepId: 'bags',
+      wrongInput: 'two bag please',
+      correctExpression: 'Two bags, please.',
+      context: 'How many bags?',
+    })
+    saveLocalMistake({
+      scenarioId: 'cafe',
+      stepId: 'latte',
+      wrongInput: 'coffee',
+      correctExpression: 'Can I have a latte, please?',
+      context: 'What can I get you?',
+    })
+
+    const queue = readReviewQueue()
+    assert.equal(queue[0]?.step_id, 'latte')
+    assert.equal(queue[0]?.mistake_count, 2)
+    assert.ok(queue[0]?.mistake_types?.includes('article'))
+    assert.equal(topMistakeType(queue), 'article')
+
+    storage.setItem('tq_local_mistakes', '{broken')
+    const restored = readReviewQueue()
+    assert.equal(restored.length, 2)
+    assert.equal(restored[0]?.step_id, 'latte')
+
+    markLocalMistakeMastered('cafe', 'latte')
+    assert.equal(readReviewQueue().some(item => item.step_id === 'latte'), false)
+  } finally {
+    Object.defineProperty(globalThis, 'window', { value: previousWindow, configurable: true })
+  }
 })
 
 test('each scenario stores two or three key expressions from its own lines', () => {
