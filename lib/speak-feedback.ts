@@ -137,6 +137,7 @@ export function classifyMistakeTypes(said: string, target: string): MistakeType[
   const saidWords = new Set(wordsOf(said))
   const targetWords = wordsOf(target)
   const types: MistakeType[] = []
+  if (!targetWords.some(word => word.length > 2 && saidWords.has(word))) return types
   if (['a', 'an', 'the'].some(article => targetWords.includes(article) && !saidWords.has(article))) types.push('article')
   if (targetWords.some(word => word.endsWith('s') && word.length > 3 && saidWords.has(word.slice(0, -1)))) types.push('plural')
   if (PREPOSITIONS.some(prep => targetWords.includes(prep) && !saidWords.has(prep))) types.push('preposition')
@@ -146,10 +147,16 @@ export function classifyMistakeTypes(said: string, target: string): MistakeType[
   return types
 }
 
+function sharesContentWord(said: string, target: string) {
+  const saidWords = new Set(wordsOf(said))
+  return wordsOf(target).some(word => word.length > 2 && saidWords.has(word))
+}
+
 export function learnerMistakeHint(said: string, target: string) {
   const saidWords = new Set(wordsOf(said))
   const targetWords = wordsOf(target)
   const hints: string[] = []
+  if (!sharesContentWord(said, target)) return ''
 
   const wantsPlease = targetWords.includes('please') && !saidWords.has('please')
   const wantsCould = targetWords.includes('could') && !saidWords.has('could') && !saidWords.has('can')
