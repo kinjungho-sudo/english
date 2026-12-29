@@ -79,6 +79,10 @@ export function readLocalMistakes(): LocalMistake[] {
   return readAllLocalMistakes().filter(item => !item.mastered_at)
 }
 
+export function readMasteredLocalMistakes(): LocalMistake[] {
+  return readAllLocalMistakes().filter(item => Boolean(item.mastered_at))
+}
+
 export function readDueReviews(now = new Date()): LocalMistake[] {
   return selectReviewQueue(readAllLocalMistakes(), now).filter(item => Boolean(item.mastered_at))
 }

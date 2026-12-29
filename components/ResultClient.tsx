@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import type { LevelInfo } from '@/lib/levels'
+import { calculateXP, getLevelInfo, type LevelInfo } from '@/lib/levels'
 import { useCountUp } from '@/hooks/useCountUp'
-import { localReviewStillOpen, readReviewQueue } from '@/lib/local-mistakes'
+import { localReviewStillOpen, readMasteredLocalMistakes, readReviewQueue } from '@/lib/local-mistakes'
+import { readLocalProgress } from '@/lib/local-progress'
 import { SCENARIO_CULTURE_TIPS } from '@/lib/culture-tips'
 import ReviewDrill from '@/components/ReviewDrill'
 
@@ -28,6 +29,7 @@ type Props = {
   levelAfter: LevelInfo
   xpGained: number
   mistakes: Mistake[]
+  localPlay?: boolean
 }
 
 function mergeResultReviews(server: Mistake[], scenarioId: string) {
@@ -55,8 +57,24 @@ export default function ResultClient({
   levelAfter,
   xpGained,
   mistakes,
+  localPlay = false,
 }: Props) {
-  const didLevelUp = levelAfter.level > levelBefore.level
+  const [localLevelBefore, setLocalLevelBefore] = useState(levelBefore)
+  const [localLevelAfter, setLocalLevelAfter] = useState(levelAfter)
+
+  useEffect(() => {
+    if (!localPlay) return
+    const progress = readLocalProgress()
+    const totalScore = progress.reduce((sum, item) => sum + (item.total_score ?? 0), 0)
+    const completedCount = progress.filter(item => item.completed_at).length
+    const xpAfter = calculateXP(totalScore, readMasteredLocalMistakes().length, completedCount)
+    const xpBefore = Math.max(0, xpAfter - xpGained)
+    setLocalLevelBefore(getLevelInfo(xpBefore))
+    setLocalLevelAfter(getLevelInfo(xpAfter))
+  }, [localPlay, xpGained])
+  const shownBefore = localPlay ? localLevelBefore : levelBefore
+  const shownAfter = localPlay ? localLevelAfter : levelAfter
+  const didLevelUp = shownAfter.level > shownBefore.level
   const [reviewMistakes, setReviewMistakes] = useState(mistakes)
   const [drillOpen, setDrillOpen] = useState(false)
   const [showLevelUp, setShowLevelUp] = useState(false)
@@ -88,13 +106,13 @@ export default function ResultClient({
         setXpBarLevelUp(true)
         after(600, () => {
           setXpBarLevelUp(false)
-          setXpBarWidth(levelAfter.progress)
+          setXpBarWidth(shownAfter.progress)
           setShowLevelUp(true)
           after(3200, () => setShowLevelUp(false))
         })
       })
     } else {
-      after(900, () => setXpBarWidth(levelAfter.progress))
+      after(900, () => setXpBarWidth(shownAfter.progress))
     }
 
     return () => { timersRef.current.forEach(clearTimeout); timersRef.current = [] }
@@ -109,12 +127,12 @@ export default function ResultClient({
         {showLevelUp && (
           <div className="absolute inset-0 z-50 flex flex-col items-center justify-center pointer-events-none">
             <div className="animate-levelup-burst text-center">
-              <div className="text-6xl mb-3">{levelAfter.emoji}</div>
+              <div className="text-6xl mb-3">{shownAfter.emoji}</div>
               <div className="text-amber-400 font-black text-3xl tracking-widest uppercase mb-1"
                 style={{ textShadow: '0 0 40px rgba(245,158,11,0.8)' }}>
                 레벨 업!
               </div>
-              <div className="text-white/60 text-base font-bold">{levelAfter.title}</div>
+              <div className="text-white/60 text-base font-bold">{shownAfter.title}</div>
             </div>
           </div>
         )}
@@ -174,10 +192,10 @@ export default function ResultClient({
           }}>
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <span className="text-xl">{levelAfter.emoji}</span>
+                <span className="text-xl">{shownAfter.emoji}</span>
                 <div>
-                  <p className="text-white/80 text-sm font-bold">{levelAfter.title}</p>
-                  <p className="text-white/25 text-xs">Lv.{levelAfter.level}</p>
+                  <p className="text-white/80 text-sm font-bold">{shownAfter.title}</p>
+                  <p className="text-white/25 text-xs">Lv.{shownAfter.level}</p>
                 </div>
               </div>
               {didLevelUp && (
@@ -197,10 +215,10 @@ export default function ResultClient({
                 }}
               />
             </div>
-            {levelAfter.nextLevel && (
+            {shownAfter.nextLevel && (
               <div className="flex justify-between mt-1.5">
-                <span className="text-white/70 text-[11px]">{levelAfter.xp.toLocaleString()}점</span>
-                <span className="text-white/70 text-[11px]">다음 레벨 {levelAfter.nextLevel.level} · {levelAfter.nextLevel.minXP.toLocaleString()}점</span>
+                <span className="text-white/70 text-[11px]">{shownAfter.xp.toLocaleString()}점</span>
+                <span className="text-white/70 text-[11px]">다음 레벨 {shownAfter.nextLevel.level} · {shownAfter.nextLevel.minXP.toLocaleString()}점</span>
               </div>
             )}
           </div>

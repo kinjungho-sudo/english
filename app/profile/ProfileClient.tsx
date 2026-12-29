@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -10,6 +10,9 @@ import ActivityCalendar from '@/components/ActivityCalendar'
 import type { UserProgress, UserMistake, Scenario } from '@/lib/scenarios/data'
 import type { User } from '@supabase/supabase-js'
 import { hasSupabaseConfig } from '@/lib/config'
+import { readLocalProgress } from '@/lib/local-progress'
+import { readMasteredLocalMistakes, readReviewQueue } from '@/lib/local-mistakes'
+import { readLocalDaily } from '@/lib/local-daily'
 
 type Profile = {
   character_name: string
@@ -54,10 +57,32 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
   const [nameInput, setNameInput] = useState(profile.character_name)
   const [saving, setSaving] = useState(false)
   const [saveMsg, setSaveMsg] = useState('')
+  const [localProgress, setLocalProgress] = useState(progress)
+  const [localMastered, setLocalMastered] = useState(mastered)
+  const [localUnmastered, setLocalUnmastered] = useState(unmastered)
+  const [localStreak, setLocalStreak] = useState(streak)
+  const [localDates, setLocalDates] = useState(activityDates)
 
-  const totalScore = progress.reduce((sum, p) => sum + (p.total_score ?? 0), 0)
-  const masteredCount = mastered.length
-  const completedCount = progress.filter(p => !!p.completed_at).length
+  useEffect(() => {
+    if (!localPlay) return
+    // 기기 기록은 브라우저에서만 읽는다.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLocalProgress(readLocalProgress())
+    setLocalMastered(readMasteredLocalMistakes())
+    setLocalUnmastered(readReviewQueue())
+    const daily = readLocalDaily()
+    setLocalStreak(daily.streak)
+    setLocalDates(daily.activityDates)
+  }, [localPlay])
+
+  const visibleProgress = localPlay ? localProgress : progress
+  const visibleMastered = localPlay ? localMastered : mastered
+  const visibleUnmastered = localPlay ? localUnmastered : unmastered
+  const visibleStreak = localPlay ? localStreak : streak
+  const visibleDates = localPlay ? localDates : activityDates
+  const totalScore = visibleProgress.reduce((sum, p) => sum + (p.total_score ?? 0), 0)
+  const masteredCount = visibleMastered.length
+  const completedCount = visibleProgress.filter(p => !!p.completed_at).length
   const xp = calculateXP(totalScore, masteredCount, completedCount)
   const levelInfo = getLevelInfo(xp)
   const scenarioMap = Object.fromEntries(scenarios.map(s => [s.id, s]))
@@ -343,13 +368,13 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
           </div>
 
           {/* ── 마스터된 표현 ── */}
-          {mastered.length > 0 && (
+          {visibleMastered.length > 0 && (
             <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5">
               <h3 className="text-[11px] text-slate-300 uppercase tracking-widest font-bold mb-4">
-                완벽하게 익힌 표현 ({mastered.length})
+                완벽하게 익힌 표현 ({visibleMastered.length})
               </h3>
               <div className="space-y-2">
-                {mastered.slice(0, 10).map(m => (
+                {visibleMastered.slice(0, 10).map(m => (
                   <div key={m.id} className="flex items-start gap-3 py-2 border-b border-gray-800/50 last:border-0">
                     <span className="text-green-500 text-xs mt-0.5">✓</span>
                     <div>
@@ -358,22 +383,22 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
                     </div>
                   </div>
                 ))}
-                {mastered.length > 10 && (
-                  <p className="text-slate-200 text-xs text-center pt-2">+{mastered.length - 10}개 더</p>
+                {visibleMastered.length > 10 && (
+                  <p className="text-slate-200 text-xs text-center pt-2">+{visibleMastered.length - 10}개 더</p>
                 )}
               </div>
             </div>
           )}
 
           {/* ── 복습 필요 ── */}
-          {unmastered.length > 0 && (
+          {visibleUnmastered.length > 0 && (
             <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5">
               <h3 className="text-[11px] text-slate-300 uppercase tracking-widest font-bold mb-1">
-                다시 연습할 표현 ({unmastered.length})
+                다시 연습할 표현 ({visibleUnmastered.length})
               </h3>
               <p className="text-slate-200 text-[11px] mb-4">탭하면 해당 시나리오로 바로 이동해요</p>
               <div className="space-y-2">
-                {unmastered.slice(0, 5).map(m => {
+                {visibleUnmastered.slice(0, 5).map(m => {
                   const sc = scenarioMap[m.scenario_id]
                   return (
                     <Link
@@ -390,15 +415,15 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
                     </Link>
                   )
                 })}
-                {unmastered.length > 5 && (
-                  <p className="text-slate-200 text-xs text-center pt-2">+{unmastered.length - 5}개 더</p>
+                {visibleUnmastered.length > 5 && (
+                  <p className="text-slate-200 text-xs text-center pt-2">+{visibleUnmastered.length - 5}개 더</p>
                 )}
               </div>
             </div>
           )}
 
           {/* ── 출석 달력 ── */}
-          <ActivityCalendar activeDates={activityDates} streak={streak} />
+          <ActivityCalendar activeDates={visibleDates} streak={visibleStreak} />
 
           <div className="pb-6" />
         </div>
