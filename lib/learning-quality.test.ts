@@ -14,6 +14,7 @@ import { join } from 'node:path'
 import { getPortraitUrl, getSceneUrl, PORTRAIT_GESTURES, SCENARIO_SLUG } from './assets'
 import { reactionForAnswer, reactionForHint, reactionForLine, reactionForWaiting } from './npc-reaction'
 import { readTranslation } from './translate-response'
+import { fetchWithTimeout } from './fetch-timeout'
 import { firstAttemptRate, readLocalStats, recordFirstAttempt, recordHintUse } from './local-stats'
 import { readLocalDaily, recordSpokenSentence } from './local-daily'
 import { calculateXP } from './levels'
@@ -994,6 +995,25 @@ test('translate responses with an empty body do not throw', async () => {
   assert.equal(await readTranslation(new Response(null, { status: 204 })), '')
   assert.equal(await readTranslation(new Response('', { status: 200 })), '')
   assert.equal(await readTranslation(new Response('{"translation":"안녕하세요"}', { status: 200 })), '안녕하세요')
+})
+
+test('slow or offline scoring falls back instead of waiting forever', async () => {
+  const original = globalThis.fetch
+  globalThis.fetch = ((_input, init) => new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+  })) as typeof fetch
+  const started = Date.now()
+  await assert.rejects(() => fetchWithTimeout('/api/chat', { method: 'POST' }, 40))
+  assert.ok(Date.now() - started < 1000)
+  globalThis.fetch = original
+
+  const scene = readFileSync(join(process.cwd(), 'app/scenario/[id]/GameScene.tsx'), 'utf8')
+  const dialogue = readFileSync(join(process.cwd(), 'components/NPCDialogue.tsx'), 'utf8')
+  assert.match(scene, /evaluateLocally\(/)
+  assert.match(scene, /기기에서 채점했어요/)
+  assert.match(scene, /fetchWithTimeout\('\/api\/chat'/)
+  assert.match(dialogue, /fetchWithTimeout\('\/api\/tts'/)
+  assert.match(dialogue, /fetchWithTimeout\('\/api\/translate'/)
 })
 
 test('dialogue, shadowing, and result screens expose screen-reader labels', () => {

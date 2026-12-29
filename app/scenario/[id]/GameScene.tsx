@@ -25,6 +25,8 @@ import { recordFirstAttempt, recordHintUse } from '@/lib/local-stats'
 import SpeakCompare from '@/components/SpeakCompare'
 import { reactionForAnswer, reactionForHint, reactionForLine, reactionForWaiting, type NpcReaction } from '@/lib/npc-reaction'
 import { readTranslation } from '@/lib/translate-response'
+import { fetchWithTimeout } from '@/lib/fetch-timeout'
+import { evaluateLocally } from '@/lib/local-eval'
 
 /* ─── 대화 히스토리 패널 ─── */
 type HistoryEntry = ChatMessage & { translation?: string; translating?: boolean }
@@ -61,11 +63,11 @@ function HistoryPanel({
     if (entry.translation || entry.translating) return
     setEntries(prev => prev.map((e, i) => i === idx ? { ...e, translating: true } : e))
     try {
-      const res = await fetch('/api/translate', {
+      const res = await fetchWithTimeout('/api/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: entry.content }),
-      })
+      }, 5000)
       const translation = await readTranslation(res)
       setEntries(prev => prev.map((e, i) => i === idx ? { ...e, translation: translation || e.translation, translating: false } : e))
     } catch {
@@ -478,11 +480,15 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
 
   const saveProgress = useCallback(async (stepsCompleted: number, totalScore: number, completed: boolean) => {
     writeLocalProgress({ scenarioId: scenario.id, stepsCompleted, totalScore, completed })
-    await fetch('/api/progress', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ scenarioId: scenario.id, stepsCompleted, totalScore, completed }),
-    })
+    try {
+      await fetchWithTimeout('/api/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenarioId: scenario.id, stepsCompleted, totalScore, completed }),
+      }, 5000)
+    } catch {
+      // 서버 저장이 늦거나 끊겨도 기기 기록은 이미 남아 있다.
+    }
   }, [scenario.id])
 
   function beginPlay(resume: boolean) {
@@ -582,36 +588,56 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
     const nextAttempt = attempt + 1
 
     try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      let data: {
+        goalAchieved?: boolean
+        score?: number
+        feedback?: string | null
+        correction?: string | null
+        naturalExpression?: string | null
+        npcResponse?: string | null
+        advanceToNext?: boolean
+        partialPass?: boolean
+        isKoreanInput?: boolean
+      } | null = null
+      let usedLocalScore = false
+      try {
+        const res = await fetchWithTimeout('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userInput,
+            conversationHistory: convHistory,
+            stepId: currentStep.id,
+            scenarioId: scenario.id,
+            expectedKeywords: currentStep.expected_keywords,
+            hintTemplate: currentStep.hint_template,
+            naturalExpression: currentStep.natural_expression,
+            npcName: scenario.npc_name,
+            scenarioLocation: scenario.location,
+            attempt: nextAttempt,
+            maxAttempts: MAX_ATTEMPTS,
+            difficulty,
+            reviewTarget: isReviewStep && reviewPhase === 'speak' ? reviewTarget : null,
+          }),
+        }, 8000)
+        if (res.ok) data = await res.json()
+      } catch {
+        data = null
+      }
+      if (!data) {
+        const local = evaluateLocally({
           userInput,
-          conversationHistory: convHistory,
-          stepId: currentStep.id,
-          scenarioId: scenario.id,
           expectedKeywords: currentStep.expected_keywords,
           hintTemplate: currentStep.hint_template,
-          naturalExpression: currentStep.natural_expression,
           npcName: scenario.npc_name,
-          scenarioLocation: scenario.location,
           attempt: nextAttempt,
           maxAttempts: MAX_ATTEMPTS,
           difficulty,
-          reviewTarget: isReviewStep && reviewPhase === 'speak' ? reviewTarget : null,
-        }),
-      })
-
-      const data = await res.json()
-      if (!res.ok) {
-        setLastFeedback('평가 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.')
-        if (currentStep) {
-          const lineReaction = reactionForLine(currentStep.npc_line)
-          setReaction(lineReaction)
-          setExpression(lineReaction.expression)
-        }
-        setLoading(false)
-        return
+          preferredNatural: currentStep.natural_expression,
+          npcLine: currentNpcLine,
+        })
+        data = local
+        usedLocalScore = true
       }
       const reviewSpeak = isReviewStep && reviewPhase === 'speak'
       const recall = reviewSpeak && reviewTarget ? compareSpeech(userInput, reviewTarget) : null
@@ -656,7 +682,10 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       })
       setReaction(nextReaction)
       setExpression(nextReaction.expression)
-      setLastFeedback(recalled ? (data.feedback ?? null) : (recall?.message ?? data.feedback ?? null))
+      const scoredFeedback = recalled ? (data.feedback ?? null) : (recall?.message ?? data.feedback ?? null)
+      setLastFeedback(usedLocalScore
+        ? `${scoredFeedback ? `${scoredFeedback} ` : ''}연결이 불안정해서 기기에서 채점했어요. 대화는 이어서 할 수 있어요.`
+        : scoredFeedback)
       setLastCorrection(recalled ? (data.correction ?? null) : (recall?.message ?? data.correction ?? null))
       setLastGoalAchieved(achieved)
       setLastPartialPass(data.partialPass ?? false)
@@ -696,10 +725,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
 
       sfxForScore(aiScore)
     } catch {
-      const offline = typeof navigator !== 'undefined' && navigator.onLine === false
-      setLastFeedback(offline
-        ? '인터넷에 연결되지 않았어요. 연결되면 같은 문장을 다시 보내 주세요.'
-        : '네트워크 오류가 났어요. 답을 다시 보내 주세요.')
+      setLastFeedback('채점을 마치지 못했어요. 같은 문장을 다시 보내 주세요.')
       if (currentStep) {
         const lineReaction = reactionForLine(currentStep.npc_line)
         setReaction(lineReaction)
@@ -1106,7 +1132,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               >
                 {resultJudgment(lastGoalAchieved, lastScore)}
               </span>
-              {lastGoalAchieved && lastFeedback?.includes('뜻은 통해요') && (
+              {lastGoalAchieved && (lastFeedback?.includes('뜻은 통해요') || lastFeedback?.includes('기기에서 채점했어요')) && (
                 <p className="text-[12px] text-amber-100/85 leading-relaxed">{lastFeedback}</p>
               )}
               {!lastGoalAchieved && lastFeedback && (
