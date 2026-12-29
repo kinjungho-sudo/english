@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { compareSpeech } from '@/lib/speak-feedback'
 import { lapseLocalMistakeReview, markLocalMistakeMastered } from '@/lib/local-mistakes'
+import { acceptedReviewAlternatives } from '@/lib/review-alternatives'
+import { getStaticStep } from '@/lib/scenarios/data'
 
 export type ReviewDrillItem = {
   id: string
@@ -59,6 +61,7 @@ export default function ReviewDrill({ items, onClose, onMastered }: Props) {
   }
 
   const target = current.correct_expression ?? ''
+  const alternatives = acceptedReviewAlternatives(getStaticStep(current.step_id)?.hint_template ?? null, target)
 
   function resetForNext() {
     setPhase('listen')
@@ -129,6 +132,14 @@ export default function ReviewDrill({ items, onClose, onMastered }: Props) {
               <>
                 <p className="text-white font-bold">1. 듣고 따라 말하기</p>
                 <p className="text-emerald-100 text-[15px] leading-relaxed">{target}</p>
+                {alternatives.length > 0 && (
+                  <div className="space-y-1">
+                    <p className="text-[11px] text-white/55">같은 뜻으로 이렇게도 말할 수 있어요</p>
+                    {alternatives.map(line => (
+                      <p key={line} className="text-[13px] text-emerald-100/80 leading-relaxed">{line}</p>
+                    ))}
+                  </div>
+                )}
                 <div className="flex gap-2">
                   <button type="button" onClick={() => { speak(target, 0.75); setHeard(true) }} className="hit-44 px-3 py-2 rounded-lg border border-white/14 text-white/85 text-[12px]">
                     천천히 듣기
