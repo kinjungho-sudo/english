@@ -12,7 +12,7 @@
 - minSdk: 24
 - 마이크 권한: `RECORD_AUDIO`, 하드웨어는 선택(`required=false`)
 - 마이크 권한 설명: Android 한국어·영어 문자열, 거부 시 글자 입력 안내
-- 오프라인 안내: 웹 `/offline`, 상단 배너, 앱 `native-web/offline.html`
+- 오프라인 안내: 웹 `/offline`, 상단 배너, 앱 `native-web/offline.html` (다시 시도 버튼과 연결 복구 시 자동 재접속)
 - 개인정보처리방침: `/privacy` 한국어·영어
 - 디버그 APK: 서명 키 없이 GitHub Actions에서 빌드
 - 릴리스 AAB: 아래 시크릿이 있을 때만 빌드
