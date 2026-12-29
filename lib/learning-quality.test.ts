@@ -3,6 +3,7 @@ import test from 'node:test'
 import { evaluateLocally } from './local-eval'
 import { pickKeyExpressions } from './key-expressions'
 import { nextReviewLabel, reviewIntervalDays, selectReviewQueue, type LocalMistake } from './local-mistakes'
+import { acceptedReviewAlternatives } from './review-alternatives'
 import { compareSpeech, keyPhrasesIn, markWords } from './speak-feedback'
 import { pickTodayScenario } from './local-daily'
 import { existsSync, statSync } from 'node:fs'
@@ -173,6 +174,28 @@ test('wrong sentences stay until hint-free recall, then return on schedule', () 
   const now = new Date('2026-12-28T12:00:00.000Z')
   const queue = selectReviewQueue([later, due, waiting], now)
   assert.deepEqual(queue.map(item => item.step_id), ['step', 'due'])
+})
+
+test('review alternatives stay close to the model sentence', () => {
+  const restaurant = getStaticSteps('11111111-1111-1111-1111-111111111111')[0]
+  const alternatives = acceptedReviewAlternatives(restaurant.hint_template, restaurant.natural_expression ?? '')
+  assert.deepEqual(alternatives, ['Table for two, please.'])
+  assert.equal(alternatives.includes('Just one, thank you.'), false)
+  const checkin = getStaticSteps('22222222-2222-2222-2222-222222222222')[0]
+  assert.equal(
+    acceptedReviewAlternatives(checkin.hint_template, checkin.natural_expression ?? '').includes('Can I check in, please?'),
+    false,
+  )
+  const lateCheckout = getStaticSteps('23232323-2323-2323-2323-232323232323').find(step => step.step_order === 3)!
+  assert.equal(
+    acceptedReviewAlternatives(lateCheckout.hint_template, lateCheckout.natural_expression ?? '').includes('At 2 PM, please.'),
+    false,
+  )
+  const wakeup = getStaticSteps('40404040-4040-4040-4040-404040404040').find(step => step.step_order === 3)!
+  assert.equal(
+    acceptedReviewAlternatives(wakeup.hint_template, wakeup.natural_expression ?? '').includes('At 8 AM, please.'),
+    false,
+  )
 })
 
 test('word marks and key phrases stay readable for beginners', () => {
