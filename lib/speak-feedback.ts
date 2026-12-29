@@ -107,6 +107,7 @@ export function compareSpeech(said: string, target: string): SpeechCompare {
   const extra = speechTokensAgainst(said, target)
     .filter(token => !FILLER.has(token.replace(/'/g, '')) && token.length > 1)
     .filter(token => !targetSet.has(token) && !optionalExtra.has(token) && !(phoneSlot && isNumberWord(token)))
+    .filter(token => !SENSITIVE_HEARD.has(token))
   const ok = saidTokens.join(' ') === targetTokens.join(' ')
     || (missing.length === 0 && extra.length === 0 && saidTokens.length > 0)
 
@@ -117,8 +118,75 @@ export function compareSpeech(said: string, target: string): SpeechCompare {
   const parts: string[] = []
   if (missing.length) parts.push(`빠진 단어: ${missing.join(', ')}`)
   if (extra.length) parts.push(`다른 단어: ${extra.join(', ')}`)
+  const tip = pronunciationTip(said, target)
+  if (tip) parts.push(tip)
   parts.push(`이렇게 말해 보세요: ${target}`)
   return { ok: false, missing, extra, message: parts.join(' · ') }
+}
+
+const HEARD_AS: Record<string, string[]> = {
+  coffee: ['copy', 'kopi'],
+  rice: ['lice'],
+  very: ['berry', 'bery'],
+  zip: ['jip'],
+  zero: ['jero'],
+}
+
+const SENSITIVE_HEARD = new Set([
+  'fuck', 'shit', 'bitch', 'asshole', 'bastard', 'cunt', 'dick', 'cock', 'piss',
+  'sex', 'porn', 'nude', 'penis', 'vagina', 'boob', 'rape',
+  'jew', 'jewish', 'nazi', 'slut', 'whore', 'hell', 'damn',
+])
+
+function swapLetters(word: string, left: string, right: string) {
+  return word.replaceAll(left, '#').replaceAll(right, left).replaceAll('#', right)
+}
+
+function confusionKind(target: string, heard: string) {
+  if (target === heard) return null
+  if ((HEARD_AS[target] ?? []).includes(heard)) {
+    if (target === 'coffee') return 'f'
+    if (target === 'rice') return 'rl'
+    if (target === 'very') return 'bv'
+    if (target === 'zip' || target === 'zero') return 'zj'
+  }
+  if (swapLetters(target, 'r', 'l') === heard) return 'rl'
+  if (swapLetters(target, 'f', 'p') === heard) return 'f'
+  if (swapLetters(target, 'b', 'v') === heard) return 'bv'
+  if (target.includes('th') && (target.replaceAll('th', 's') === heard || target.replaceAll('th', 'd') === heard || target.replaceAll('th', 't') === heard)) return 'th'
+  if (swapLetters(target, 'z', 'j') === heard) return 'zj'
+  if (target.length > 2 && /[bcdfghjklmnpqrstvwxyz]$/.test(target) && target.slice(0, -1) === heard) return 'final'
+  return null
+}
+
+const CONFUSION_TIP: Record<string, string> = {
+  rl: 'r은 혀를 대지 말고, l은 혀끝을 윗니 뒤에 대 보세요.',
+  f: 'f는 윗니를 아랫입술에 대고 바람을 내보내 보세요.',
+  bv: 'v는 윗니를 아랫입술에 대고 소리를 내 보세요.',
+  th: 'th는 혀끝을 이 사이에 살짝 두고 말해 보세요.',
+  zj: 'z는 이를 다물고 울리게, j는 입을 조금 더 열어 보세요.',
+  final: '마지막 자음을 짧게 닫아 보세요.',
+}
+
+function tipWords(text: string) {
+  return text.toLowerCase().replace(/[^a-z'\s]/g, ' ').split(/\s+/).filter(Boolean)
+}
+
+export function pronunciationTip(said: string, target: string) {
+  const heardWords = tipWords(said)
+  const targetWords = tipWords(target)
+  for (const word of targetWords) {
+    for (const heard of heardWords) {
+      const kind = confusionKind(word, heard)
+      if (!kind) continue
+      const particle = /[aeiouy]$/.test(word) ? '가' : '이'
+      if (SENSITIVE_HEARD.has(heard)) {
+        return `${word}${particle} 다른 소리처럼 들렸어요. ${CONFUSION_TIP[kind]}`
+      }
+      return `${word}${particle} ${heard}처럼 들렸어요. ${CONFUSION_TIP[kind]}`
+    }
+  }
+  return ''
 }
 
 export function missingKeyWords(said: string, target: string) {
