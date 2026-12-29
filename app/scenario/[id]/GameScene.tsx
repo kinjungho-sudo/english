@@ -16,7 +16,7 @@ import { useMute } from '@/lib/useMute'
 import { readLocalProgress, writeLocalProgress } from '@/lib/local-progress'
 import { hasSupabaseConfig } from '@/lib/config'
 import { markLocalMistakeMastered, readLocalMistakeStepIds, saveLocalMistake } from '@/lib/local-mistakes'
-import { compareSpeech } from '@/lib/speak-feedback'
+import { compareSpeech, keyShadowPhrase } from '@/lib/speak-feedback'
 import { speakEnglish } from '@/lib/speech'
 import { pickKeyExpressions } from '@/lib/key-expressions'
 import { clearLocalSession, readLocalSession, writeLocalSession } from '@/lib/local-session'
@@ -419,6 +419,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   }, [showIntro, currentStep, scenario.id, score])
   const isReviewStep = Boolean(currentStep && reviewIds.has(currentStep.id))
   const reviewTarget = currentStep?.natural_expression ?? currentStep?.hint_template ?? ''
+  const easierShadow = Boolean(lastNaturalExpression) && !lastGoalAchieved && attempt >= MAX_ATTEMPTS
+  const shadowTarget = easierShadow && lastNaturalExpression ? keyShadowPhrase(lastNaturalExpression) : lastNaturalExpression
 
   // SSR과 첫 클라이언트 렌더는 기본 대사로 맞추고, 변형은 마운트 뒤에만 고른다.
   const [pickedLine, setPickedLine] = useState<{ stepId: string; line: string } | null>(null)
@@ -1068,6 +1070,9 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               {lastGoalAchieved && lastFeedback?.includes('뜻은 통해요') && (
                 <p className="text-[12px] text-amber-100/85 leading-relaxed">{lastFeedback}</p>
               )}
+              {!lastGoalAchieved && lastFeedback && (
+                <p className="text-[12px] text-amber-100/85 leading-relaxed">{lastFeedback}</p>
+              )}
               {lastNaturalExpression && (
                 <SpeakCompare said={lastUserLine} target={lastNaturalExpression} muted={muted} compact={!lastGoalAchieved && shadowOpen} />
               )}
@@ -1103,13 +1108,13 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                           setShadowNote(null)
                           setShadowDone(false)
                         }}
-                        placeholder="모범 문장을 글자로 따라 적어 보세요"
+                        placeholder={easierShadow ? '핵심 표현만 따라 적어 보세요' : '모범 문장을 글자로 따라 적어 보세요'}
                         className="game-input w-full px-3 py-1.5 rounded-lg bg-white/5 text-[13px]"
                       />
                       <button
                         type="button"
                         onClick={() => {
-                          const result = compareSpeech(shadowText, lastNaturalExpression)
+                          const result = compareSpeech(shadowText, shadowTarget ?? lastNaturalExpression)
                           setShadowNote(result.message)
                           setShadowDone(result.ok)
                         }}
@@ -1119,7 +1124,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                       </button>
                       {shadowNote && <p className="text-[11px] text-white/60 leading-relaxed">{shadowNote}</p>}
                       {!lastGoalAchieved && !shadowDone && (
-                        <p className="text-[11px] text-amber-100/80 leading-relaxed">먼저 모범 문장을 따라 말한 뒤 다시 말해 보세요.</p>
+                        <p className="text-[11px] text-amber-100/80 leading-relaxed">{easierShadow ? `두 번 틀렸으니 핵심 표현만 따라 말해 보세요. ${shadowTarget}` : '먼저 모범 문장을 따라 말한 뒤 다시 말해 보세요.'}</p>
                       )}
                     </div>
                   )}

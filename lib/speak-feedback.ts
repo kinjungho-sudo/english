@@ -124,3 +124,41 @@ export function compareSpeech(said: string, target: string): SpeechCompare {
 export function missingKeyWords(said: string, target: string) {
   return compareSpeech(said, target).missing
 }
+
+const PREPOSITIONS = ['to', 'for', 'of', 'on', 'in', 'at', 'with', 'from']
+
+function wordsOf(text: string) {
+  return text.toLowerCase().replace(/[^a-z0-9'\s]/g, ' ').split(/\s+/).filter(Boolean)
+}
+
+export function learnerMistakeHint(said: string, target: string) {
+  const saidWords = new Set(wordsOf(said))
+  const targetWords = wordsOf(target)
+  const hints: string[] = []
+
+  const wantsPlease = targetWords.includes('please') && !saidWords.has('please')
+  const wantsCould = targetWords.includes('could') && !saidWords.has('could') && !saidWords.has('can')
+  if (wantsPlease || wantsCould) hints.push('please나 Could I를 넣어 더 공손하게 말해 보세요.')
+
+  const plural = targetWords.find(word => word.endsWith('s') && word.length > 3 && saidWords.has(word.slice(0, -1)))
+  if (plural) hints.push(`${plural}처럼 여러 개면 끝에 s를 붙여 보세요.`)
+
+  const missingArticle = ['a', 'an', 'the'].find(article => targetWords.includes(article) && !saidWords.has(article))
+  if (missingArticle) hints.push(`관사 ${missingArticle}가 빠졌어요.`)
+
+  const missingPrep = PREPOSITIONS.find(prep => targetWords.includes(prep) && !saidWords.has(prep))
+  if (missingPrep) hints.push(`전치사 ${missingPrep}가 빠졌어요.`)
+
+  return hints.slice(0, 3).join(' ')
+}
+
+export function keyShadowPhrase(sentence: string) {
+  const clean = sentence.replace(/[.!?]+$/, '').trim()
+  if (!clean) return sentence
+  const please = /\bplease\b/i.test(clean)
+  const body = clean.replace(/,?\s*please$/i, '').trim()
+  const words = body.split(/\s+/).filter(Boolean)
+  const tail = words.slice(-3).join(' ')
+  if (!tail) return clean
+  return please ? `${tail}, please` : tail
+}

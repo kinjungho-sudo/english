@@ -1,4 +1,4 @@
-import { compareSpeech } from '@/lib/speak-feedback'
+import { compareSpeech, learnerMistakeHint } from '@/lib/speak-feedback'
 import { checkEntities, politenessNote } from '@/lib/entity-check'
 import { allowsCountHomophone, allowsTimeHomophone, canonicalForMatch, keywordExpectsTwo } from '@/lib/learner-text'
 
@@ -513,17 +513,18 @@ export function evaluateLocally(input: LocalEvalInput): LocalEvalResult {
   }
 
   const compared = compareSpeech(input.userInput, target)
+  const hint = learnerMistakeHint(input.userInput, target)
   const missingNote = compared.missing.length
-    ? `빠진 핵심 표현: ${compared.missing.join(', ')}. ${target}처럼 말해 보세요.`
-    : `이렇게 말해 보세요: ${target}`
+    ? `빠진 말: ${compared.missing.slice(0, 4).join(', ')}.${compared.extra.length ? ` 다른 말: ${compared.extra.slice(0, 3).join(', ')}.` : ''}${hint ? ` ${hint}` : ''}`
+    : `${hint || '이 상황에 맞는 영어 표현이 필요해요.'}`
 
   return {
     goalAchieved: false,
     partialPass: false,
     score: 10,
     npcResponse: NPC_RETRY[input.npcName] ?? "Sorry, I didn't quite catch that.",
-    feedback: `이 상황에 맞는 영어 표현이 필요해요. ${missingNote}`,
-    correction: missingNote,
+    feedback: missingNote.replace(/\s+/g, ' ').trim(),
+    correction: missingNote.replace(/\s+/g, ' ').trim(),
     naturalExpression: target,
     advanceToNext: isLast,
   }

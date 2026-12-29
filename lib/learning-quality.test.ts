@@ -4,7 +4,7 @@ import { evaluateLocally } from './local-eval'
 import { pickKeyExpressions } from './key-expressions'
 import { nextReviewLabel, reviewIntervalDays, selectReviewQueue, type LocalMistake } from './local-mistakes'
 import { acceptedReviewAlternatives } from './review-alternatives'
-import { compareSpeech, keyPhrasesIn, markWords } from './speak-feedback'
+import { compareSpeech, keyPhrasesIn, keyShadowPhrase, learnerMistakeHint, markWords } from './speak-feedback'
 import { beginnerRate, pickEnglishVoice, spokenEnglish } from './speech'
 import { pickTodayScenario } from './local-daily'
 import { existsSync, statSync } from 'node:fs'
@@ -463,6 +463,29 @@ test('every step has at least two alternate NPC lines', () => {
       )
     }
   }
+})
+
+test('wrong answers name the missing words and the common beginner mistake', () => {
+  const bag = evaluateLocally({
+    userInput: 'I like pizza today',
+    expectedKeywords: ['bag', 'bags', 'check'],
+    hintTemplate: '짐 개수를 말해요 👉 "One bag, please."',
+    npcName: 'MIKE',
+    attempt: 1,
+    maxAttempts: 2,
+    difficulty: 'normal',
+    preferredNatural: "I'd like to check one bag, please.",
+    npcLine: 'Do you have any bags to check?',
+  })
+  assert.equal(bag.goalAchieved, false)
+  assert.match(bag.feedback, /빠진 말/)
+  assert.match(bag.feedback, /please/)
+
+  assert.match(learnerMistakeHint('window seat', 'Could I get a window seat, please?'), /관사 a/)
+  assert.match(learnerMistakeHint('two bag please', 'Two bags, please.'), /bags/)
+  assert.match(learnerMistakeHint('table two', 'A table for two, please.'), /전치사 for/)
+  assert.match(learnerMistakeHint('water', 'Can I have a glass of water, please?'), /please/)
+  assert.equal(keyShadowPhrase('Can I have a glass of water, please?'), 'glass of water, please')
 })
 
 test('listening uses an English voice and reads prices, times, and phone numbers clearly', () => {
