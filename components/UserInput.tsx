@@ -570,7 +570,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
             }}
             onBlur={() => setFocused(false)}
             disabled={loading || disabled}
-            placeholder={listening ? '말하는 중...' : '영어로 답해보세요'}
+            placeholder={listening ? '말하는 중...' : '영어로 답해 보세요'}
             className="game-input w-full min-w-0 px-3 py-3.5 disabled:opacity-25 bg-transparent"
             autoFocus={!isMobile}
           />
@@ -630,7 +630,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
               <span className="animate-bounce" style={{ animationDelay: '150ms' }}>·</span>
               <span className="animate-bounce" style={{ animationDelay: '300ms' }}>·</span>
             </span>
-          ) : 'SEND'}
+          ) : '보내기'}
         </button>
       </form>
     </div>

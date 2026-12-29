@@ -111,7 +111,7 @@ export default function ResultClient({
               <div className="text-6xl mb-3">{levelAfter.emoji}</div>
               <div className="text-amber-400 font-black text-3xl tracking-widest uppercase mb-1"
                 style={{ textShadow: '0 0 40px rgba(245,158,11,0.8)' }}>
-                Level Up!
+                레벨 업!
               </div>
               <div className="text-white/60 text-base font-bold">{levelAfter.title}</div>
             </div>
@@ -127,7 +127,7 @@ export default function ResultClient({
               style={{ letterSpacing: '-0.03em', textShadow: `0 0 32px currentColor` }}>
               {grade.label}
             </h1>
-            <p className="text-white/25 text-sm tracking-widest uppercase">{scenarioName} Clear</p>
+            <p className="text-white/75 text-sm tracking-widest uppercase">{scenarioName} 완료</p>
           </div>
 
           {/* ── Score card ── */}
@@ -137,7 +137,7 @@ export default function ResultClient({
             border: '1px solid rgba(255,255,255,0.07)',
           }}>
             <div className="flex items-end justify-between mb-3">
-              <span className="text-white/35 text-xs tracking-widest uppercase">Score</span>
+              <span className="text-white/75 text-xs tracking-widest uppercase">점수</span>
               <div className="flex items-baseline gap-1">
                 <span className="text-amber-400 font-black tabular-nums"
                   style={{ fontSize: '2.4rem', lineHeight: 1, textShadow: '0 0 24px rgba(245,158,11,0.5)' }}>
@@ -157,8 +157,8 @@ export default function ResultClient({
               />
             </div>
             <div className="flex justify-between mt-2">
-              <span className="text-white/20 text-xs">{percentage}% 달성</span>
-              <span className="text-white/20 text-xs">{xpGained > 0 && `+${displayXP} XP`}</span>
+              <span className="text-white/70 text-xs">{percentage}% 달성</span>
+              <span className="text-white/70 text-xs">{xpGained > 0 && `+${displayXP}점`}</span>
             </div>
           </div>
 
@@ -178,7 +178,7 @@ export default function ResultClient({
               </div>
               {didLevelUp && (
                 <span className="bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[11px] font-black tracking-widest uppercase rounded-full px-3 py-1">
-                  Level Up ↑
+                  레벨 업 ↑
                 </span>
               )}
             </div>
@@ -195,8 +195,8 @@ export default function ResultClient({
             </div>
             {levelAfter.nextLevel && (
               <div className="flex justify-between mt-1.5">
-                <span className="text-white/20 text-[11px]">{levelAfter.xp.toLocaleString()} XP</span>
-                <span className="text-white/15 text-[11px]">Lv.{levelAfter.nextLevel.level} → {levelAfter.nextLevel.minXP.toLocaleString()} XP</span>
+                <span className="text-white/70 text-[11px]">{levelAfter.xp.toLocaleString()}점</span>
+                <span className="text-white/70 text-[11px]">다음 레벨 {levelAfter.nextLevel.level} · {levelAfter.nextLevel.minXP.toLocaleString()}점</span>
               </div>
             )}
           </div>
@@ -249,7 +249,7 @@ export default function ResultClient({
             </Link>
             <Link
               href="/dashboard"
-              className="block text-center text-white/30 hover:text-white/70 text-sm font-bold tracking-widest uppercase py-3 transition-colors"
+              className="block text-center text-white/80 hover:text-white text-sm font-bold tracking-widest uppercase py-3 transition-colors"
             >
               스테이지 선택 →
             </Link>
