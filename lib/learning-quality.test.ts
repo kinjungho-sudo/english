@@ -14,6 +14,7 @@ import { join } from 'node:path'
 import { getPortraitUrl, getSceneUrl, PORTRAIT_GESTURES, SCENARIO_SLUG } from './assets'
 import { reactionForAnswer, reactionForHint, reactionForLine, reactionForWaiting } from './npc-reaction'
 import { STATIC_SCENARIOS, STATIC_STEPS, getStaticSteps } from './scenarios/data'
+import { LISTEN_CHOICES, listenChoiceIssues } from './listen-choices'
 
 const passport = getStaticSteps('22222222-2222-2222-2222-222222222222').find(step => step.step_order === 2)!
 
@@ -779,5 +780,33 @@ test('all 54 scenarios keep 680 steps and a portrait for every gesture', () => {
     const file = join(process.cwd(), 'public', url)
     assert.equal(existsSync(file), true, url)
     assert.ok(statSync(file).size <= 200_000, `${url} is ${statSync(file).size} bytes`)
+  }
+})
+
+test('listening choices reject easy or ambiguous wrong answers', () => {
+  const bad = listenChoiceIssues({
+    prompt: 'What can I get started for you today?',
+    answer: '음료를 주문해 달라는 말입니다.',
+    distractors: ['네', '비행기 표를 보여 달라는 말입니다.'],
+  })
+  assert.ok(bad.some(issue => issue.includes('길이')))
+  assert.ok(bad.some(issue => issue.includes('주제')))
+
+  const ambiguous = listenChoiceIssues({
+    prompt: 'What can I get started for you today?',
+    answer: '음료를 주문해 달라는 말입니다.',
+    distractors: ['음료를 주문해 달라는 말입니다.', '음료를 주문해 달라는 말이에요.'],
+  })
+  assert.ok(ambiguous.some(issue => issue.includes('같') || issue.includes('애매')))
+
+  const good = listenChoiceIssues({
+    prompt: 'What can I get started for you today?',
+    answer: '음료를 주문해 달라는 말입니다.',
+    distractors: ['음료 대신 디저트를 주문해 달라는 말입니다.', '주문한 음료를 다시 만들어 달라는 말입니다.'],
+  })
+  assert.deepEqual(good, [])
+
+  for (const item of LISTEN_CHOICES) {
+    assert.deepEqual(listenChoiceIssues(item), [], item.prompt)
   }
 })
