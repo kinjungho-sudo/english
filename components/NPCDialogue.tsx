@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { speakEnglish } from '@/lib/speech'
 import { readTranslation } from '@/lib/translate-response'
+import { fetchWithTimeout } from '@/lib/fetch-timeout'
 
 type Props = {
   npcName: string
@@ -102,11 +103,11 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
     if (korean) { setShowKorean(true); return }
     setTranslateState('loading')
     try {
-      const res = await fetch('/api/translate', {
+      const res = await fetchWithTimeout('/api/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: line }),
-      })
+      }, 5000)
       const translation = await readTranslation(res)
       if (!res.ok || !translation) {
         setTranslateState('error')
@@ -144,11 +145,11 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
     const key = cacheKey(spokenText, npcName)
     if (audioCache.has(key)) { prefetchDoneRef.current = true; return }
     setTtsLoading(true)
-    fetch('/api/tts', {
+    fetchWithTimeout('/api/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: spokenText, npcName }),
-    })
+    }, 4000)
       .then(r => {
         if (r.status === 204 || !r.ok) throw new Error('TTS fallback')
         return r.blob()
@@ -212,11 +213,11 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
       // Cache miss after prefetch (prefetch may have failed) — fetch synchronously
       setTtsLoading(true)
       try {
-        const res = await fetch('/api/tts', {
+        const res = await fetchWithTimeout('/api/tts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: spokenText, npcName }),
-        })
+        }, 4000)
         if (res.status === 204 || !res.ok) throw new Error('TTS fallback')
         const blob = await res.blob()
         blobUrl = URL.createObjectURL(blob)
