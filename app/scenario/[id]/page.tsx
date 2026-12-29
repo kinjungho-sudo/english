@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import GameScene from './GameScene'
 import { hasSupabaseConfig, LOCAL_GUEST_ID, LOCAL_GUEST_NAME } from '@/lib/config'
-import { getStaticScenario, getStaticSteps, resolveDialogueSteps } from '@/lib/scenarios/data'
+import { getStaticScenario, getStaticSteps, resolveDialogueSteps, SCENARIO_KO } from '@/lib/scenarios/data'
 
 export default async function ScenarioPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -20,6 +20,8 @@ export default async function ScenarioPage({ params }: { params: Promise<{ id: s
         characterName={LOCAL_GUEST_NAME}
         avatarEmoji="🧑‍💼"
         difficulty="normal"
+        koreanName={SCENARIO_KO[id]?.name}
+        koreanLocation={SCENARIO_KO[id]?.location}
       />
     )
   }
@@ -55,6 +57,8 @@ export default async function ScenarioPage({ params }: { params: Promise<{ id: s
       characterName={profile?.character_name ?? ''}
       avatarEmoji={profile?.avatar_emoji ?? '🧑‍💼'}
       difficulty={profile?.difficulty ?? 'normal'}
+      koreanName={SCENARIO_KO[id]?.name}
+      koreanLocation={SCENARIO_KO[id]?.location}
     />
   )
 }

@@ -1,14 +1,14 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import NPCDialogue from '@/components/NPCDialogue'
 import NpcPresence from '@/components/NpcPresence'
 import UserInput from '@/components/UserInput'
-import GameTutorial from '@/components/GameTutorial'
 import { getSceneUrl, getCharacterUrl } from '@/lib/assets'
-import { SCENARIO_KO, type Scenario, type DialogueStep } from '@/lib/scenarios/data'
+import type { Scenario, DialogueStep } from '@/lib/scenarios/data'
 import type { Expression } from '@/lib/assets'
 import type { ChatMessage } from '@/app/api/chat/route'
 import { sfxForScore, sfxAdvance, sfxWarmup } from '@/lib/sfx'
@@ -24,208 +24,11 @@ import { recordCompletedScenario, recordSpokenSentence } from '@/lib/local-daily
 import { recordFirstAttempt, recordHintUse } from '@/lib/local-stats'
 import SpeakCompare from '@/components/SpeakCompare'
 import { reactionForAnswer, reactionForHint, reactionForLine, reactionForWaiting, type NpcReaction } from '@/lib/npc-reaction'
-import { readTranslation } from '@/lib/translate-response'
 import { fetchWithTimeout } from '@/lib/fetch-timeout'
 import { evaluateLocally } from '@/lib/local-eval'
 
-/* ─── 대화 히스토리 패널 ─── */
-type HistoryEntry = ChatMessage & { translation?: string; translating?: boolean }
-
-function HistoryPanel({
-  history,
-  npcName,
-  onClose,
-}: {
-  history: HistoryEntry[]
-  npcName: string
-  onClose: () => void
-}) {
-  const [entries, setEntries] = useState<HistoryEntry[]>(history)
-  const bottomRef = useRef<HTMLDivElement>(null)
-  const closeRef = useRef<HTMLButtonElement>(null)
-
-  // 외부 history 변경 시 동기화
-  useEffect(() => {
-    setEntries(history)
-  }, [history])
-
-  // 새 메시지 추가 시 스크롤
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [entries.length])
-
-  useEffect(() => {
-    closeRef.current?.focus()
-  }, [])
-
-  async function translate(idx: number) {
-    const entry = entries[idx]
-    if (entry.translation || entry.translating) return
-    setEntries(prev => prev.map((e, i) => i === idx ? { ...e, translating: true } : e))
-    try {
-      const res = await fetchWithTimeout('/api/translate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: entry.content }),
-      }, 5000)
-      const translation = await readTranslation(res)
-      setEntries(prev => prev.map((e, i) => i === idx ? { ...e, translation: translation || e.translation, translating: false } : e))
-    } catch {
-      setEntries(prev => prev.map((e, i) => i === idx ? { ...e, translating: false } : e))
-    }
-  }
-
-  return (
-    <div
-      className="absolute inset-0 z-40 flex flex-col animate-fade-in-up"
-      style={{ background: 'rgba(5,8,20,0.98)', backdropFilter: 'blur(16px)' }}
-      role="dialog"
-      aria-modal="true"
-      aria-label="대화 기록"
-    >
-      {/* 헤더 */}
-      <div
-        className="shrink-0 flex items-center justify-between px-5 py-4 border-b"
-        style={{ borderColor: 'rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.02)' }}
-      >
-        <div className="flex items-center gap-3">
-          <div
-            className="w-8 h-8 rounded-xl flex items-center justify-center text-base"
-            style={{ background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.2)' }}
-          >
-            💬
-          </div>
-          <div>
-            <p className="text-white/90 font-black text-sm tracking-wide">대화 기록</p>
-            <p className="text-white/80 text-[11px] mt-0.5">말풍선을 탭하면 한국어 번역</p>
-          </div>
-        </div>
-        <button
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          aria-label="대화 기록 닫기"
-          className="hit-44 w-8 h-8 rounded-xl flex items-center justify-center transition-all hover:bg-white/8"
-          style={{ color: 'rgba(255,255,255,0.82)' }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
-
-      {/* 메시지 목록 */}
-      <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
-        {entries.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full gap-3">
-            <span className="text-4xl opacity-20">💬</span>
-            <p className="text-white/80 text-sm">아직 대화 기록이 없어요</p>
-          </div>
-        ) : (
-          entries.map((entry, idx) => {
-            const isUser = entry.role === 'user'
-            return (
-              <div key={idx} className={`flex gap-2.5 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
-                {/* 아바타 */}
-                <div
-                  className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black mt-0.5"
-                  style={isUser ? {
-                    background: 'rgba(245,158,11,0.2)',
-                    border: '1px solid rgba(245,158,11,0.35)',
-                    color: '#fbbf24',
-                  } : {
-                    background: 'rgba(148,163,184,0.12)',
-                    border: '1px solid rgba(148,163,184,0.2)',
-                    color: 'rgba(148,163,184,0.8)',
-                  }}
-                >
-                  {isUser ? 'ME' : npcName.slice(0, 1)}
-                </div>
-
-                <div className={`flex flex-col gap-1 max-w-[80%] ${isUser ? 'items-end' : 'items-start'}`}>
-                  {/* 발화자 이름 */}
-                  <span
-                    className="text-[10px] font-bold tracking-wider px-1"
-                    style={{ color: isUser ? 'rgba(251,191,36,0.45)' : 'rgba(148,163,184,0.45)' }}
-                  >
-                    {isUser ? '나' : npcName}
-                  </span>
-
-                  {/* 말풍선 */}
-                  <button
-                    onClick={() => translate(idx)}
-                    className={`text-left rounded-2xl px-4 py-3 transition-all active:scale-[0.98] ${
-                      isUser ? 'rounded-tr-sm' : 'rounded-tl-sm'
-                    }`}
-                    style={isUser ? {
-                      background: 'linear-gradient(135deg, rgba(245,158,11,0.18), rgba(245,158,11,0.1))',
-                      border: '1px solid rgba(245,158,11,0.28)',
-                    } : {
-                      background: 'rgba(255,255,255,0.07)',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                    }}
-                  >
-                    <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.9)' }}>
-                      {entry.content}
-                    </p>
-
-                    {/* 번역 로딩 */}
-                    {entry.translating && (
-                      <p className="text-[11px] mt-2 flex items-center gap-1.5"
-                        style={{ color: isUser ? 'rgba(251,191,36,0.5)' : 'rgba(148,163,184,0.5)' }}>
-                        <span className="inline-flex gap-0.5">
-                          <span className="animate-bounce" style={{ animationDelay: '0ms' }}>·</span>
-                          <span className="animate-bounce" style={{ animationDelay: '120ms' }}>·</span>
-                          <span className="animate-bounce" style={{ animationDelay: '240ms' }}>·</span>
-                        </span>
-                        번역 중
-                      </p>
-                    )}
-
-                    {/* 번역 결과 */}
-                    {entry.translation && (
-                      <p
-                        className="text-[12px] mt-2 pt-2 border-t leading-relaxed"
-                        style={{
-                          color: isUser ? 'rgba(251,191,36,0.75)' : 'rgba(148,163,184,0.75)',
-                          borderColor: isUser ? 'rgba(245,158,11,0.18)' : 'rgba(255,255,255,0.08)',
-                        }}
-                      >
-                        🇰🇷 {entry.translation}
-                      </p>
-                    )}
-
-                    {/* 탭 유도 — 번역 전 */}
-                    {!entry.translation && !entry.translating && (
-                      <p
-                        className="text-[10px] mt-1.5"
-                        style={{ color: isUser ? 'rgba(251,191,36,0.22)' : 'rgba(148,163,184,0.22)' }}
-                      >
-                        탭하여 번역
-                      </p>
-                    )}
-                  </button>
-                  {!isUser && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void speakEnglish(entry.content, { npcName })
-                      }}
-                      className="hit-44 text-[10px] text-white/80 hover:text-white px-1"
-                    >
-                      다시 듣기
-                    </button>
-                  )}
-                </div>
-              </div>
-            )
-          })
-        )}
-        <div ref={bottomRef} />
-      </div>
-    </div>
-  )
-}
+const HistoryPanel = dynamic(() => import('@/components/HistoryPanel'))
+const GameTutorial = dynamic(() => import('@/components/GameTutorial'))
 
 type Props = {
   scenario: Scenario
@@ -235,6 +38,8 @@ type Props = {
   characterName?: string
   avatarEmoji?: string
   difficulty?: string
+  koreanName?: string
+  koreanLocation?: string
 }
 
 
@@ -331,7 +136,7 @@ function resultJudgment(goalAchieved: boolean, aiScore: number | null): string {
   return '아직 잘 안 통했어요'
 }
 
-export default function GameScene({ scenario, steps, userId, mistakeStepIds, characterName, avatarEmoji, difficulty: initialDifficulty = 'normal' }: Props) {
+export default function GameScene({ scenario, steps, userId, mistakeStepIds, characterName, avatarEmoji, difficulty: initialDifficulty = 'normal', koreanName, koreanLocation }: Props) {
   void userId
   const router = useRouter()
   const { muted, toggle: toggleMute } = useMute()
@@ -752,8 +557,9 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                     fill
                     className="object-cover object-top"
                     onError={() => setSceneError(true)}
-                    sizes="100vw"
+                    sizes="(max-width: 639px) 100vw, 420px"
                     preload
+                    decoding="async"
                   />
                   <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.2) 30%, rgba(0,0,0,0.75) 65%, rgba(0,0,0,0.97) 100%)' }} />
                 </>
@@ -780,13 +586,13 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
             <div className="relative shrink-0 px-5 pb-8 space-y-4 animate-fade-in-up" style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}>
               {/* 위치 레이블 */}
               <p className="text-[12px] font-bold tracking-wide" style={{ color: 'rgba(245,158,11,0.78)' }}>
-                {SCENARIO_KO[scenario.id]?.location ?? scenario.location}
+                {koreanLocation ?? scenario.location}
               </p>
 
               {/* 시나리오 이름 */}
               <div>
                 <h1 className="text-3xl font-black text-white leading-tight" style={{ letterSpacing: '-0.03em' }}>
-                  {scenario.thumbnail} {SCENARIO_KO[scenario.id]?.name ?? scenario.name}
+                  {scenario.thumbnail} {koreanName ?? scenario.name}
                 </h1>
                 <p className="mt-1 text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>{scenario.name}</p>
                 <p className="mt-2 text-sm" style={{ color: 'rgba(255,255,255,0.78)', lineHeight: '1.6' }}>
@@ -870,8 +676,9 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                 fill
                 className="object-cover object-top"
                 onError={() => setSceneError(true)}
-                sizes="100vw"
+                sizes="(max-width: 639px) 100vw, 420px"
                 preload
+                decoding="async"
               />
               <div className="absolute inset-x-0 top-0 h-32"
                 style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.65), transparent)' }} />
@@ -887,6 +694,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                   alt={scenario.npc_name}
                   width={200}
                   height={320}
+                  sizes="200px"
                   className="object-contain drop-shadow-2xl opacity-70"
                   onError={() => setCharError(true)}
                 />

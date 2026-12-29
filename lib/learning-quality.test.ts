@@ -1037,6 +1037,7 @@ test('dialogue, shadowing, and result screens expose screen-reader labels', () =
   const dialogue = readFileSync(join(process.cwd(), 'components/NPCDialogue.tsx'), 'utf8')
   const input = readFileSync(join(process.cwd(), 'components/UserInput.tsx'), 'utf8')
   const scene = readFileSync(join(process.cwd(), 'app/scenario/[id]/GameScene.tsx'), 'utf8')
+  const history = readFileSync(join(process.cwd(), 'components/HistoryPanel.tsx'), 'utf8')
   const result = readFileSync(join(process.cwd(), 'components/ResultClient.tsx'), 'utf8')
   const drill = readFileSync(join(process.cwd(), 'components/ReviewDrill.tsx'), 'utf8')
 
@@ -1049,7 +1050,7 @@ test('dialogue, shadowing, and result screens expose screen-reader labels', () =
   assert.match(scene, /aria-labelledby="turn-result-heading"/)
   assert.match(scene, /resultCardRef\.current\?\.focus\(\)/)
   assert.match(scene, /aria-label=\{easierShadow \? '핵심 표현만 따라 적어 보세요' : '모범 문장을 글자로 따라 적어 보세요'\}/)
-  assert.match(scene, /aria-label="대화 기록 닫기"/)
+  assert.match(history, /aria-label="대화 기록 닫기"/)
   assert.match(scene, /role="alert"/)
   assert.match(result, /aria-live="polite"/)
   assert.match(result, /headingRef\.current\?\.focus\(\)/)

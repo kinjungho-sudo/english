@@ -107,7 +107,7 @@ export function getPortraitUrl(npcName: string, gesture: string): string | null 
   const npcSlug = NPC_SLUG[npcName]
   if (!npcSlug) return null
   const pose = (PORTRAIT_GESTURES as readonly string[]).includes(gesture) ? gesture : 'listen'
-  return `/assets/portraits/${npcSlug}/${pose}.jpg`
+  return `/assets/portraits/${npcSlug}/${pose}.webp`
 }
 
 /**
