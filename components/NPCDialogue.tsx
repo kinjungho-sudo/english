@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { speakEnglish } from '@/lib/speech'
+import { readTranslation } from '@/lib/translate-response'
 
 type Props = {
   npcName: string
@@ -106,15 +107,15 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: line }),
       })
-      const data = await res.json()
-      if (!res.ok || !data.translation) {
+      const translation = await readTranslation(res)
+      if (!res.ok || !translation) {
         setTranslateState('error')
         if (silent) return
         setKorean('번역을 불러오지 못했어요. 대화는 그대로 이어갈 수 있어요.')
         setShowKorean(true)
         return
       }
-      setKorean(data.translation)
+      setKorean(translation)
       setTranslateState('done')
       setShowKorean(true)
     } catch {

@@ -23,6 +23,7 @@ import { clearLocalSession, readLocalSession, writeLocalSession } from '@/lib/lo
 import { recordCompletedScenario, recordSpokenSentence } from '@/lib/local-daily'
 import SpeakCompare from '@/components/SpeakCompare'
 import { reactionForAnswer, reactionForHint, reactionForLine, reactionForWaiting, type NpcReaction } from '@/lib/npc-reaction'
+import { readTranslation } from '@/lib/translate-response'
 
 /* ─── 대화 히스토리 패널 ─── */
 type HistoryEntry = ChatMessage & { translation?: string; translating?: boolean }
@@ -59,8 +60,8 @@ function HistoryPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: entry.content }),
       })
-      const { translation } = await res.json()
-      setEntries(prev => prev.map((e, i) => i === idx ? { ...e, translation, translating: false } : e))
+      const translation = await readTranslation(res)
+      setEntries(prev => prev.map((e, i) => i === idx ? { ...e, translation: translation || e.translation, translating: false } : e))
     } catch {
       setEntries(prev => prev.map((e, i) => i === idx ? { ...e, translating: false } : e))
     }

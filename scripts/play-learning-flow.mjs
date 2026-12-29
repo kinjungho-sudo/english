@@ -16,7 +16,10 @@ process.stdout.write(JSON.stringify(rows))
 const difficulties = ['easy', 'normal', 'hard']
 
 function pick(band) {
-  return scenarios.filter(scenario => scenario.band === band).slice(0, 3)
+  const items = scenarios.filter(scenario => scenario.band === band)
+  if (process.env.PLAY_SET === 'remaining') return items.slice(3)
+  if (process.env.PLAY_SET === 'all') return items
+  return items.slice(0, 3)
 }
 
 async function waitFor(page, check, label, timeout = 20000) {
