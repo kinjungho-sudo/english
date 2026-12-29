@@ -52,6 +52,11 @@ function voiceGender(voice: VoiceChoice): 'female' | 'male' | 'unknown' {
   return 'unknown'
 }
 
+export async function hasEnglishVoice() {
+  const voices = await loadVoices()
+  return Boolean(pickEnglishVoice(voices))
+}
+
 export function pickEnglishVoice(voices: VoiceChoice[], npcName?: string) {
   const english = voices.filter(isEnglishVoice)
   if (!english.length) return null

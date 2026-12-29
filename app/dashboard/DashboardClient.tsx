@@ -14,6 +14,7 @@ import type { User } from '@supabase/supabase-js'
 import { hasSupabaseConfig } from '@/lib/config'
 import { readLocalProgress } from '@/lib/local-progress'
 import { readMasteredLocalMistakes, readReviewQueue } from '@/lib/local-mistakes'
+import { nameInitial, readHideEnglish, writeHideEnglish } from '@/lib/hide-english'
 import { emptyDaily, pickTodayScenario, readLocalDaily, type LocalDaily } from '@/lib/local-daily'
 import { clearAppCache } from '@/lib/clear-app-cache'
 const ReviewDrill = dynamic(() => import('@/components/ReviewDrill'))
@@ -38,7 +39,6 @@ const DIFFICULTIES = [
   { key: 'hard',   label: '어려움', desc: '도움 없이 혼자 해결',          color: '#f87171', bg: 'rgba(248,113,113,0.12)', border: 'rgba(248,113,113,0.35)' },
 ]
 
-const AVATARS = ['🧑‍💼', '👩‍✈️', '🧑‍🍳', '🧝', '🦸', '🧙', '👨‍🎓', '🧑‍🚀']
 
 // Accent colors match .dialogue-nameplate-* in globals.css
 const NPC_CARD_THEME: Record<string, { bg: string; border: string; accent: string }> = {
@@ -69,7 +69,8 @@ export default function DashboardClient({ user, characterName: initialCharacterN
 
   // Settings state (mirrors profile)
   const [characterName, setCharacterName] = useState(initialCharacterName)
-  const [avatarEmoji, setAvatarEmoji] = useState(initialAvatarEmoji)
+  const [hideEnglish, setHideEnglish] = useState(false)
+  void initialAvatarEmoji
   const [difficulty, setDifficulty] = useState(initialDifficulty)
   const [ttsAutoplay, setTtsAutoplay] = useState(initialTts)
   const [hintEnabled, setHintEnabled] = useState(initialHint)
@@ -90,6 +91,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
       setStreak(readLocalDaily().streak)
       setActiveDates(readLocalDaily().activityDates)
     }
+    setHideEnglish(readHideEnglish())
   }, [localPlay])
 
   useEffect(() => {
@@ -130,10 +132,6 @@ export default function DashboardClient({ user, characterName: initialCharacterN
     router.refresh()
   }
 
-  async function handleAvatarChange(emoji: string) {
-    setAvatarEmoji(emoji)
-    await saveProfile({ avatar_emoji: emoji })
-  }
 
   async function handleDifficultyChange(d: string) {
     setDifficulty(d)
@@ -223,7 +221,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
               }}
             >
               <div className="relative">
-                <span className="text-xl leading-none">{avatarEmoji}</span>
+                <span className="text-sm font-black leading-none">{nameInitial(characterName)}</span>
                 <span
                   className="absolute -bottom-0.5 -right-0.5 w-4 h-4 flex items-center justify-center rounded-full font-black leading-none"
                   style={{ background: '#f59e0b', color: '#000', fontSize: '9px' }}
@@ -300,12 +298,6 @@ export default function DashboardClient({ user, characterName: initialCharacterN
 
                   {/* 아바타 + 이름 */}
                   <div className="flex items-center gap-3 mb-3">
-                    <div
-                      className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0"
-                      style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)' }}
-                    >
-                      {avatarEmoji}
-                    </div>
                     {editingName ? (
                       <div className="flex items-center gap-2 flex-1">
                         <input
@@ -328,24 +320,6 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                     )}
                   </div>
 
-                  {/* 아바타 선택 */}
-                  <div className="grid grid-cols-8 gap-1.5">
-                    {AVATARS.map(emoji => (
-                      <button
-                        key={emoji}
-                        onClick={() => handleAvatarChange(emoji)}
-                        disabled={saving}
-                        className="hit-44 aspect-square rounded-xl text-xl flex items-center justify-center transition-all"
-                        style={{
-                          background: avatarEmoji === emoji ? 'rgba(245,158,11,0.15)' : 'rgba(255,255,255,0.04)',
-                          border: `1px solid ${avatarEmoji === emoji ? 'rgba(245,158,11,0.4)' : 'rgba(255,255,255,0.06)'}`,
-                          transform: avatarEmoji === emoji ? 'scale(1.1)' : undefined,
-                        }}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
                 </section>
 
                 {/* ── 난이도 ── */}
@@ -421,6 +395,35 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                         </button>
                       </div>
                     ))}
+                    <div
+                      className="flex items-center justify-between px-4 py-3.5"
+                      style={{ borderTop: '1px solid rgba(255,255,255,0.05)', background: 'rgba(255,255,255,0.02)' }}
+                    >
+                      <div>
+                        <p className="text-sm font-medium" style={{ color: 'rgba(255,255,255,0.8)' }}>영어 자막 숨기기</p>
+                        <p className="text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,0.78)' }}>먼저 듣고, 영어 문장은 나중에 보기</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !hideEnglish
+                          setHideEnglish(next)
+                          writeHideEnglish(next)
+                        }}
+                        className="hit-44 relative shrink-0 ml-4 transition-all"
+                        style={{
+                          width: '44px', height: '24px',
+                          borderRadius: '12px',
+                          background: hideEnglish ? '#f59e0b' : 'rgba(255,255,255,0.1)',
+                        }}
+                        aria-pressed={hideEnglish}
+                      >
+                        <div
+                          className="absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all"
+                          style={{ left: hideEnglish ? '22px' : '2px' }}
+                        />
+                      </button>
+                    </div>
                   </div>
                 </section>
 

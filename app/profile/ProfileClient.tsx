@@ -35,7 +35,6 @@ type Props = {
   localPlay?: boolean
 }
 
-const AVATARS = ['🧑‍💼', '👩‍✈️', '🧑‍🍳', '🧝', '🦸', '🧙', '👨‍🎓', '🧑‍🚀']
 
 const DIFFICULTIES = [
   { key: 'easy',   label: '쉬움',   desc: '정답이 보임 · 따라 말하기',  color: 'text-green-400',  border: 'border-green-600/40', bg: 'bg-green-900/20' },
@@ -50,7 +49,6 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
   const { muted, setMuted } = useMute()
 
   const [characterName, setCharacterName] = useState(profile.character_name)
-  const [avatarEmoji, setAvatarEmoji] = useState(profile.avatar_emoji)
   const [difficulty, setDifficulty] = useState(profile.difficulty)
   const [ttsAutoplay, setTtsAutoplay] = useState(profile.tts_autoplay)
   const [hintEnabled, setHintEnabled] = useState(profile.hint_enabled)
@@ -107,10 +105,6 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
     router.refresh()
   }
 
-  async function handleAvatarChange(emoji: string) {
-    setAvatarEmoji(emoji)
-    await saveProfile({ avatar_emoji: emoji })
-  }
 
   async function handleDifficultyChange(d: string) {
     setDifficulty(d)
@@ -157,17 +151,6 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
             }}
           >
             <div className="flex items-center gap-4">
-              {/* 아바타 */}
-              <div
-                className="w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shrink-0"
-                style={{
-                  background: 'radial-gradient(circle, rgba(168,85,247,0.15), rgba(0,0,0,0.5))',
-                  border: '1.5px solid rgba(168,85,247,0.25)',
-                }}
-              >
-                {avatarEmoji}
-              </div>
-
               <div className="flex-1 min-w-0">
                 {editingName ? (
                   <div className="flex items-center gap-2">
@@ -198,22 +181,6 @@ export default function ProfileClient({ user, profile, progress, mastered, unmas
               )}
             </div>
 
-            {/* 아바타 선택 */}
-            <div className="mt-4 grid grid-cols-8 gap-1.5">
-              {AVATARS.map(emoji => (
-                <button
-                  key={emoji}
-                  onClick={() => handleAvatarChange(emoji)}
-                  className={`aspect-square rounded-xl text-xl flex items-center justify-center transition-all ${
-                    avatarEmoji === emoji
-                      ? 'bg-purple-600/30 border border-purple-500/50 scale-110'
-                      : 'bg-white/5 border border-white/5 hover:bg-white/10 hover:scale-105'
-                  }`}
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
 
             {/* XP 바 */}
             <div className="mt-4">

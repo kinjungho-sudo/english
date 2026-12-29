@@ -16,6 +16,7 @@ import { useMute } from '@/lib/useMute'
 import { readLocalProgress, writeLocalProgress } from '@/lib/local-progress'
 import { hasSupabaseConfig } from '@/lib/config'
 import { markLocalMistakeMastered, readReviewQueue, saveLocalMistake } from '@/lib/local-mistakes'
+import { readHideEnglish } from '@/lib/hide-english'
 import { compareSpeech, keyShadowPhrase } from '@/lib/speak-feedback'
 import { speakEnglish } from '@/lib/speech'
 import { pickKeyExpressions } from '@/lib/key-expressions'
@@ -141,6 +142,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   const router = useRouter()
   const { muted, toggle: toggleMute } = useMute()
   const [difficulty, setDifficulty] = useState(initialDifficulty)
+  const [hideEnglish, setHideEnglish] = useState(false)
 
   useEffect(() => {
     // 로그인 없이 처음 들어온 사람은 따라 말할 문장이 보이는 쉬운 기본값으로 시작한다.
@@ -159,6 +161,12 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
       setDifficulty('easy')
     }
   }, [initialDifficulty])
+
+  useEffect(() => {
+    // 자막 숨기기는 이 기기에만 저장한다.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHideEnglish(readHideEnglish())
+  }, [])
 
   const [reviewIds, setReviewIds] = useState(mistakeStepIds)
   const [reviewOrder, setReviewOrder] = useState<string[]>([])
@@ -887,6 +895,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               autoSpeak={npcReady}
               difficulty={difficulty}
               reactionLabel={reaction.label}
+              hideEnglish={hideEnglish}
             />
           ) : (
             <NPCDialogue
@@ -899,6 +908,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
               difficulty={difficulty}
               showControls={!showResult}
               reactionLabel={reaction.label}
+              hideEnglish={hideEnglish}
             />
           )}
 

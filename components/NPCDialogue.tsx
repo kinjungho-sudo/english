@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef, useCallback } from 'react'
-import { speakEnglish } from '@/lib/speech'
+import { hasEnglishVoice, speakEnglish } from '@/lib/speech'
 import { readTranslation } from '@/lib/translate-response'
 import { fetchWithTimeout } from '@/lib/fetch-timeout'
 
@@ -16,6 +16,7 @@ type Props = {
   difficulty?: string
   showControls?: boolean
   reactionLabel?: string
+  hideEnglish?: boolean
 }
 
 type TranslateState = 'idle' | 'loading' | 'done' | 'error'
@@ -63,7 +64,7 @@ function setCached(key: string, url: string) {
   audioCache.set(key, url)
 }
 
-export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTranslate = false, muted = false, autoSpeak = true, difficulty, showControls = true, reactionLabel }: Props) {
+export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTranslate = false, muted = false, autoSpeak = true, difficulty, showControls = true, reactionLabel, hideEnglish = false }: Props) {
   const [displayed, setDisplayed] = useState('')
   const [done, setDone] = useState(false)
   const [rate, setRate] = useState(1.0)
@@ -75,6 +76,10 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
   const [ttsLoading, setTtsLoading] = useState(false)
   const [speedOpen, setSpeedOpen] = useState(false)
   const [speaking, setSpeaking] = useState(false)
+  const [englishVoice, setEnglishVoice] = useState(false)
+  const [heardEnglish, setHeardEnglish] = useState(false)
+  const [subtitleOpen, setSubtitleOpen] = useState(false)
+  const hideSubtitle = hideEnglish && englishVoice && !muted && !subtitleOpen
   const [activeWord, setActiveWord] = useState<number | null>(null)
   const highlightTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const highlightStopRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -244,6 +249,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
     }
     audio.onended = () => {
       stopHighlight()
+      setHeardEnglish(true)
       onTTSEnd?.()
     }
     audio.onerror = () => {
@@ -274,6 +280,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
       },
       onend: () => {
         stopHighlight()
+        setHeardEnglish(true)
         onTTSEnd?.()
       },
       onerror: () => {
@@ -301,6 +308,17 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
   useEffect(() => {
     if (done && autoSpeak) speakRef.current()
   }, [done, autoSpeak])
+
+  useEffect(() => {
+    let alive = true
+    void hasEnglishVoice().then(ok => { if (alive) setEnglishVoice(ok) })
+    return () => { alive = false }
+  }, [])
+
+  useEffect(() => {
+    setHeardEnglish(false)
+    setSubtitleOpen(false)
+  }, [line])
 
   // 음소거 상태가 켜지면 재생 중인 오디오 즉시 정지
   useEffect(() => {
@@ -333,7 +351,9 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
     }
   }, [stopHighlight])
 
-  const announcedLine = done ? `${npcName}: ${spokenText}` : ''
+  const announcedLine = hideSubtitle
+    ? `${npcName}: 먼저 들어 보세요`
+    : done ? `${npcName}: ${spokenText}` : ''
 
   return (
     <div
@@ -363,8 +383,17 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
 
       {/* 대사 텍스트 */}
       <div className="px-4 pt-3 pb-1">
-        <p className="text-white/92 text-[15px] leading-[1.7] min-h-[2.8rem]" lang="en" aria-hidden={!done}>
-          {done && speaking
+        <p
+          className="text-white/92 text-[15px] leading-[1.7] min-h-[2.8rem]"
+          lang={hideSubtitle ? 'ko' : 'en'}
+          aria-hidden={!done && !hideSubtitle}
+          onClick={() => {
+            if (hideEnglish && englishVoice && !muted && heardEnglish) setSubtitleOpen(true)
+          }}
+        >
+          {hideSubtitle
+            ? '먼저 들어 보세요'
+            : done && speaking
             ? spokenText.split(/(\s+)/).map((part, i, all) => {
                 if (!part.trim()) return <span key={i}>{part}</span>
                 const wordIndex = all.slice(0, i).filter(token => token.trim()).length
@@ -375,7 +404,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
                 )
               })
             : displayed}
-          {!done && (
+          {!done && !hideSubtitle && (
             <span className="animate-cursor inline-block w-[2px] h-4 bg-white/70 ml-0.5 align-middle" aria-hidden="true" />
           )}
         </p>
