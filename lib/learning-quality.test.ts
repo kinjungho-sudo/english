@@ -404,6 +404,33 @@ function fillHintAnswer(text: string) {
   return text.replace('[이름]', 'Kim').replace('___', 'Kim')
 }
 
+test('phone steps accept a spoken number, and other steps still reject a bare number', () => {
+  const steps = [
+    ['cccccccc-cccc-cccc-cccc-cccccccccccc', 8],
+    ['12121212-1212-1212-1212-121212121212', 6],
+    ['16161616-1616-1616-1616-161616161616', 5],
+    ['20202020-2020-2020-2020-202020202020', 5],
+    ['50505050-5050-5050-5050-505050505050', 5],
+  ] as const
+
+  for (const [scenarioId, stepOrder] of steps) {
+    const scenario = STATIC_SCENARIOS.find(item => item.id === scenarioId)!
+    assert.equal(evalStatic(scenarioId, stepOrder, '212-555-0199', scenario.npc_name).goalAchieved, true)
+    assert.equal(evalStatic(scenarioId, stepOrder, "It's 010 9876 5432", scenario.npc_name).goalAchieved, true)
+    assert.equal(evalStatic(scenarioId, stepOrder, 'My number is 646-555-0199.', scenario.npc_name).goalAchieved, true)
+    assert.equal(evalStatic(scenarioId, stepOrder, 'I like pizza today', scenario.npc_name).goalAchieved, false)
+    assert.equal(evalStatic(scenarioId, stepOrder, '전화번호는 010-1234-5678입니다', scenario.npc_name).goalAchieved, false)
+  }
+
+  assert.equal(evalStatic('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 2, '212-555-0199', 'EMMA').goalAchieved, false)
+  assert.equal(evalStatic('11111111-1111-1111-1111-111111111111', 1, '212-555-0199', 'SARAH').goalAchieved, false)
+  assert.equal(evalStatic('22222222-2222-2222-2222-222222222222', 2, '212-555-0199', 'MIKE').goalAchieved, false)
+
+  const marks = markWords('My number is 646-555-0199.', 'My number is 212-555-0148.')
+  assert.equal(marks.some(mark => mark.status !== 'match'), false)
+  assert.equal(marks.some(mark => mark.word === '646' || mark.word === '212'), true)
+})
+
 test('a different phone number still passes, and a bare number is not required to match the sample', () => {
   const steps = [
     ['cccccccc-cccc-cccc-cccc-cccccccccccc', 8],
@@ -421,7 +448,7 @@ test('a different phone number still passes, and a bare number is not required t
     assert.equal(evalStatic(scenarioId, stepOrder, 'My number is 010-9876-5432.', scenario.npc_name).goalAchieved, true)
     assert.equal(evalStatic(scenarioId, stepOrder, 'My number is 212-555-0199.', scenario.npc_name).goalAchieved, true)
     assert.equal(evalStatic(scenarioId, stepOrder, 'My phone number is 646-555-0148.', scenario.npc_name).goalAchieved, true)
-    assert.equal(evalStatic(scenarioId, stepOrder, '212-555-0199', scenario.npc_name).goalAchieved, false)
+    assert.equal(evalStatic(scenarioId, stepOrder, '212-555-0199', scenario.npc_name).goalAchieved, true)
     assert.equal(evalStatic(scenarioId, stepOrder, 'I like pizza today', scenario.npc_name).goalAchieved, false)
   }
 })
