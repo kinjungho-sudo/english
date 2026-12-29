@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import type { LevelInfo } from '@/lib/levels'
 import { useCountUp } from '@/hooks/useCountUp'
-import { readReviewQueue } from '@/lib/local-mistakes'
+import { localReviewStillOpen, readReviewQueue } from '@/lib/local-mistakes'
 import ReviewDrill from '@/components/ReviewDrill'
 
 type Mistake = {
@@ -27,6 +27,19 @@ type Props = {
   levelAfter: LevelInfo
   xpGained: number
   mistakes: Mistake[]
+}
+
+function mergeResultReviews(server: Mistake[], scenarioId: string) {
+  const merged = new Map<string, Mistake>()
+  for (const item of server) {
+    const stepId = item.step_id ?? item.id
+    if (localReviewStillOpen(scenarioId, stepId) === false) continue
+    merged.set(stepId, item)
+  }
+  for (const item of readReviewQueue().filter(entry => entry.scenario_id === scenarioId)) {
+    merged.set(item.step_id, item)
+  }
+  return [...merged.values()].slice(0, 5)
 }
 
 
@@ -61,9 +74,7 @@ export default function ResultClient({
   }
 
   useEffect(() => {
-    const local = readReviewQueue().filter(item => item.scenario_id === scenarioId).slice(0, 5)
-    if (local.length) setReviewMistakes(local)
-    else if (mistakes.length === 0) setReviewMistakes([])
+    setReviewMistakes(mergeResultReviews(mistakes, scenarioId))
   }, [mistakes, scenarioId])
 
   useEffect(() => {
@@ -257,7 +268,7 @@ export default function ResultClient({
             }))}
             onClose={() => {
               setDrillOpen(false)
-              setReviewMistakes(readReviewQueue().filter(entry => entry.scenario_id === scenarioId).slice(0, 5))
+              setReviewMistakes(mergeResultReviews(mistakes, scenarioId))
             }}
           />
         )}

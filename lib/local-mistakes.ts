@@ -61,6 +61,12 @@ export function readReviewQueue(now = new Date()): LocalMistake[] {
   return selectReviewQueue(readAllLocalMistakes(), now)
 }
 
+export function localReviewStillOpen(scenarioId: string, stepId: string, now = new Date()) {
+  const item = readAllLocalMistakes().find(entry => entry.scenario_id === scenarioId && entry.step_id === stepId)
+  if (!item) return null
+  return selectReviewQueue([item], now).length > 0
+}
+
 export function readLocalMistakeStepIds(scenarioId: string, now = new Date()) {
   const ids = readReviewQueue(now)
     .filter(item => item.scenario_id === scenarioId)
