@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
+import dynamic from 'next/dynamic'
 import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { getLevelInfo, calculateXP } from '@/lib/levels'
 import OnboardingModal from '@/components/OnboardingModal'
@@ -14,7 +15,7 @@ import { hasSupabaseConfig } from '@/lib/config'
 import { readLocalProgress } from '@/lib/local-progress'
 import { readReviewQueue } from '@/lib/local-mistakes'
 import { pickTodayScenario, readLocalDaily, type LocalDaily } from '@/lib/local-daily'
-import ReviewDrill from '@/components/ReviewDrill'
+const ReviewDrill = dynamic(() => import('@/components/ReviewDrill'))
 
 type Props = {
   user: User
@@ -52,7 +53,7 @@ const NPC_CARD_THEME: Record<string, { bg: string; border: string; accent: strin
 export default function DashboardClient({ user, characterName: initialCharacterName, avatarEmoji: initialAvatarEmoji, difficulty: initialDifficulty, ttsAutoplay: initialTts, hintEnabled: initialHint, scenarios, progress, unmastered, mastered, localPlay = false }: Props) {
   void user
   const router = useRouter()
-  const supabase = localPlay || !hasSupabaseConfig() ? null : createClient()
+  const remotePlay = !localPlay && hasSupabaseConfig()
 
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
@@ -101,7 +102,9 @@ export default function DashboardClient({ user, characterName: initialCharacterN
 
   async function saveProfile(patch: Record<string, unknown>) {
     setSaving(true)
-    if (supabase) {
+    if (remotePlay) {
+      const { createClient } = await import('@/lib/supabase/client')
+      const supabase = createClient()
       await supabase.from('profiles').update(patch).eq('id', (await supabase.auth.getUser()).data.user!.id)
     }
     setSaving(false)
@@ -135,7 +138,10 @@ export default function DashboardClient({ user, characterName: initialCharacterN
   }
 
   async function signOut() {
-    if (supabase) await supabase.auth.signOut()
+    if (remotePlay) {
+      const { createClient } = await import('@/lib/supabase/client')
+      await createClient().auth.signOut()
+    }
     router.push('/')
     router.refresh()
   }
@@ -501,7 +507,7 @@ export default function DashboardClient({ user, characterName: initialCharacterN
 
           {/* Scenario cards — NPC-themed with CLEAR glow */}
           <div className="space-y-2">
-            {scenarios.map(scenario => {
+            {scenarios.map((scenario, index) => {
               const prog = progressMap[scenario.id]
               const reviewCount = mistakeCountByScenario[scenario.id] ?? 0
               const isCompleted = !!prog?.completed_at
@@ -536,10 +542,13 @@ export default function DashboardClient({ user, characterName: initialCharacterN
                   <div className="flex items-center gap-3 pl-2">
                     {getSceneUrl(scenario.id, 1, 'neutral') ? (
                       <div className="relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-white/10">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <Image
                           src={getSceneUrl(scenario.id, 1, 'neutral')!}
                           alt=""
+                          width={56}
+                          height={56}
+                          sizes="56px"
+                          loading={index < 4 ? 'eager' : 'lazy'}
                           className="w-full h-full object-cover object-top"
                         />
                       </div>

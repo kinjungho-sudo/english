@@ -1,10 +1,7 @@
 import type { Metadata, Viewport } from 'next'
-import { Geist } from 'next/font/google'
 import './globals.css'
 import OfflineNotice from '@/components/OfflineNotice'
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister'
-
-const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
 
 export const metadata: Metadata = {
   title: 'Travel Quest — AI 여행 영어 게임',
@@ -33,7 +30,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko" className={`${geist.variable} h-full`}>
+    <html lang="ko" className="h-full">
       <body className="min-h-full bg-gray-950 text-white antialiased overscroll-none">
         <OfflineNotice />
         <ServiceWorkerRegister />
