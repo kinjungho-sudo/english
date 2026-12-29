@@ -1,4 +1,7 @@
+import { SCENARIO_KEY_EXPRESSIONS } from '@/lib/scenario-goals'
+
 type StepLike = {
+  scenario_id?: string
   natural_expression: string | null
   hint_template: string | null
 }
@@ -9,6 +12,10 @@ function isThinAck(line: string) {
 }
 
 export function pickKeyExpressions(steps: StepLike[], limit = 3) {
+  const scenarioId = steps.find(step => step.scenario_id)?.scenario_id
+  const stored = scenarioId ? SCENARIO_KEY_EXPRESSIONS[scenarioId] : undefined
+  if (stored?.length) return stored.slice(0, limit)
+
   const scored = steps
     .map((step, index) => {
       const line = (step.natural_expression ?? '').trim()

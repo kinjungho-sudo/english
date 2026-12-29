@@ -1,3 +1,5 @@
+import { scenarioDifficulty } from '@/lib/scenario-goals'
+
 export type Scenario = {
   id: string
   name: string
@@ -1412,6 +1414,16 @@ export const STATIC_STEPS: DialogueStep[] = [
   step(RX, 11, 'Please keep the receipt with the medicine.', '알겠다고 말해요 👉 "Okay, I will keep them together."', ['okay', 'keep', 'receipt', 'medicine', 'will'], ['Hold on to the receipt.', 'Keep it with the medicine.'], 'Okay, I will keep the receipt with the medicine.'),
   step(RX, 12, 'Feel better soon!', '작별 인사를 해요 👉 "Thank you, I will."', ['thank you', 'thanks', 'will'], ['Take care!', 'I hope you feel better soon.'], 'Thank you, I will.'),
 ]
+
+const rankedScenarios = [...STATIC_SCENARIOS].sort((left, right) => {
+  const leftScore = scenarioDifficulty(STATIC_STEPS.filter(step => step.scenario_id === left.id)).score
+  const rightScore = scenarioDifficulty(STATIC_STEPS.filter(step => step.scenario_id === right.id)).score
+  return leftScore - rightScore || left.order_index - right.order_index
+})
+rankedScenarios.forEach((scenario, index) => {
+  scenario.order_index = index + 1
+})
+STATIC_SCENARIOS.sort((left, right) => left.order_index - right.order_index)
 
 export function getStaticScenario(id: string) {
   return STATIC_SCENARIOS.find(s => s.id === id) ?? null
