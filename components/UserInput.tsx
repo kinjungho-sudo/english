@@ -57,7 +57,8 @@ const IS_MOBILE_UA = /Mobi|Android|iPhone|iPad/i
 // 60초 무음 자동 종료
 const SILENCE_TIMEOUT_MS = 60_000
 
-export default function UserInput({ hintTemplate, onSubmit, loading, disabled, characterName, avatarEmoji, easyKeywords, modelSentence, difficulty, onHintOpen }: Props) {
+export default function UserInput({ hintTemplate, onSubmit, loading, disabled, characterName, avatarEmoji: _avatarEmoji, easyKeywords, modelSentence, difficulty, onHintOpen }: Props) {
+  void _avatarEmoji
   void easyKeywords
   const [value, setValue] = useState('')
   const [showHint, setShowHint] = useState(false)
@@ -446,7 +447,7 @@ export default function UserInput({ hintTemplate, onSubmit, loading, disabled, c
       {/* 플레이어 네임플레이트 */}
       <div className="px-4 py-1.5 bg-white/5 border-b border-white/5 flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          {avatarEmoji && <span className="text-sm leading-none">{avatarEmoji}</span>}
+          <span className="text-[11px] font-black leading-none text-white/70">{(characterName || 'T').trim().slice(0, 1).toUpperCase()}</span>
           <span className="text-[11px] font-black tracking-[0.18em] uppercase text-white/50">
             {characterName || 'YOU'}
           </span>
