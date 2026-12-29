@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { compareSpeech } from '@/lib/speak-feedback'
+import { compareSpeech, learnerMistakeHint } from '@/lib/speak-feedback'
 import { lapseLocalMistakeReview, markLocalMistakeMastered } from '@/lib/local-mistakes'
 import { acceptedReviewAlternatives } from '@/lib/review-alternatives'
 import { getStaticStep } from '@/lib/scenarios/data'
@@ -78,7 +78,8 @@ export default function ReviewDrill({ items, onClose, onMastered }: Props) {
 
   function checkRecall() {
     const result = compareSpeech(text, target)
-    setNote(result.ok ? '힌트 없이 말했어요. 복습 완료!' : result.message)
+    const hint = result.ok ? '' : learnerMistakeHint(text, target)
+    setNote(result.ok ? '힌트 없이 말했어요. 복습 완료!' : `${result.message}${hint ? ` ${hint}` : ''}`)
     if (!result.ok) {
       lapseLocalMistakeReview(current.scenario_id, current.step_id)
       return

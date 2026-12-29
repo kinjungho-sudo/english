@@ -131,6 +131,21 @@ function wordsOf(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9'\s]/g, ' ').split(/\s+/).filter(Boolean)
 }
 
+export type MistakeType = 'article' | 'plural' | 'preposition' | 'polite'
+
+export function classifyMistakeTypes(said: string, target: string): MistakeType[] {
+  const saidWords = new Set(wordsOf(said))
+  const targetWords = wordsOf(target)
+  const types: MistakeType[] = []
+  if (['a', 'an', 'the'].some(article => targetWords.includes(article) && !saidWords.has(article))) types.push('article')
+  if (targetWords.some(word => word.endsWith('s') && word.length > 3 && saidWords.has(word.slice(0, -1)))) types.push('plural')
+  if (PREPOSITIONS.some(prep => targetWords.includes(prep) && !saidWords.has(prep))) types.push('preposition')
+  const wantsPlease = targetWords.includes('please') && !saidWords.has('please')
+  const wantsCould = targetWords.includes('could') && !saidWords.has('could') && !saidWords.has('can')
+  if (wantsPlease || wantsCould) types.push('polite')
+  return types
+}
+
 export function learnerMistakeHint(said: string, target: string) {
   const saidWords = new Set(wordsOf(said))
   const targetWords = wordsOf(target)

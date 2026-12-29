@@ -15,7 +15,7 @@ import { sfxForScore, sfxAdvance, sfxWarmup } from '@/lib/sfx'
 import { useMute } from '@/lib/useMute'
 import { readLocalProgress, writeLocalProgress } from '@/lib/local-progress'
 import { hasSupabaseConfig } from '@/lib/config'
-import { markLocalMistakeMastered, readLocalMistakeStepIds, saveLocalMistake } from '@/lib/local-mistakes'
+import { markLocalMistakeMastered, readReviewQueue, saveLocalMistake } from '@/lib/local-mistakes'
 import { compareSpeech, keyShadowPhrase } from '@/lib/speak-feedback'
 import { speakEnglish } from '@/lib/speech'
 import { pickKeyExpressions } from '@/lib/key-expressions'
@@ -341,14 +341,16 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   }, [initialDifficulty])
 
   const [reviewIds, setReviewIds] = useState(mistakeStepIds)
+  const [reviewOrder, setReviewOrder] = useState<string[]>([])
   const [resumeStepId, setResumeStepId] = useState<string | null>(null)
   const [resumeScore, setResumeScore] = useState(0)
   useEffect(() => {
-    const local = readLocalMistakeStepIds(scenario.id)
-    if (!local.size) return
+    const local = readReviewQueue().filter(item => item.scenario_id === scenario.id)
+    if (!local.length && !mistakeStepIds.size) return
     // 로컬 복습 목록은 브라우저에서만 읽는다.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setReviewIds(new Set([...mistakeStepIds, ...local]))
+    setReviewOrder(local.map(item => item.step_id))
+    setReviewIds(new Set([...mistakeStepIds, ...local.map(item => item.step_id)]))
   }, [mistakeStepIds, scenario.id])
 
   useEffect(() => {
@@ -361,7 +363,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
   }, [scenario.id])
 
   const orderedSteps = [
-    ...steps.filter(s => reviewIds.has(s.id)),
+    ...reviewOrder.map(id => steps.find(step => step.id === id)).filter((step): step is typeof steps[number] => Boolean(step)),
+    ...steps.filter(s => reviewIds.has(s.id) && !reviewOrder.includes(s.id)),
     ...steps.filter(s => !reviewIds.has(s.id)),
   ]
 
