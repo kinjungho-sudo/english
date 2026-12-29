@@ -5,6 +5,7 @@ import Link from 'next/link'
 import type { LevelInfo } from '@/lib/levels'
 import { useCountUp } from '@/hooks/useCountUp'
 import { localReviewStillOpen, readReviewQueue } from '@/lib/local-mistakes'
+import { SCENARIO_CULTURE_TIPS } from '@/lib/culture-tips'
 import ReviewDrill from '@/components/ReviewDrill'
 
 type Mistake = {
@@ -127,7 +128,10 @@ export default function ResultClient({
               style={{ letterSpacing: '-0.03em', textShadow: `0 0 32px currentColor` }}>
               {grade.label}
             </h1>
-            <p className="text-white/75 text-sm tracking-widest uppercase">{scenarioName} 완료</p>
+            <p className="text-white/75 text-sm tracking-widest uppercase">
+              {scenarioName} 완료
+              {SCENARIO_CULTURE_TIPS[scenarioId] ? ` · ${SCENARIO_CULTURE_TIPS[scenarioId]}` : ''}
+            </p>
           </div>
 
           {/* ── Score card ── */}
