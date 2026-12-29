@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (!hasAnthropicKey()) {
-    return NextResponse.json({ translation: '', error: 'Translate unavailable' }, { status: 503 })
+    return new NextResponse(null, { status: 204 })
   }
 
   try {

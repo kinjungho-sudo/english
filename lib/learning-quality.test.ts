@@ -524,6 +524,8 @@ test('wrong answers name the missing words and the common beginner mistake', () 
   assert.match(learnerMistakeHint('two bag please', 'Two bags, please.'), /bags/)
   assert.match(learnerMistakeHint('table two', 'A table for two, please.'), /전치사 for/)
   assert.match(learnerMistakeHint('water', 'Can I have a glass of water, please?'), /please/)
+  assert.equal(learnerMistakeHint('I like pizza today', 'Could I get a refill, please?'), '')
+  assert.deepEqual(classifyMistakeTypes('I like pizza today', 'Could I get a refill, please?'), [])
   assert.equal(keyShadowPhrase('Can I have a glass of water, please?'), 'glass of water, please')
 })
 
