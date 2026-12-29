@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef, useCallback } from 'react'
+import { speakEnglish } from '@/lib/speech'
 
 type Props = {
   npcName: string
@@ -37,7 +38,7 @@ const NPC_BORDER: Record<string, string> = {
   CHEN:  'dialogue-box-CHEN',
 }
 
-const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
+const SPEEDS = [0.7, 0.75, 1.0, 1.25, 1.5, 2.0]
 const RATE_KEY = 'tq_tts_rate'
 
 const MAX_AUDIO_CACHE = 60
@@ -82,9 +83,10 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
 
   useEffect(() => {
     const saved = Number(sessionStorage.getItem(RATE_KEY))
-    if (SPEEDS.includes(saved)) {
-      setRate(saved)
-      rateRef.current = saved
+    const next = saved === 0.5 ? 0.75 : saved
+    if (SPEEDS.includes(next)) {
+      setRate(next)
+      rateRef.current = next
     }
   }, [])
 
@@ -259,26 +261,24 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
 
   const speakWebSpeech = useCallback((speedMult: number) => {
     startHighlight(speedMult)
-    if (!('speechSynthesis' in window)) { onTTSEnd?.(); return }
-    window.speechSynthesis.cancel()
-    const utt = new SpeechSynthesisUtterance(spokenText)
-    utt.lang = 'en-US'
-    utt.rate = speedMult
-    utt.onstart = () => setSpeaking(true)
-    utt.onboundary = event => {
-      if (event.name && event.name !== 'word') return
-      const before = spokenText.slice(0, event.charIndex)
-      setActiveWord(before.trim() ? before.trim().split(/\s+/).length : 0)
-    }
-    utt.onend = () => {
-      stopHighlight()
-      onTTSEnd?.()
-    }
-    utt.onerror = () => {
-      // 음성이 없어도 문장 강조는 startHighlight가 유지한다.
-    }
-    window.speechSynthesis.speak(utt)
-  }, [spokenText, onTTSEnd, startHighlight, stopHighlight])
+    void speakEnglish(spokenText, {
+      rate: speedMult,
+      npcName,
+      onstart: () => setSpeaking(true),
+      onboundary: event => {
+        if (event.name && event.name !== 'word') return
+        const before = spokenText.slice(0, event.charIndex)
+        setActiveWord(before.trim() ? before.trim().split(/\s+/).length : 0)
+      },
+      onend: () => {
+        stopHighlight()
+        onTTSEnd?.()
+      },
+      onerror: () => {
+        // 영어 음성이 없어도 문장 강조는 startHighlight가 유지한다.
+      },
+    })
+  }, [spokenText, npcName, onTTSEnd, startHighlight, stopHighlight])
 
   const speak = useCallback(async (speedMult?: number) => {
     if (muted) { onTTSEnd?.(); return }

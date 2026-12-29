@@ -5,6 +5,7 @@ import { pickKeyExpressions } from './key-expressions'
 import { nextReviewLabel, reviewIntervalDays, selectReviewQueue, type LocalMistake } from './local-mistakes'
 import { acceptedReviewAlternatives } from './review-alternatives'
 import { compareSpeech, keyPhrasesIn, markWords } from './speak-feedback'
+import { beginnerRate, pickEnglishVoice, spokenEnglish } from './speech'
 import { pickTodayScenario } from './local-daily'
 import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -462,6 +463,34 @@ test('every step has at least two alternate NPC lines', () => {
       )
     }
   }
+})
+
+test('listening uses an English voice and reads prices, times, and phone numbers clearly', () => {
+  assert.equal(spokenEnglish('That will be $12.50.'), 'That will be 12 dollars and 50 cents.')
+  assert.equal(spokenEnglish('Boarding starts at 9:40.'), 'Boarding starts at 9 40.')
+  assert.equal(spokenEnglish('My flight is at 2 PM.'), 'My flight is at 2 PM.')
+  assert.equal(
+    spokenEnglish('My number is 010-1234-5678.'),
+    'My number is zero one zero, one two three four, five six seven eight.',
+  )
+  assert.equal(spokenEnglish('The rate today is 1,350 won to the dollar.'), 'The rate today is 1350 won to the dollar.')
+  assert.equal(spokenEnglish('My room number is 1204.'), 'My room number is one two zero four.')
+  assert.equal(spokenEnglish('Room 1204, please.'), 'Room one two zero four, please.')
+  assert.equal(beginnerRate(0.5), 0.7)
+  assert.equal(beginnerRate(0.75), 0.75)
+
+  const koreanOnly = [{ name: 'Korean', lang: 'ko-KR', default: true }]
+  assert.equal(pickEnglishVoice(koreanOnly, 'SARAH'), null)
+
+  const mixed = [
+    { name: 'Korean', lang: 'ko-KR', default: true },
+    { name: 'Google US English Male', lang: 'en-US' },
+    { name: 'Google US English Female', lang: 'en-US' },
+  ]
+  assert.equal(pickEnglishVoice(mixed, 'SARAH')?.name, 'Google US English Female')
+  assert.equal(pickEnglishVoice(mixed, 'MIKE')?.name, 'Google US English Male')
+  assert.equal(pickEnglishVoice(mixed, 'LUCY')?.name, 'Google US English Female')
+  assert.equal(pickEnglishVoice(mixed, 'CHEN')?.name, 'Google US English Male')
 })
 
 test('earlier travel answers still pass after the natural-line review', () => {

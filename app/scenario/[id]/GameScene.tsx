@@ -17,6 +17,7 @@ import { readLocalProgress, writeLocalProgress } from '@/lib/local-progress'
 import { hasSupabaseConfig } from '@/lib/config'
 import { markLocalMistakeMastered, readLocalMistakeStepIds, saveLocalMistake } from '@/lib/local-mistakes'
 import { compareSpeech } from '@/lib/speak-feedback'
+import { speakEnglish } from '@/lib/speech'
 import { pickKeyExpressions } from '@/lib/key-expressions'
 import { clearLocalSession, readLocalSession, writeLocalSession } from '@/lib/local-session'
 import { recordCompletedScenario, recordSpokenSentence } from '@/lib/local-daily'
@@ -193,11 +194,7 @@ function HistoryPanel({
                     <button
                       type="button"
                       onClick={() => {
-                        if (!('speechSynthesis' in window)) return
-                        window.speechSynthesis.cancel()
-                        const utter = new SpeechSynthesisUtterance(entry.content)
-                        utter.lang = 'en-US'
-                        window.speechSynthesis.speak(utter)
+                        void speakEnglish(entry.content, { npcName })
                       }}
                       className="hit-44 text-[10px] text-white/80 hover:text-white px-1"
                     >
@@ -774,12 +771,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                       <button
                         type="button"
                         onClick={() => {
-                          if (!('speechSynthesis' in window)) return
-                          window.speechSynthesis.cancel()
-                          const utter = new SpeechSynthesisUtterance(line)
-                          utter.lang = 'en-US'
-                          utter.rate = 0.9
-                          window.speechSynthesis.speak(utter)
+                          void speakEnglish(line, { rate: 0.9, npcName: scenario.npc_name })
                         }}
                         className="hit-44 shrink-0 text-[11px] px-2 py-1 rounded-lg border border-white/15 text-white/85"
                       >
@@ -1087,11 +1079,8 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                     <button
                       type="button"
                       onClick={() => {
-                        if (muted || !('speechSynthesis' in window)) return
-                        window.speechSynthesis.cancel()
-                        const utter = new SpeechSynthesisUtterance(lastNaturalExpression)
-                        utter.lang = 'en-US'
-                        window.speechSynthesis.speak(utter)
+                        if (muted) return
+                        void speakEnglish(lastNaturalExpression, { npcName: scenario.npc_name })
                       }}
                       className="hit-44 text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/85"
                     >
@@ -1169,15 +1158,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                     <button
                       type="button"
                       onClick={() => {
-                        if (!('speechSynthesis' in window)) {
-                          setReviewHeard(true)
-                          return
-                        }
-                        window.speechSynthesis.cancel()
-                        const utter = new SpeechSynthesisUtterance(reviewTarget)
-                        utter.lang = 'en-US'
-                        utter.rate = 0.75
-                        window.speechSynthesis.speak(utter)
+                        void speakEnglish(reviewTarget, { rate: 0.75, npcName: scenario.npc_name })
                         setReviewHeard(true)
                       }}
                       className="hit-44 text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/85"
@@ -1187,14 +1168,7 @@ export default function GameScene({ scenario, steps, userId, mistakeStepIds, cha
                     <button
                       type="button"
                       onClick={() => {
-                        if (!('speechSynthesis' in window)) {
-                          setReviewHeard(true)
-                          return
-                        }
-                        window.speechSynthesis.cancel()
-                        const utter = new SpeechSynthesisUtterance(reviewTarget)
-                        utter.lang = 'en-US'
-                        window.speechSynthesis.speak(utter)
+                        void speakEnglish(reviewTarget, { npcName: scenario.npc_name })
                         setReviewHeard(true)
                       }}
                       className="hit-44 text-[11px] px-2.5 py-1 rounded-lg border border-white/14 text-white/85"

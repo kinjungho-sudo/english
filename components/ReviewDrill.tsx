@@ -5,6 +5,7 @@ import { compareSpeech } from '@/lib/speak-feedback'
 import { lapseLocalMistakeReview, markLocalMistakeMastered } from '@/lib/local-mistakes'
 import { acceptedReviewAlternatives } from '@/lib/review-alternatives'
 import { getStaticStep } from '@/lib/scenarios/data'
+import { speakEnglish } from '@/lib/speech'
 
 export type ReviewDrillItem = {
   id: string
@@ -24,12 +25,7 @@ type Props = {
 type Phase = 'listen' | 'shadow' | 'recall' | 'done'
 
 function speak(text: string, rate = 1) {
-  if (!text || !('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  const utter = new SpeechSynthesisUtterance(text)
-  utter.lang = 'en-US'
-  utter.rate = rate
-  window.speechSynthesis.speak(utter)
+  void speakEnglish(text, { rate })
 }
 
 export default function ReviewDrill({ items, onClose, onMastered }: Props) {

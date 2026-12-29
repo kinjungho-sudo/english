@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import type { SpeechCreateParams } from 'openai/resources/audio/speech'
 import { hasOpenAIKey, hasSupabaseConfig } from '@/lib/config'
+import { spokenEnglish } from '@/lib/speech'
 
 type Voice = SpeechCreateParams['voice']
 
@@ -10,9 +11,9 @@ const NPC_TTS: Record<string, { voice: Voice; speed: number }> = {
   SARAH: { voice: 'nova',    speed: 1.08 },
   MIKE:  { voice: 'onyx',   speed: 0.95 },
   EMMA:  { voice: 'shimmer', speed: 0.92 },
-  LUCY:  { voice: 'alloy',  speed: 1.12 },
+  LUCY:  { voice: 'nova',   speed: 1.05 },
   JAMES: { voice: 'echo',   speed: 1.06 },
-  KATE:  { voice: 'nova',   speed: 1.14 },
+  KATE:  { voice: 'shimmer', speed: 1.04 },
   CHEN:  { voice: 'fable',  speed: 0.90 },
 }
 
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
     const mp3 = await openai.audio.speech.create({
       model: 'tts-1',
       voice,
-      input: text,
+      input: spokenEnglish(text),
       speed,
     })
 
