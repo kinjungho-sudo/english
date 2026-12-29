@@ -34,6 +34,14 @@ export function reactionForLine(line: string): NpcReaction {
   return { expression: 'neutral', gesture: 'nod', label: LABELS.nod }
 }
 
+export function reactionForHint(): NpcReaction {
+  return { expression: 'neutral', gesture: 'guide', label: '힌트를 가리켜요' }
+}
+
+export function reactionForWaiting(): NpcReaction {
+  return { expression: 'neutral', gesture: 'listen', label: '답을 기다려요' }
+}
+
 export function reactionForAnswer(input: {
   goalAchieved: boolean
   score: number

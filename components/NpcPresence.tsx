@@ -10,9 +10,10 @@ type Props = {
   gesture: NpcGesture
   label: string
   compact?: boolean
+  waiting?: boolean
 }
 
-export default function NpcPresence({ npcName, gesture, label, compact = false }: Props) {
+export default function NpcPresence({ npcName, gesture, label, compact = false, waiting = false }: Props) {
   const src = getPortraitUrl(npcName, gesture)
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
 
@@ -20,7 +21,7 @@ export default function NpcPresence({ npcName, gesture, label, compact = false }
 
   return (
     <div className={`npc-presence pointer-events-none absolute inset-x-0 z-[6] flex justify-center ${compact ? 'npc-presence-compact' : ''}`}>
-      <div key={`${npcName}-${gesture}`} className={`npc-figure npc-gesture-${gesture}`}>
+      <div key={`${npcName}-${gesture}-${waiting ? 'wait' : 'idle'}`} className={`npc-figure npc-gesture-${gesture}${waiting ? ' npc-waiting' : ''}`}>
         <Image
           src={src}
           alt={`${npcName}, ${label}`}
