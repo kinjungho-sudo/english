@@ -186,6 +186,16 @@ test('review alternatives stay close to the model sentence', () => {
     acceptedReviewAlternatives(checkin.hint_template, checkin.natural_expression ?? '').includes('Can I check in, please?'),
     false,
   )
+  const lateCheckout = getStaticSteps('23232323-2323-2323-2323-232323232323').find(step => step.step_order === 3)!
+  assert.equal(
+    acceptedReviewAlternatives(lateCheckout.hint_template, lateCheckout.natural_expression ?? '').includes('At 2 PM, please.'),
+    false,
+  )
+  const wakeup = getStaticSteps('40404040-4040-4040-4040-404040404040').find(step => step.step_order === 3)!
+  assert.equal(
+    acceptedReviewAlternatives(wakeup.hint_template, wakeup.natural_expression ?? '').includes('At 8 AM, please.'),
+    false,
+  )
 })
 
 test('word marks and key phrases stay readable for beginners', () => {
