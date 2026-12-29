@@ -95,7 +95,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
     setTranslateState('idle')
   }, [line])
 
-  async function fetchTranslation() {
+  async function fetchTranslation(silent = false) {
     if (korean) { setShowKorean(true); return }
     setTranslateState('loading')
     try {
@@ -106,8 +106,9 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
       })
       const data = await res.json()
       if (!res.ok || !data.translation) {
-        setKorean('번역을 불러오지 못했어요. 대화는 그대로 이어갈 수 있어요.')
         setTranslateState('error')
+        if (silent) return
+        setKorean('번역을 불러오지 못했어요. 대화는 그대로 이어갈 수 있어요.')
         setShowKorean(true)
         return
       }
@@ -115,8 +116,9 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
       setTranslateState('done')
       setShowKorean(true)
     } catch {
-      setKorean('번역을 불러오지 못했어요. 대화는 그대로 이어갈 수 있어요.')
       setTranslateState('error')
+      if (silent) return
+      setKorean('번역을 불러오지 못했어요. 대화는 그대로 이어갈 수 있어요.')
       setShowKorean(true)
     }
   }
@@ -128,7 +130,7 @@ export default function NPCDialogue({ npcName, line, ttsText, onTTSEnd, autoTran
 
   // 초급 모드: 타이프라이터 완료 시 자동 번역
   useEffect(() => {
-    if (done && autoTranslate) fetchTranslation()
+    if (done && autoTranslate) fetchTranslation(true)
   }, [done, autoTranslate]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pre-fetch TTS in background so audio is ready when typewriter finishes

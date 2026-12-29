@@ -10,7 +10,7 @@ const SLIDES = [
   {
     emoji: '✈️',
     title: '여행 영어를\n게임처럼 배워요',
-    body: '레스토랑, 공항, 호텔 — 실제 여행에서 맞닥뜨리는 상황을 AI와 함께 직접 말하며 연습해요.',
+    body: '식당, 공항, 호텔처럼 여행에서 만나는 상황을 직접 말하며 연습해요.',
     visual: (
       <div className="flex justify-center gap-3 mt-4">
         {(['🍽️', '✈️', '🏨'] as const).map((e, i) => (
@@ -28,9 +28,9 @@ const SLIDES = [
     visual: (
       <div className="mt-4 space-y-3">
         {[
-          { num: '1', icon: '🔊', text: 'NPC가 영어로 말해요', sub: '자동으로 음성이 나와요' },
-          { num: '2', icon: '⌨️', text: '영어로 직접 답해요', sub: '입력창에 타이핑하고 전송' },
-          { num: '3', icon: '⭐', text: 'AI가 즉시 평가해요', sub: 'Perfect / Great / 틀렸을 땐 설명' },
+          { num: '1', icon: '🔊', text: '상대가 영어로 말해요', sub: '음성이 자동으로 나와요' },
+          { num: '2', icon: '⌨️', text: '영어로 직접 답해요', sub: '입력창에 적고 보내기를 누르세요' },
+          { num: '3', icon: '⭐', text: '바로 결과를 알려 줘요', sub: '잘되면 통과하고, 막히면 설명을 보여 줘요' },
         ].map(s => (
           <div key={s.num} className="flex items-center gap-3 bg-white/5 rounded-xl px-4 py-3">
             <span className="text-xl w-7 shrink-0">{s.icon}</span>
@@ -45,18 +45,18 @@ const SLIDES = [
   },
   {
     emoji: '🎯',
-    title: '목표 키워드를\n포함해서 말해요',
+    title: '필요한 말을\n넣어서 답해요',
     body: null,
     visual: (
       <div className="mt-4 space-y-3">
         <p className="text-white/80 text-[12px] leading-relaxed text-center">
-          각 대화마다 꼭 써야 하는 표현이 있어요.
+          각 대화마다 꼭 들어가야 하는 영어 표현이 있어요.
         </p>
         {/* 목표 키워드 예시 */}
         <div className="rounded-xl px-4 py-3 space-y-2"
           style={{ background: 'rgba(245,158,11,0.05)', border: '1px solid rgba(245,158,11,0.12)' }}>
           <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'rgba(245,158,11,0.5)' }}>
-            🎯 목표 예시
+            이렇게 말하면 돼요
           </p>
           <div className="flex flex-wrap gap-1.5">
             {['Can I have', 'please'].map(kw => (
@@ -66,10 +66,10 @@ const SLIDES = [
               </span>
             ))}
           </div>
-          <p className="text-white/30 text-[11px]">→ <span className="text-white/55 font-medium">&quot;Can I have a menu, please?&quot;</span></p>
+          <p className="text-white/70 text-[11px]">→ <span className="text-white/85 font-medium">&quot;Can I have a menu, please?&quot;</span></p>
         </div>
-        <p className="text-white/30 text-[11px] text-center leading-relaxed">
-          목표 표현을 포함할수록 높은 점수를 받아요
+        <p className="text-white/75 text-[11px] text-center leading-relaxed">
+          필요한 표현이 들어가면 통과하기 쉬워요
         </p>
       </div>
     ),
@@ -81,9 +81,9 @@ const SLIDES = [
     visual: (
       <div className="mt-4 space-y-3">
         {[
-          { icon: '💡', text: '힌트 자동 제공', sub: '틀렸을 때 자동으로 힌트가 나타나요 — 단, 점수가 깎여요' },
-          { icon: '🔄', text: '복습 시스템', sub: '틀린 표현은 다음 게임에서 다시 출제돼요' },
-          { icon: '🏆', text: 'XP & 레벨', sub: '점수가 쌓일수록 레벨이 올라가요' },
+          { icon: '💡', text: '힌트를 볼 수 있어요', sub: '막히면 힌트를 누르세요. 점수는 조금 줄어요' },
+          { icon: '🔄', text: '틀린 표현은 다시 나와요', sub: '다음에 같은 표현을 한 번 더 연습해요' },
+          { icon: '🏆', text: '점수가 쌓여요', sub: '대화를 마칠수록 레벨이 올라가요' },
         ].map(s => (
           <div key={s.icon} className="flex items-center gap-3 bg-white/5 rounded-xl px-4 py-3">
             <span className="text-xl w-7 shrink-0">{s.icon}</span>
@@ -139,7 +139,7 @@ export default function OnboardingModal({ onClose }: Props) {
             {current.title}
           </h2>
           {current.body && (
-            <p className="mt-3 text-white/45 text-[13px] leading-relaxed">
+            <p className="mt-3 text-white/80 text-[13px] leading-relaxed">
               {current.body}
             </p>
           )}

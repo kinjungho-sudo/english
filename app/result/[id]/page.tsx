@@ -21,10 +21,10 @@ export default async function ResultPage({
   const percentage = Math.round((score / Math.max(maxScore, 1)) * 100)
 
   const grade =
-    percentage >= 90 ? { label: 'Excellent!',      emoji: '🏆', color: 'text-yellow-400', bg: 'rgba(234,179,8,0.08)' } :
-    percentage >= 70 ? { label: 'Great job!',       emoji: '🎉', color: 'text-green-400',  bg: 'rgba(74,222,128,0.08)' } :
-    percentage >= 50 ? { label: 'Good effort!',     emoji: '👍', color: 'text-blue-400',   bg: 'rgba(96,165,250,0.08)' } :
-                       { label: 'Keep at it!',      emoji: '💪', color: 'text-amber-400',  bg: 'rgba(245,158,11,0.08)' }
+    percentage >= 90 ? { label: '아주 잘했어요!', emoji: '🏆', color: 'text-yellow-400', bg: 'rgba(234,179,8,0.08)' } :
+    percentage >= 70 ? { label: '잘했어요!',       emoji: '🎉', color: 'text-green-400',  bg: 'rgba(74,222,128,0.08)' } :
+    percentage >= 50 ? { label: '좋아요, 계속해요', emoji: '👍', color: 'text-blue-400',   bg: 'rgba(96,165,250,0.08)' } :
+                       { label: '다시 해도 괜찮아요', emoji: '💪', color: 'text-amber-400',  bg: 'rgba(245,158,11,0.08)' }
 
   if (!hasSupabaseConfig()) {
     const scenario = getStaticScenario(id)
