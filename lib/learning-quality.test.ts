@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { evaluateLocally } from './local-eval'
 import { pickKeyExpressions } from './key-expressions'
+import { SCENARIO_KEY_EXPRESSIONS, difficultyBand, scenarioDifficulty } from './scenario-goals'
 import { nextReviewLabel, reviewIntervalDays, selectReviewQueue, type LocalMistake } from './local-mistakes'
 import { acceptedReviewAlternatives } from './review-alternatives'
 import { compareSpeech, keyPhrasesIn, keyShadowPhrase, learnerMistakeHint, markWords } from './speak-feedback'
@@ -652,6 +653,35 @@ test('npc reactions follow greeting, guidance, praise, and confusion', () => {
   }).gesture, 'smile')
   assert.equal(reactionForHint().gesture, 'guide')
   assert.equal(reactionForWaiting().gesture, 'listen')
+})
+
+test('each scenario stores two or three key expressions from its own lines', () => {
+  assert.equal(Object.keys(SCENARIO_KEY_EXPRESSIONS).length, 54)
+  for (const scenario of STATIC_SCENARIOS) {
+    const keys = SCENARIO_KEY_EXPRESSIONS[scenario.id]
+    assert.ok(keys && keys.length >= 2 && keys.length <= 3, scenario.name)
+    const lines = new Set(getStaticSteps(scenario.id).map(step => step.natural_expression))
+    for (const key of keys) assert.ok(lines.has(key), `${scenario.name}: ${key}`)
+    assert.deepEqual(pickKeyExpressions(getStaticSteps(scenario.id)), keys)
+  }
+})
+
+test('scenario order follows sentence length and word difficulty', () => {
+  const ranked = [...STATIC_SCENARIOS].sort((a, b) => a.order_index - b.order_index)
+  assert.deepEqual(ranked.map(scenario => scenario.order_index), ranked.map((_, index) => index + 1))
+  const bands = { easy: [] as number[], normal: [] as number[], hard: [] as number[] }
+  const lengths = { easy: [] as number[], normal: [] as number[], hard: [] as number[] }
+  for (const scenario of ranked) {
+    const band = difficultyBand(scenario.order_index)
+    const metrics = scenarioDifficulty(getStaticSteps(scenario.id))
+    bands[band].push(metrics.score)
+    lengths[band].push(metrics.avgAnswer)
+  }
+  const avg = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
+  assert.ok(avg(bands.easy) < avg(bands.normal), 'easy scenarios should be shorter or simpler than normal')
+  assert.ok(avg(bands.normal) < avg(bands.hard), 'normal scenarios should be shorter or simpler than hard')
+  assert.ok(avg(lengths.easy) <= avg(lengths.normal), 'easy answers should not be longer than normal')
+  assert.ok(avg(lengths.normal) <= avg(lengths.hard), 'normal answers should not be longer than hard')
 })
 
 test('all 54 scenarios keep 680 steps and a portrait for every gesture', () => {
